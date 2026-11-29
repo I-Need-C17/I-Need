@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ineed}
       POSTGRES_USER: ${POSTGRES_USER:-ineed_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ineed_local_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -20,6 +20,7 @@ services:
     build:
       context: ./ai-service
     restart: unless-stopped
+    mem_reservation: 2g
     environment:
       HF_HOME: ${HF_HOME:-/cache/huggingface}
       AI_MODEL_NAME: ${AI_MODEL_NAME:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
@@ -51,10 +52,10 @@ services:
         condition: service_healthy
     environment:
       SERVER_PORT: 8080
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://db:5432/ineed}
-      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-ineed_user}
-      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-ineed_local_dev_password}
-      JWT_SECRET: ${JWT_SECRET:-ineed-local-dev-jwt-secret-key-at-least-32-bytes-long}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ineed}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-ineed_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai-service:8000}
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-validate}
     healthcheck:
@@ -74,8 +75,8 @@ services:
       backend-api:
         condition: service_healthy
     ports:
-      - "${FRONTEND_HTTPS_PORT:-443}:443"
-      - "${FRONTEND_HTTP_PORT:-80}:80"
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_HTTPS_PORT:-443}:443"
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_HTTP_PORT:-80}:80"
     healthcheck:
       test: ["CMD-SHELL", "wget --no-check-certificate -qO- https://127.0.0.1/healthz || exit 1"]
       interval: 10s

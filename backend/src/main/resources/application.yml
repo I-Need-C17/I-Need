@@ -7,7 +7,7 @@ spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ineed}
     username: ${SPRING_DATASOURCE_USERNAME:ineed_user}
-    password: ${SPRING_DATASOURCE_PASSWORD:ineed_local_dev_password}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
@@ -21,6 +21,6 @@ management:
 
 ineed:
   jwt:
-    secret: ${JWT_SECRET:ineed-local-dev-jwt-secret-key-at-least-32-bytes-long}
+    secret: ${JWT_SECRET}
   ai-service:
     url: ${AI_SERVICE_URL:http://localhost:8000}
