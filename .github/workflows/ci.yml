@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   # Job applicativi: eseguono il codice del progetto con permessi di sola lettura e senza secret.
-  # Producono solo i report JUnit (artifact) e gli esiti dei singoli passaggi.
+  # Producono report JUnit e coverage; il backend conserva anche i bytecode per SonarQube.
   backend:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -75,6 +75,16 @@ jobs:
             mkdir -p "ci-reports/$(dirname "$f")"
             cp "$f" "ci-reports/$f"
           done
+          if [[ -f backend/target/site/jacoco/jacoco.xml ]]; then
+            mkdir -p ci-reports/backend/target/site/jacoco
+            cp backend/target/site/jacoco/jacoco.xml ci-reports/backend/target/site/jacoco/jacoco.xml
+          fi
+          for classes in backend/target/classes backend/target/test-classes; do
+            if [[ -d "$classes" ]]; then
+              mkdir -p "ci-reports/$classes"
+              cp -R "$classes/." "ci-reports/$classes/"
+            fi
+          done
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
@@ -113,7 +123,29 @@ jobs:
         id: vitest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: frontend
-        run: npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+        run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+      - name: Normalizza i percorsi LCOV rispetto alla root repository
+        if: ${{ !cancelled() && steps.vitest.outcome == 'success' }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          report = Path("frontend/coverage/lcov.info")
+          if not report.is_file():
+              raise SystemExit(f"Report LCOV non trovato: {report}")
+
+          lines = []
+          for line in report.read_text(encoding="utf-8").splitlines():
+              if line.startswith("SF:"):
+                  source = line[3:].replace("\\", "/")
+                  if source.startswith("src/"):
+                      source = f"frontend/{source}"
+                  elif not source.startswith("frontend/"):
+                      raise SystemExit(f"Percorso LCOV non previsto: {source}")
+                  line = f"SF:{source}"
+              lines.append(line)
+          report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
       - name: Raccogli report JUnit frontend
         if: always() && !cancelled()
         run: |
@@ -122,6 +154,10 @@ jobs:
           if [[ -f frontend/test-results/junit.xml ]]; then
             mkdir -p ci-reports/frontend/test-results
             cp frontend/test-results/junit.xml ci-reports/frontend/test-results/junit.xml
+          fi
+          if [[ -f frontend/coverage/lcov.info ]]; then
+            mkdir -p ci-reports/frontend/coverage
+            cp frontend/coverage/lcov.info ci-reports/frontend/coverage/lcov.info
           fi
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
@@ -163,7 +199,7 @@ jobs:
         working-directory: ai-service
         run: |
           mkdir -p test-results
-          python -m pytest --junitxml=test-results/junit.xml
+          python -m pytest --junitxml=test-results/junit.xml --cov=app --cov-report=xml:coverage.xml
       - name: Raccogli report JUnit modulo AI
         if: always() && !cancelled()
         run: |
@@ -172,6 +208,9 @@ jobs:
           if [[ -f ai-service/test-results/junit.xml ]]; then
             mkdir -p ci-reports/ai-service/test-results
             cp ai-service/test-results/junit.xml ci-reports/ai-service/test-results/junit.xml
+          fi
+          if [[ -f ai-service/coverage.xml ]]; then
+            cp ai-service/coverage.xml ci-reports/ai-service/coverage.xml
           fi
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
@@ -386,7 +425,7 @@ jobs:
             "Commit: \`$PR_HEAD_SHA\` (PR head)" \
             "SHA verificato dalla run: \`$RUN_SHA\`" \
             "" \
-            "Modalità: build e test applicativi dei tre componenti, più controlli strutturali. Verifica eseguita su: $scope." \
+            "Modalità: build, test e coverage dei tre componenti, più controlli strutturali. Verifica eseguita su: $scope." \
             "" \
             "- Backend: $(safe_counts "$BACKEND")" \
             "- Frontend: $(safe_counts "$FRONTEND")" \
@@ -400,9 +439,9 @@ jobs:
             "- Vitest: $(safe_status "$VITEST")" \
             "- Audit npm: non eseguito" \
             "- Python (test): $(safe_status "$PYTEST")" \
-            "- Analisi SonarQube: non eseguito" \
+            "- Analisi SonarQube: esito nel workflow SonarQube Cloud separato (se configurato)" \
             "" \
-            "[Dettagli e report](https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID). \"Non disponibile\" indica un report mancante o non valido; \"non eseguito\" una verifica non svolta. Coverage e SonarQube sono previsti nella issue dedicata.")
+            "[Dettagli e report](https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID). \"Non disponibile\" indica un report mancante o non valido; \"non eseguito\" una verifica non svolta. L'analisi SonarQube e il relativo Quality Gate sono consultabili nel workflow dedicato.")
           comment=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ineed-ci-summary -->"))) | .id' | tail -n 1)
           [[ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" == "$PR_HEAD_SHA" ]] || exit 0
           if [[ -n "$comment" ]]; then

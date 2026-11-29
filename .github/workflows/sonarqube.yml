@@ -1,0 +1,138 @@
+name: SonarQube Cloud
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analisi SonarQube Cloud
+    if: >-
+      ${{
+        github.repository == 'I-Need-C17/I-Need' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout del commit analizzato
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verifica configurazione SonarQube Cloud
+        id: configuration
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SONAR_TOKEN" || -z "$SONAR_PROJECT_KEY" || -z "$SONAR_ORGANIZATION" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## SonarQube Cloud"
+              echo
+              echo "Analisi non eseguita: configurare il secret \`SONAR_TOKEN\` e le variabili \`SONAR_PROJECT_KEY\` e \`SONAR_ORGANIZATION\`."
+              echo "Commit CI: \`${{ github.event.workflow_run.head_sha }}\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Scarica report e bytecode dalla stessa run CI
+        if: steps.configuration.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: reports-*
+          path: ${{ runner.temp }}/ineed-ci-reports
+          merge-multiple: true
+
+      - name: Prepara report coverage e bytecode
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          REPORTS_DIR: ${{ runner.temp }}/ineed-ci-reports
+        run: |
+          set -euo pipefail
+          required=(
+            "$REPORTS_DIR/backend/target/site/jacoco/jacoco.xml"
+            "$REPORTS_DIR/frontend/coverage/lcov.info"
+            "$REPORTS_DIR/ai-service/coverage.xml"
+          )
+          for report in "${required[@]}"; do
+            if [[ ! -s "$report" ]]; then
+              echo "Report di coverage mancante o vuoto: $report" >&2
+              exit 1
+            fi
+          done
+          for classes in backend/target/classes backend/target/test-classes; do
+            if [[ ! -d "$REPORTS_DIR/$classes" ]]; then
+              echo "Bytecode backend mancante: $classes" >&2
+              exit 1
+            fi
+            mkdir -p "$classes"
+            cp -R "$REPORTS_DIR/$classes/." "$classes/"
+          done
+          mkdir -p backend/target/site/jacoco frontend/coverage ai-service
+          cp "$REPORTS_DIR/backend/target/site/jacoco/jacoco.xml" backend/target/site/jacoco/jacoco.xml
+          cp "$REPORTS_DIR/frontend/coverage/lcov.info" frontend/coverage/lcov.info
+          cp "$REPORTS_DIR/ai-service/coverage.xml" ai-service/coverage.xml
+
+      - name: Analisi e Quality Gate SonarQube Cloud
+        id: scan
+        if: steps.configuration.outputs.configured == 'true'
+        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+        with:
+          args: >
+            -Dsonar.host.url=${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.branch.name=${{ github.event.workflow_run.head_branch }}
+            -Dsonar.sources=backend/src/main/java,frontend/src,ai-service/app
+            -Dsonar.tests=backend/src/test/java,frontend/src,ai-service/tests
+            -Dsonar.test.inclusions=backend/src/test/java/**/*.java,frontend/src/**/*.test.js,frontend/src/**/*.test.jsx,frontend/src/**/*.spec.js,frontend/src/**/*.spec.jsx,frontend/src/**/__tests__/**/*.js,frontend/src/**/__tests__/**/*.jsx,ai-service/tests/**/*.py
+            -Dsonar.exclusions=**/node_modules/**,**/target/**,**/dist/**,**/build/**,**/coverage/**,**/test-results/**,**/__pycache__/**,**/.venv/**,**/venv/**,**/generated/**
+            -Dsonar.java.binaries=backend/target/classes
+            -Dsonar.java.test.binaries=backend/target/test-classes
+            -Dsonar.coverage.jacoco.xmlReportPaths=backend/target/site/jacoco/jacoco.xml
+            -Dsonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
+            -Dsonar.python.coverage.reportPaths=ai-service/coverage.xml
+            -Dsonar.qualitygate.wait=true
+
+      - name: Pubblica esito analisi
+        if: always()
+        env:
+          CONFIGURED: ${{ steps.configuration.outputs.configured }}
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+          ANALYZED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          {
+            echo "## SonarQube Cloud"
+            echo
+            echo "Commit analizzato: \`$ANALYZED_SHA\`."
+            if [[ "$CONFIGURED" == "false" ]]; then
+              echo "Stato: non eseguita; configurazione mancante."
+            elif [[ "$CONFIGURED" != "true" ]]; then
+              echo "Stato: non eseguita; un passaggio di setup è fallito prima della scansione."
+            elif [[ "$SCAN_OUTCOME" == "success" ]]; then
+              echo "Stato: analisi completata e Quality Gate superato."
+            else
+              echo "Stato: analisi o Quality Gate non superati. Consultare i log dello scanner per distinguere errori tecnici ed esito Quality Gate."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
