@@ -1,6 +1,8 @@
 ## Issue collegata
 
-<!-- Closes #numero se il task è concluso; altrimenti Refs #numero. -->
+Closes #
+<!-- Usare Refs #numero se la PR non completa l'intera Issue. -->
+
 Issue e UC/requisiti:
 Piano e autorizzazione (label fase:implementazione, se task agentico):
 
