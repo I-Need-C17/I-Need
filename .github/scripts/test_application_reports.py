@@ -19,7 +19,7 @@ DB_SKIPPED = '<testsuite><testcase classname="it.unisa.ineed.DatabaseIntegration
 def write(root, relative, text):
     path = Path(root) / relative
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
 
 
 def run_summary(root, env=None):
@@ -129,7 +129,7 @@ class ApplicationReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp) / "r.xml"
             cases = "".join(f'<testcase classname="C{i}" name="t&#10;{i}\u00e8"><failure/></testcase>' for i in range(12))
-            report.write_text(f"<testsuite>{cases}</testsuite>")
+            report.write_text(f"<testsuite>{cases}</testsuite>", encoding="utf-8")
             names = v.failed_test_names([report])
         self.assertNotIn("\n", names)
         self.assertTrue(names.isascii())
