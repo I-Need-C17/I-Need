@@ -2,27 +2,237 @@ name: CI
 
 on:
   workflow_dispatch:
+    inputs:
+      run_extended_checks:
+        description: Build the Compose stack and run the real AI model inference check
+        required: false
+        type: boolean
+        default: false
   push:
     branches: ['**']
   # Final check on the actual PR merge ref, triggered by the human review.
   pull_request_review:
     types: [submitted]
 
+run-name: ${{ inputs.run_extended_checks && 'CI-EXTENDED / ' || 'CI / ' }}${{ github.ref_name }}
+
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: ci-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.run_extended_checks && 'extended' || 'ordinary' }}
   cancel-in-progress: true
 
 jobs:
-  repository-checks:
+  # Job applicativi: eseguono il codice del progetto con permessi di sola lettura e senza secret.
+  # Producono solo i report JUnit (artifact) e gli esiti dei singoli passaggi.
+  backend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      maven: ${{ steps.maven.outcome }}
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: ineed_test
+          POSTGRES_USER: ineed
+          POSTGRES_PASSWORD: ineed_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ineed -d ineed_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build e test backend (Maven verify, con PostgreSQL)
+        id: maven
+        working-directory: backend
+        env:
+          INEED_DB_TESTS: 'true'
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ineed_test
+          SPRING_DATASOURCE_USERNAME: ineed
+          SPRING_DATASOURCE_PASSWORD: ineed_test_password
+        run: bash ./mvnw -B verify
+      - name: Raccogli report JUnit backend
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-reports
+          shopt -s nullglob
+          for f in backend/target/surefire-reports/TEST-*.xml backend/target/failsafe-reports/TEST-*.xml; do
+            mkdir -p "ci-reports/$(dirname "$f")"
+            cp "$f" "ci-reports/$f"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: reports-backend
+          path: ci-reports
+          if-no-files-found: warn
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.build.outcome }}
+      vitest: ${{ steps.vitest.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installazione dipendenze dal lockfile (npm ci)
+        id: install
+        working-directory: frontend
+        run: npm ci
+      - name: Build frontend
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run build
+      - name: Test frontend (Vitest)
+        id: vitest
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+      - name: Raccogli report JUnit frontend
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-reports
+          if [[ -f frontend/test-results/junit.xml ]]; then
+            mkdir -p ci-reports/frontend/test-results
+            cp frontend/test-results/junit.xml ci-reports/frontend/test-results/junit.xml
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: reports-frontend
+          path: ci-reports
+          if-no-files-found: warn
+          retention-days: 7
+
+  ai-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      pytest: ${{ steps.pytest.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            ai-service/requirements.txt
+            ai-service/requirements-dev.txt
+            ai-service/Dockerfile
+      - name: Installazione dipendenze modulo AI
+        id: install
+        working-directory: ai-service
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Test modulo AI (pytest)
+        id: pytest
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: ai-service
+        run: |
+          mkdir -p test-results
+          python -m pytest --junitxml=test-results/junit.xml
+      - name: Raccogli report JUnit modulo AI
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-reports
+          if [[ -f ai-service/test-results/junit.xml ]]; then
+            mkdir -p ci-reports/ai-service/test-results
+            cp ai-service/test-results/junit.xml ci-reports/ai-service/test-results/junit.xml
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: reports-ai-service
+          path: ci-reports
+          if-no-files-found: warn
+          retention-days: 7
+
+  extended-integration:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_extended_checks }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      COMPOSE_PROJECT_NAME: ineed-ci-${{ github.run_id }}
+      POSTGRES_PASSWORD: ci-only-postgres-password
+      JWT_SECRET: ci-only-jwt-secret-for-extended-integration
+      AI_MODEL_NAME: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build e avvio dello stack Compose
+        run: docker compose -f compose.yml up --detach --build --wait
+      - name: Inferenza AI CPU e verifica della cache HF
+        run: |
+          docker compose exec -T ai-service python -c '
+          from app.config import settings
+          from sentence_transformers import SentenceTransformer
+          model = SentenceTransformer(settings.ai_model_name, device="cpu")
+          embedding = model.encode(["test tecnico I-Need"])
+          assert embedding.shape[0] == 1 and embedding.shape[1] > 0
+          print(f"Inferenza CPU completata: dimensione embedding {embedding.shape[1]}")
+          '
+          docker compose exec -T ai-service python -c '
+          from app.config import settings
+          from sentence_transformers import SentenceTransformer
+          model = SentenceTransformer(settings.ai_model_name, device="cpu", local_files_only=True)
+          embedding = model.encode(["verifica cache modello"])
+          assert embedding.shape[0] == 1 and embedding.shape[1] > 0
+          print("Modello disponibile dalla cache locale del volume HF")
+          '
+      - name: Arresta lo stack e rimuovi i volumi temporanei
+        if: always()
+        run: docker compose -f compose.yml down --volumes --remove-orphans
+
+  # Check obbligatorio: controlli strutturali + aggregazione dei risultati dei job applicativi.
+  repository-checks:
+    needs: [backend, frontend, ai-service]
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       backend: ${{ steps.report.outputs.backend }}
       frontend: ${{ steps.report.outputs.frontend }}
       ai_service: ${{ steps.report.outputs.ai_service }}
+      backend_failed: ${{ steps.report.outputs.backend_failed }}
+      frontend_failed: ${{ steps.report.outputs.frontend_failed }}
+      ai_service_failed: ${{ steps.report.outputs.ai_service_failed }}
+      postgresql: ${{ steps.report.outputs.postgresql }}
     permissions:
       contents: read
       pull-requests: read
@@ -73,19 +283,51 @@ jobs:
         run: |
           python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
           bash -n .github/scripts/verify-project.sh
-      - name: Riepilogo CI iniziale (nessun test applicativo)
+      - name: Scarica report di test dei job applicativi
+        if: always() && !cancelled()
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          path: ${{ runner.temp }}/ci-reports
+          merge-multiple: true
+      - name: Esito job backend (build e test)
+        if: always() && !cancelled()
+        env:
+          RESULT: ${{ needs.backend.result }}
+        run: |
+          echo "Job backend: $RESULT"
+          [[ "$RESULT" == "success" ]]
+      - name: Esito job frontend (build e test)
+        if: always() && !cancelled()
+        env:
+          RESULT: ${{ needs.frontend.result }}
+        run: |
+          echo "Job frontend: $RESULT"
+          [[ "$RESULT" == "success" ]]
+      - name: Esito job modulo AI (test)
+        if: always() && !cancelled()
+        env:
+          RESULT: ${{ needs.ai-service.result }}
+        run: |
+          echo "Job modulo AI: $RESULT"
+          [[ "$RESULT" == "success" ]]
+      - name: Riepilogo CI applicativa e strutturale
         id: report
         if: always() && !cancelled()
+        env:
+          INEED_DB_TESTS: 'true'
+          INEED_REPORTS_DIR: ${{ runner.temp }}/ci-reports
         run: |
           if [[ -f .github/scripts/verify-project.sh ]]; then
             bash .github/scripts/verify-project.sh
           else
             echo 'Report non disponibile: checkout o preparazione falliti.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
 
   report-pr:
-    needs: repository-checks
-    if: always() && !cancelled() && github.repository == 'I-Need-C17/I-Need' && (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: [backend, frontend, ai-service, repository-checks]
+    if: always() && !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.run_extended_checks) && github.repository == 'I-Need-C17/I-Need' && (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -97,31 +339,72 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
           CHECK_RESULT: ${{ needs.repository-checks.result }}
           BACKEND: ${{ needs.repository-checks.outputs.backend }}
           FRONTEND: ${{ needs.repository-checks.outputs.frontend }}
           AI_SERVICE: ${{ needs.repository-checks.outputs.ai_service }}
+          BACKEND_FAILED: ${{ needs.repository-checks.outputs.backend_failed }}
+          FRONTEND_FAILED: ${{ needs.repository-checks.outputs.frontend_failed }}
+          AI_SERVICE_FAILED: ${{ needs.repository-checks.outputs.ai_service_failed }}
+          POSTGRESQL: ${{ needs.repository-checks.outputs.postgresql }}
+          MAVEN: ${{ needs.backend.outputs.maven }}
+          BUILD_FRONTEND: ${{ needs.frontend.outputs.build }}
+          VITEST: ${{ needs.frontend.outputs.vitest }}
+          PYTEST: ${{ needs.ai-service.outputs.pytest }}
         run: |
           set -euo pipefail
           # No checkout or execution of application code in this write-enabled job.
+          # Every value below is validated against a strict whitelist before being published.
           prs=$(gh api --method GET "repos/$REPO/pulls" -f state=open -f base=main -f "head=${REPO%%/*}:$BRANCH")
-          pr=$(jq -r --arg sha "$HEAD_SHA" --arg repo "$REPO" '.[] | select(.head.sha == $sha and .head.repo.full_name == $repo) | .number' <<< "$prs" | head -n 1)
+          pr=$(jq -r --arg sha "$PR_HEAD_SHA" --arg repo "$REPO" '.[] | select(.head.sha == $sha and .head.repo.full_name == $repo) | .number' <<< "$prs" | head -n 1)
           [[ -n "$pr" ]] || exit 0
+          counts_re='^[0-9]{1,6} superati, [0-9]{1,6} falliti/errori, [0-9]{1,6} saltati$'
+          names_re='^[A-Za-z0-9_ .,:;()/+-]{1,1900}$'
           safe_counts() {
-            case "$1" in
-              'N/A (componente non inizializzato)'|'Non eseguito (CI applicativa da configurare)') printf '%s' "$1";;
-              *) printf 'Non disponibile';;
-            esac
+            if [[ "$1" =~ $counts_re ]]; then printf '%s' "$1"; else printf 'Non disponibile'; fi
+          }
+          safe_names() {
+            if [[ -z "$1" ]]; then printf 'Nessuno riportato'
+            elif [[ "$1" =~ $names_re ]]; then printf '%s' "$1"
+            else printf 'Elenco non riportabile (vedi log)'; fi
           }
           safe_status() {
             case "$1" in success|failure|skipped|cancelled) printf '%s' "$1";; *) printf 'non eseguito';; esac
           }
+          case "$EVENT_NAME" in
+            pull_request_review) scope='merge ref della PR dopo la review (CI finale)';;
+            *) scope='commit del branch';;
+          esac
           marker='<!-- ineed-ci-summary -->'
-          body=$(printf '%s\n## CI I-Need - %s\n\nCommit: `%s`\n\nModalità: controlli strutturali (nessun test applicativo eseguito).\n\n- Backend: %s\n- Frontend: %s\n- AI service: %s\n- PostgreSQL: non eseguito\n- Maven (build/test): non eseguito\n- Build frontend: non eseguito\n- Vitest: non eseguito\n- Audit npm: non eseguito\n- Python (test): non eseguito\n- Analisi SonarQube: non eseguito\n\n[Dettagli e report](https://github.com/%s/actions/runs/%s). I controlli applicativi saranno configurati durante il bootstrap.\n' \
-            "$marker" "$(safe_status "$CHECK_RESULT")" "$HEAD_SHA" "$(safe_counts "$BACKEND")" "$(safe_counts "$FRONTEND")" "$(safe_counts "$AI_SERVICE")" "$REPO" "$GITHUB_RUN_ID")
+          body=$(printf '%s\n' \
+            "$marker" \
+            "## CI I-Need - $(safe_status "$CHECK_RESULT")" \
+            "" \
+            "Commit: \`$PR_HEAD_SHA\` (PR head)" \
+            "SHA verificato dalla run: \`$RUN_SHA\`" \
+            "" \
+            "Modalità: build e test applicativi dei tre componenti, più controlli strutturali. Verifica eseguita su: $scope." \
+            "" \
+            "- Backend: $(safe_counts "$BACKEND")" \
+            "- Frontend: $(safe_counts "$FRONTEND")" \
+            "- AI service: $(safe_counts "$AI_SERVICE")" \
+            "- Test backend falliti: $(safe_names "$BACKEND_FAILED")" \
+            "- Test frontend falliti: $(safe_names "$FRONTEND_FAILED")" \
+            "- Test ai-service falliti: $(safe_names "$AI_SERVICE_FAILED")" \
+            "- PostgreSQL: $(safe_status "$POSTGRESQL")" \
+            "- Maven (build/test): $(safe_status "$MAVEN")" \
+            "- Build frontend: $(safe_status "$BUILD_FRONTEND")" \
+            "- Vitest: $(safe_status "$VITEST")" \
+            "- Audit npm: non eseguito" \
+            "- Python (test): $(safe_status "$PYTEST")" \
+            "- Analisi SonarQube: non eseguito" \
+            "" \
+            "[Dettagli e report](https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID). \"Non disponibile\" indica un report mancante o non valido; \"non eseguito\" una verifica non svolta. Coverage e SonarQube sono previsti nella issue dedicata.")
           comment=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ineed-ci-summary -->"))) | .id' | tail -n 1)
-          [[ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" == "$HEAD_SHA" ]] || exit 0
+          [[ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" == "$PR_HEAD_SHA" ]] || exit 0
           if [[ -n "$comment" ]]; then
             gh api --method PATCH "repos/$REPO/issues/comments/$comment" -f "body=$body" > /dev/null
           else

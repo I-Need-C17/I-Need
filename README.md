@@ -12,7 +12,7 @@ Progetto GPS/IS dell'Università di Salerno per la coabitazione solidale tra Hos
 - [.github/agents/](.github/agents/): Pianificatore, Implementatore, Tester e Revisore.
 - [Template task agente](.github/ISSUE_TEMPLATE/task-agente.yml), [task manuale](.github/ISSUE_TEMPLATE/task-documentale.yml) e [template PR](.github/pull_request_template.md).
 
-I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologico previsto dal SDD; la CI applicativa (#34) e l'integrazione con SonarQube Cloud (#35) saranno configurate nelle rispettive issue dedicate.
+I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologico previsto dal SDD. La CI applicativa è configurata nella #34; l'integrazione con SonarQube Cloud e la coverage restano nella issue successiva.
 
 ## Stack adottato e prerequisiti
 
@@ -59,6 +59,20 @@ Ai fini del progetto universitario, Docker Compose riproduce in locale l'archite
 
 Le dipendenze dirette Python sono fissate; per completare la riproducibilità, generare e verificare in un ambiente pulito Python 3.11/Linux il file delle versioni transitive (ad esempio `python -m pip freeze > constraints-linux-py311.txt` dopo l'installazione CPU e delle dipendenze dev, preceduta da `python -m pip check`). Verificare una nuova installazione con `-c constraints-linux-py311.txt` e ripetere i test prima di versionare il file; mantenere la stessa sorgente PyTorch CPU. Non usare un freeze proveniente da un ambiente con librerie estranee al progetto.
 
+### CI applicativa (#34)
+
+La CI ordinaria parte sui push e nei controlli già previsti dal repository. Esegue in parallelo:
+
+- **Backend:** Maven Wrapper `verify` con PostgreSQL 15 per il test d'integrazione; la cache Maven usa il POM.
+- **Frontend:** `npm ci`, build e Vitest; la cache npm è legata a `package-lock.json`.
+- **AI service:** installazione Python con cache pip e test pytest. La CI installa PyTorch CPU `2.6.0` dalla stessa sorgente usata dal Dockerfile, poi i requirements applicativi e di test.
+
+Il percorso ordinario non costruisce immagini Docker, non scarica il modello Hugging Face e non lo carica in memoria. I test AI ordinari devono verificare il comportamento tecnico/applicativo disponibile senza avviare il modello; eventuali test futuri di matching devono usare un mock quando il modello reale non è l'oggetto della verifica. Il pip cache riusa gli archivi dei pacchetti, non conserva l'ambiente Python già installato. Questa CI non genera né importa coverage e non esegue SonarQube: sono fuori dalla #34.
+
+Per eseguire il livello esteso, aprire **Actions > CI > Run workflow**, selezionare il branch e attivare `run_extended_checks`. Solo allora il job opzionale costruisce e avvia l'intero Compose, attende gli health check, carica il modello su CPU ed esegue un'inferenza tecnica; verifica inoltre che il modello sia riutilizzabile dalla cache locale del volume HF. Questo job non fa parte del check obbligatorio `repository-checks` e non viene usato dal Tester come prova della CI ordinaria.
+
+Il volume Compose `hf_model_cache` persiste fra i riavvii locali, non fra runner GitHub ospitati distinti. Nel job esteso la cache del volume è disponibile durante quella singola esecuzione e viene rimossa al termine; non è una GitHub Actions Cache. Un'eventuale cache GitHub del modello va valutata solo dopo aver misurato run estese effettive. Non anticipare stime di durata: misurare le prime run e mantenere il percorso ordinario entro l'attesa del Tester.
+
 ### Verifica tecnica del modello AI
 
 `/health` verifica il servizio HTTP e riporta il modello configurato, ma non prova il caricamento del modello. Con Compose avviato, verificare separatamente il download, l'inferenza CPU e la cache persistente:
@@ -89,9 +103,9 @@ Lo sviluppo manuale è supportato con branch, Issue/PR, verifiche e review umana
 
 - [.github/workflows/esegui-fase.yml](.github/workflows/esegui-fase.yml): runner condiviso; generazione e pubblicazione separate.
 - [.github/scripts/agent_workflow.py](.github/scripts/agent_workflow.py): contesto, autorizzazioni, perimetro, commit e pubblicazione.
-- [.github/workflows/ci.yml](.github/workflows/ci.yml): CI indipendente, inizialmente strutturale (whitespace, YAML, link Markdown, test del workflow, sintassi script).
+- [.github/workflows/ci.yml](.github/workflows/ci.yml): CI applicativa ordinaria e percorso esteso manuale; il check obbligatorio `repository-checks` aggrega anche i controlli strutturali.
 - [.github/scripts/verify-project.sh](.github/scripts/verify-project.sh): punto di estensione per i controlli applicativi del bootstrap.
 - Secret repository: `COPILOT_GITHUB_TOKEN`. Nessun token Copilot al codice applicativo.
 - Protezioni previste per main: PR, approvazione umana, revoca delle approvazioni obsolete, conversazioni risolte, `repository-checks`, blocco force push e cancellazione; CODEOWNERS indica i reviewer. Mai merge automatico o bypass per eludere verifiche.
 
-La CI parte sui push manuali, dopo i commit agentici e sulla review umana finale. Attualmente la CI esegue i controlli strutturali (la CI applicativa e l'integrazione SonarQube saranno completate nelle issue #34 e #35): i controlli applicativi con Maven, npm, Python, PostgreSQL/Compose, report di test, coverage e SonarQube Cloud (progetto dedicato, variabili `SONAR_PROJECT_KEY` e `SONAR_ORGANIZATION`, secret `SONAR_TOKEN`) vanno collegati ai comandi e ai percorsi di report documentati sopra.
+La CI ordinaria parte sui push, dopo i commit agentici e sulla review umana finale; il Tester usa solo esiti ordinari associati allo SHA e al branch corretti. Il job esteso si avvia manualmente e non sostituisce la CI richiesta per il merge. La #35 aggiungerà coverage e SonarQube Cloud (progetto dedicato, variabili `SONAR_PROJECT_KEY` e `SONAR_ORGANIZATION`, secret `SONAR_TOKEN`) ai comandi e ai percorsi di report già predisposti.
