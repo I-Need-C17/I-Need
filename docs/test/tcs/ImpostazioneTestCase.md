@@ -6,7 +6,7 @@ Ogni test case è descritto da una scheda che raccoglie le sette voci della test
 
 | Voce IEEE 829 | Campo della scheda | Contenuto |
 |---|---|---|
-| Test case specification identifier | Test case ID | Codice univoco TC_<suite>.<n>, ereditato dal Test Plan |
+| Test case specification identifier | Test case ID | Codice univoco `TC_<suite>.<n>`, ereditato dal Test Plan |
 | Test items | Test item | Caso d'uso e flusso esercitato, requisiti verificati |
 | Input specifications | Pre-condizione e Flusso di eventi (tabella Input/Valore) | Stato iniziale del sistema e valori concreti di input, cioè il test frame tradotto in dati |
 | Output specifications | Oracolo | Output, messaggi e stato finale del database attesi |
