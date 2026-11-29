@@ -21,7 +21,9 @@ I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologi
 - **Modulo AI (`ai-service/`)**: Python `3.11+` (container `python:3.11-slim`), FastAPI `0.115.12`, Uvicorn `0.34.2`, Pydantic `2.11.3`, scikit-learn `1.6.1`, sentence-transformers `4.1.0` (`paraphrase-multilingual-MiniLM-L12-v2`, cache `HF_HOME`), `pytest` + `pytest-cov`.
 - **Database e infrastruttura**: PostgreSQL `15` (`postgres:15-alpine`), Nginx (`nginx:alpine`) reverse proxy HTTPS, Docker e Docker Compose (`compose.yml`, rete interna `ineed-network`, volumi `postgres_data` e `hf_model_cache`).
 
-## Configurazione e avvio locale
+## Deployment locale e avvio
+
+Ai fini del progetto universitario, Docker Compose riproduce in locale l'architettura di deployment prevista dallo SDD e costituisce l'ambiente di consegna e collaudo. Non è prevista la pubblicazione su una VPS o su Internet. `compose.yml` esegue lo stack completo in configurazione analoga alla produzione, mentre `compose.dev.yml` consente l'accesso diretto ai servizi interni per lo sviluppo.
 
 1. Creare il file `.env` nella root a partire dal template (su Windows: `Copy-Item .env.example .env`):
    ```bash
@@ -32,7 +34,7 @@ I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologi
    ```bash
    docker compose up -d --build
    ```
-   - La SPA è raggiungibile su `https://localhost/` (certificato self-signed generato automaticamente all'avvio del container Nginx in `/etc/nginx/certs/`). Le porte HTTP/HTTPS sono pubblicate su loopback per impostazione predefinita; il binding pubblico e un certificato TLS attendibile dovranno essere configurati esplicitamente in fase di deployment, non riutilizzando credenziali locali.
+   - La SPA è raggiungibile su `https://localhost/` (certificato self-signed generato automaticamente all'avvio del container Nginx in `/etc/nginx/certs/`). Le porte HTTP/HTTPS sono pubblicate su loopback; il certificato self-signed è sufficiente per il collaudo locale. Non è necessario esporre pubblicamente il sistema né configurare certificati TLS pubblici.
    - Le API REST sono instradate dal reverse proxy su `https://localhost/api/v1/*` (verifica salute: `https://localhost/api/v1/health`).
    - `db`, `backend-api` e `ai-service` restano isolati sulla rete interna `ineed-network`. Per esporre temporaneamente le loro porte su `127.0.0.1` durante lo sviluppo locale usare:
      ```bash
@@ -66,7 +68,7 @@ docker compose exec -T ai-service python -c "from app.config import settings; fr
 docker compose exec -T ai-service python -c "from app.config import settings; from sentence_transformers import SentenceTransformer; m = SentenceTransformer(settings.ai_model_name, device='cpu', local_files_only=True); print(m.encode(['test tecnico']).shape)"
 ```
 
-La prima esecuzione può richiedere accesso a Hugging Face. La seconda verifica l'uso della cache senza scaricare nuovamente il modello; per verificare la persistenza del volume ripeterla dopo `docker compose down` e `docker compose up -d --wait` (senza `-v`). Compose indica una riserva di memoria di 2 GB per il servizio AI: il nodo di deployment deve comunque disporre della RAM necessaria, come previsto dallo SDD. Queste verifiche non implementano il matching di dominio.
+La prima esecuzione può richiedere accesso a Hugging Face. La seconda verifica l'uso della cache senza scaricare nuovamente il modello; per verificare la persistenza del volume ripeterla dopo `docker compose down` e `docker compose up -d --wait` (senza `-v`). Compose indica una riserva di memoria di 2 GB per il servizio AI: la macchina host locale deve comunque disporre della RAM necessaria, come previsto dallo SDD. Queste verifiche non implementano il matching di dominio.
 
 ## Flusso di lavoro
 
