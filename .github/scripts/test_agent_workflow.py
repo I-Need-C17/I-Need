@@ -137,6 +137,21 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(a.select_ci_run([active, blocked]), active)
         self.assertIsNone(a.select_ci_run([blocked]))
 
+    def test_ci_selection_ignores_manual_extended_runs(self):
+        extended = {"id": 6, "display_title": "CI-EXTENDED / feature",
+                    "status": "in_progress", "conclusion": None}
+        extended_done = dict(extended, status="completed", conclusion="failure")
+        ordinary = {"id": 7, "display_title": "CI / feature",
+                    "status": "completed", "conclusion": "success"}
+        self.assertEqual(a.select_ci_run([extended, ordinary]), ordinary)
+        self.assertEqual(a.select_ci_run([extended_done, ordinary]), ordinary)
+        self.assertIsNone(a.select_ci_run([extended, extended_done]))
+        workflow = Path(__file__).parents[1] / "workflows" / "ci.yml"
+        workflow_text = workflow.read_text(encoding="utf-8")
+        self.assertIn(a.EXTENDED_CI_TITLE_PREFIX, workflow_text)
+        self.assertIn("&& 'extended' || 'ordinary'", workflow_text)
+        self.assertIn("inputs.run_extended_checks)", workflow_text)
+
     def test_commit_traces_request_without_fake_coauthor(self):
         message = a.commit_message("test", "issue #55", "tm2",
                                    ["tm1", "tm2"], "https://github.com/run")
@@ -261,7 +276,7 @@ class ScopeTests(unittest.TestCase):
                "steps": [{"name": "Build e test", "conclusion": "failure"}]}
         summary = {"user": {"login": "github-actions[bot]"}, "body":
                    "<!-- ineed-ci-summary -->\nCommit: `" + "b"*40 +
-                   "`\n- Backend: 1 superati, 1 falliti/errori, 0 saltati\n- Test backend falliti: Example.TF_01\n[CI](https://github.com/r/actions/runs/1)"}
+                   "`\n- Backend: 1 superati, 1 falliti/errori, 0 saltati\n- AI service: Non disponibile\n- Test backend falliti: Example.TF_01\n[CI](https://github.com/r/actions/runs/1)"}
         with patch.object(a, "dispatch_ci", return_value="CI avviata") as dispatch, \
              patch.object(a, "wait_for_test_ci", return_value=(run, None)), \
              patch.object(a, "repo_api", return_value={"jobs": [job]}), \
@@ -278,6 +293,7 @@ class ScopeTests(unittest.TestCase):
         self.assertIn("### Risultati dei test (JUnit)", body)
         self.assertIn("### Altri controlli CI", body)
         self.assertIn("Example.TF_01", body)
+        self.assertIn("- AI service: Non disponibile", body)
 
     def test_tester_rejects_outdated_commit(self):
         with patch.object(a, "repo_api", return_value={"state": "open", "head": {"sha": "c"*40}}):
@@ -301,6 +317,7 @@ class ScopeTests(unittest.TestCase):
         with patch.object(a, "cmd", return_value="") as call:
             self.assertIn("CI avviata", a.dispatch_ci("agent/issue-1-implementazione"))
             self.assertIn("--ref", call.call_args.args)
+            self.assertIn("run_extended_checks=false", call.call_args.args)
 
     def test_ordinary_documentation_allowed(self):
         self.assertTrue(a.permitted_path("implementazione", "docs/guida.md", "A"))
