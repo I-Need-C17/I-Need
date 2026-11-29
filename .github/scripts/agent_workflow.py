@@ -6,12 +6,17 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 PHASE = os.environ.get("AGENT_PHASE", "")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 ACTOR = os.environ.get("GITHUB_ACTOR", "")
-ROOT = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "ineed-agent"
+ROOT = Path(
+    os.environ["RUNNER_TEMP"]
+    if "RUNNER_TEMP" in os.environ
+    else tempfile.gettempdir()
+) / "ineed-agent"
 ARTIFACT = ROOT / "result"
 EVENT = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if "GITHUB_EVENT_PATH" in os.environ else {}
 ROLE = {"piano": "pianificatore", "implementazione": "implementatore",

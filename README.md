@@ -12,7 +12,7 @@ Progetto GPS/IS dell'Università di Salerno per la coabitazione solidale tra Hos
 - [.github/agents/](.github/agents/): Pianificatore, Implementatore, Tester e Revisore.
 - [Template task agente](.github/ISSUE_TEMPLATE/task-agente.yml), [task manuale](.github/ISSUE_TEMPLATE/task-documentale.yml) e [template PR](.github/pull_request_template.md).
 
-I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologico previsto dal SDD. La CI applicativa è configurata nella #34; l'integrazione con SonarQube Cloud e la coverage restano nella issue successiva.
+I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologico previsto dal SDD. La CI applicativa è configurata nella #34; l'integrazione con SonarQube Cloud e la coverage sono configurate nella #35.
 
 ## Stack adottato e prerequisiti
 
@@ -50,7 +50,7 @@ Ai fini del progetto universitario, Docker Compose riproduce in locale l'archite
 | Componente | Build | Test (JUnit XML) | Coverage | Percorso report JUnit | Percorso report Coverage |
 | --- | --- | --- | --- | --- | --- |
 | **Backend** | `cd backend && ./mvnw -B package -DskipTests` | `cd backend && ./mvnw -B verify` | `cd backend && ./mvnw -B verify` | `backend/target/surefire-reports/TEST-*.xml`, `backend/target/failsafe-reports/TEST-*.xml` | `backend/target/site/jacoco/jacoco.xml` |
-| **Frontend** | `cd frontend && npm ci && npm run build` | `cd frontend && npm run test:ci` | `cd frontend && npm run test:coverage` | `frontend/test-results/junit.xml` | `frontend/coverage/lcov.info` |
+| **Frontend** | `cd frontend && npm ci && npm run build` | `cd frontend && npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml` | `cd frontend && npm run test:coverage` | `frontend/test-results/junit.xml` | `frontend/coverage/lcov.info` |
 | **AI Service** | `cd ai-service && python -m pip install -r requirements.txt` (dopo l'installazione CPU sopra) | `cd ai-service && python -m pytest --junitxml=test-results/junit.xml` | `cd ai-service && python -m pytest --junitxml=test-results/junit.xml --cov=app --cov-report=xml:coverage.xml` | `ai-service/test-results/junit.xml` | `ai-service/coverage.xml` |
 
 > **Nota test DB backend:** `DatabaseIntegrationTest` è eseguito solo quando la variabile d'ambiente `INEED_DB_TESTS=true` è impostata con PostgreSQL 15 raggiungibile. Per i test DB eseguiti sull'host configurare le variabili del datasource e `JWT_SECRET` come per l'avvio individuale.
@@ -61,13 +61,24 @@ Le dipendenze dirette Python sono fissate; per completare la riproducibilità, g
 
 ### CI applicativa (#34)
 
-La CI ordinaria parte sui push e nei controlli già previsti dal repository. Esegue in parallelo:
+La CI ordinaria parte sui push e nei controlli già previsti dal repository. Esegue in parallelo build, test e generazione della coverage, senza duplicare le suite:
 
-- **Backend:** Maven Wrapper `verify` con PostgreSQL 15 per il test d'integrazione; la cache Maven usa il POM.
-- **Frontend:** `npm ci`, build e Vitest; la cache npm è legata a `package-lock.json`.
-- **AI service:** installazione Python con cache pip e test pytest. La CI installa PyTorch CPU `2.6.0` dalla stessa sorgente usata dal Dockerfile, poi i requirements applicativi e di test.
+- **Backend:** Maven Wrapper `verify` con PostgreSQL 15 per il test d'integrazione; JaCoCo produce `backend/target/site/jacoco/jacoco.xml` e la cache Maven usa il POM.
+- **Frontend:** `npm ci`, build e Vitest con coverage; produce `frontend/coverage/lcov.info` e la cache npm è legata a `package-lock.json`.
+- **AI service:** installazione Python con cache pip e pytest-cov; produce `ai-service/coverage.xml`. La CI installa PyTorch CPU `2.6.0` dalla stessa sorgente usata dal Dockerfile, poi i requirements applicativi e di test.
 
-Il percorso ordinario non costruisce immagini Docker, non scarica il modello Hugging Face e non lo carica in memoria. I test AI ordinari devono verificare il comportamento tecnico/applicativo disponibile senza avviare il modello; eventuali test futuri di matching devono usare un mock quando il modello reale non è l'oggetto della verifica. Il pip cache riusa gli archivi dei pacchetti, non conserva l'ambiente Python già installato. Questa CI non genera né importa coverage e non esegue SonarQube: sono fuori dalla #34.
+I report JUnit e coverage vengono caricati come artifact della stessa run CI; il job backend carica anche i bytecode Java richiesti dall'analizzatore. Il percorso ordinario non costruisce immagini Docker, non scarica il modello Hugging Face e non lo carica in memoria. I test AI ordinari devono verificare il comportamento tecnico/applicativo disponibile senza avviare il modello; eventuali test futuri di matching devono usare un mock quando il modello reale non è l'oggetto della verifica. Il pip cache riusa gli archivi dei pacchetti, non conserva l'ambiente Python già installato.
+
+Il workflow [.github/workflows/sonarqube.yml](.github/workflows/sonarqube.yml) parte dopo una CI ordinaria riuscita (`push` o `workflow_dispatch` con titolo `CI / ...`, inclusi i commit agentici), scarica gli artifact proprio di quella run e analizza lo stesso commit. Non parte dopo `CI-EXTENDED` o la CI finale su review. Non ricompila né riesegue test: usa i report in [sonar-project.properties](sonar-project.properties) e il bytecode backend già prodotto. Il workflow è separato dalla CI applicativa e non esegue script del progetto con il token Sonar; il secret è esposto solo ai passaggi di configurazione e scansione. Se manca una credenziale o una variabile, il riepilogo indica l'analisi come non eseguita.
+
+Per abilitare l'analisi, creare il progetto I-Need in SonarQube Cloud e configurare in **Settings > Secrets and variables > Actions**:
+
+- secret `SONAR_TOKEN`;
+- variabile `SONAR_PROJECT_KEY`;
+- variabile `SONAR_ORGANIZATION`.
+- facoltativamente, variabile `SONAR_HOST_URL` per la regione SonarQube Cloud dell'organizzazione (default `https://sonarcloud.io`).
+
+Non versionare token o chiavi personali. Dopo aver configurato il progetto e le credenziali, avviare una CI ordinaria (push oppure Actions > CI > Run workflow con `run_extended_checks` disattivato) per ottenere un'analisi effettiva dopo il merge del workflow in `main`. Con `sonar.qualitygate.wait=true`, errori di analisi e Quality Gate negativo rendono fallito il workflow SonarQube Cloud e sono visibili nei log e nel riepilogo; non fanno parte del job né del check obbligatorio `repository-checks`, e non aggiungono condizioni di merge. L'esito del Quality Gate resta quindi informativo. Il workflow analizza i push e le CI ordinarie avviate tramite `workflow_dispatch` del repository; la decorazione automatica delle Pull Request dipende dal collegamento GitHub e dalle funzionalità del piano SonarQube Cloud adottato e va verificata nel progetto.
 
 Per eseguire il livello esteso, aprire **Actions > CI > Run workflow**, selezionare il branch e attivare `run_extended_checks`. Solo allora il job opzionale costruisce e avvia l'intero Compose, attende gli health check, carica il modello su CPU ed esegue un'inferenza tecnica; verifica inoltre che il modello sia riutilizzabile dalla cache locale del volume HF. Questo job non fa parte del check obbligatorio `repository-checks` e non viene usato dal Tester come prova della CI ordinaria.
 
@@ -104,8 +115,10 @@ Lo sviluppo manuale è supportato con branch, Issue/PR, verifiche e review umana
 - [.github/workflows/esegui-fase.yml](.github/workflows/esegui-fase.yml): runner condiviso; generazione e pubblicazione separate.
 - [.github/scripts/agent_workflow.py](.github/scripts/agent_workflow.py): contesto, autorizzazioni, perimetro, commit e pubblicazione.
 - [.github/workflows/ci.yml](.github/workflows/ci.yml): CI applicativa ordinaria e percorso esteso manuale; il check obbligatorio `repository-checks` aggrega anche i controlli strutturali.
+- [.github/workflows/sonarqube.yml](.github/workflows/sonarqube.yml) e [sonar-project.properties](sonar-project.properties): analisi post-CI del commit e dei report coverage della stessa run; non è un check obbligatorio.
 - [.github/scripts/verify-project.sh](.github/scripts/verify-project.sh): punto di estensione per i controlli applicativi del bootstrap.
 - Secret repository: `COPILOT_GITHUB_TOKEN`. Nessun token Copilot al codice applicativo.
+- Configurazione SonarQube Cloud repository: secret `SONAR_TOKEN`, variabili `SONAR_PROJECT_KEY` e `SONAR_ORGANIZATION`.
 - Protezioni previste per main: PR, approvazione umana, revoca delle approvazioni obsolete, conversazioni risolte, `repository-checks`, blocco force push e cancellazione; CODEOWNERS indica i reviewer. Mai merge automatico o bypass per eludere verifiche.
 
-La CI ordinaria parte sui push, dopo i commit agentici e sulla review umana finale; il Tester usa solo esiti ordinari associati allo SHA e al branch corretti. Il job esteso si avvia manualmente e non sostituisce la CI richiesta per il merge. La #35 aggiungerà coverage e SonarQube Cloud (progetto dedicato, variabili `SONAR_PROJECT_KEY` e `SONAR_ORGANIZATION`, secret `SONAR_TOKEN`) ai comandi e ai percorsi di report già predisposti.
+La CI ordinaria parte sui push, dopo i commit agentici e sulla review umana finale; il Tester usa solo esiti ordinari associati allo SHA e al branch corretti. Il job esteso si avvia manualmente e non sostituisce la CI richiesta per il merge. Il workflow SonarQube Cloud parte solo dopo una CI ordinaria riuscita su push o dispatch (anche agentico), non dopo le verifiche estese o la review; il relativo esito informativo è separato dal check obbligatorio.
