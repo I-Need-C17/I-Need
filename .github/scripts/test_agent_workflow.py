@@ -31,7 +31,7 @@ class ScopeTests(unittest.TestCase):
         for path in ("ai-service/app/main.py", "ai-service/src/matching.py"):
             self.assertTrue(a.permitted_path("implementazione", path, "A"))
             self.assertFalse(a.permitted_path("test", path, "M"))
-        for path in ("ai-service/tests/test_matching.py", "ai-service/test/test_api.py", "ai-service/src/test/test_api.py"):
+        for path in ("ai-service/tests/test_matching.py", "ai-service/tests/pkg/test_api.py", "ai-service/tests/conftest.py"):
             self.assertTrue(a.permitted_path("test", path, "A"))
             self.assertFalse(a.permitted_path("implementazione", path, "M"))
             self.assertFalse(a.permitted_path("test", path, "D"))
@@ -42,14 +42,15 @@ class ScopeTests(unittest.TestCase):
             for phase in a.ROLE:
                 self.assertFalse(a.permitted_path(phase, path, "M"), (phase, path))
 
-    def test_python_colocated_tests_are_exclusive_to_tester(self):
+    def test_python_tests_outside_canonical_directory_are_protected(self):
         for path in ("ai-service/app/test_matching.py", "ai-service/src/pkg/matching_test.py",
                      "ai-service/app/conftest.py", "ai-service/app/pkg/tests/helpers.py",
-                     "ai-service/src/pkg/test/test_api.py"):
+                     "ai-service/src/pkg/test/test_api.py", "ai-service/test/test_api.py",
+                     "ai-service/src/test/test_api.py"):
             for status in ("A", "M", "D"):
                 self.assertFalse(a.permitted_path("implementazione", path, status), path)
                 self.assertFalse(a.permitted_path("correzione", path, status), path)
-                self.assertEqual(a.permitted_path("test", path, status), status != "D", path)
+                self.assertFalse(a.permitted_path("test", path, status), path)
         for path in ("ai-service/app/matching.py", "ai-service/src/pkg/testimony.py",
                      "ai-service/app/config.py"):
             self.assertTrue(a.permitted_path("implementazione", path, "A"), path)
@@ -127,10 +128,10 @@ class ScopeTests(unittest.TestCase):
         self.assertIn("history_notice", evidence)
 
     def test_ci_evidence_ignores_approval_only_run(self):
-        blocked = {"id": 3, "status": "completed", "conclusion": "action_required"}
-        green = {"id": 2, "status": "completed", "conclusion": "success"}
-        red = {"id": 4, "status": "completed", "conclusion": "failure"}
-        active = {"id": 5, "status": "in_progress", "conclusion": None}
+        blocked = {"id": 3, "event": "push", "status": "completed", "conclusion": "action_required"}
+        green = {"id": 2, "event": "push", "status": "completed", "conclusion": "success"}
+        red = {"id": 4, "event": "workflow_dispatch", "status": "completed", "conclusion": "failure"}
+        active = {"id": 5, "event": "workflow_dispatch", "status": "in_progress", "conclusion": None}
         self.assertEqual(a.select_ci_run([blocked, green]), green)
         self.assertEqual(a.select_ci_run([red, blocked, green]), red)
         self.assertEqual(a.select_ci_run([active, green]), green)
@@ -138,10 +139,10 @@ class ScopeTests(unittest.TestCase):
         self.assertIsNone(a.select_ci_run([blocked]))
 
     def test_ci_selection_ignores_manual_extended_runs(self):
-        extended = {"id": 6, "display_title": "CI-EXTENDED / feature",
+        extended = {"id": 6, "event": "workflow_dispatch", "display_title": "CI-EXTENDED / feature",
                     "status": "in_progress", "conclusion": None}
         extended_done = dict(extended, status="completed", conclusion="failure")
-        ordinary = {"id": 7, "display_title": "CI / feature",
+        ordinary = {"id": 7, "event": "workflow_dispatch", "display_title": "CI / feature",
                     "status": "completed", "conclusion": "success"}
         self.assertEqual(a.select_ci_run([extended, ordinary]), ordinary)
         self.assertEqual(a.select_ci_run([extended_done, ordinary]), ordinary)
@@ -151,6 +152,28 @@ class ScopeTests(unittest.TestCase):
         self.assertIn(a.EXTENDED_CI_TITLE_PREFIX, workflow_text)
         self.assertIn("&& 'extended' || 'ordinary'", workflow_text)
         self.assertIn("inputs.run_extended_checks)", workflow_text)
+
+    def test_ci_selection_excludes_final_review_even_with_matching_head(self):
+        review = {"id": 9, "event": "pull_request_review", "display_title": "CI / 41/merge",
+                  "status": "completed", "conclusion": "success", "head_sha": "b"*40, "head_branch": "branch"}
+        ordinary = dict(review, id=8, event="workflow_dispatch", display_title="CI / branch", conclusion="failure")
+        self.assertEqual(a.select_ci_run([review, ordinary]), ordinary)
+        self.assertIsNone(a.select_ci_run([review]))
+        self.assertIsNone(a.select_ci_run([dict(review, event=None)]))
+        with patch.object(a, "repo_api", return_value={"workflow_runs": [review, ordinary]}):
+            self.assertEqual(a.test_ci_run("b"*40, "branch"), ordinary)
+            self.assertIsNone(a.test_ci_run("c"*40, "branch"))
+
+    def test_sonar_scope_matches_canonical_tests_and_properties(self):
+        root = Path(__file__).resolve().parents[2]
+        properties = dict(line.split("=", 1) for line in (root / "sonar-project.properties").read_text().splitlines() if line.startswith("sonar."))
+        workflow = (root / ".github/workflows/sonarqube.yml").read_text()
+        for key, value in properties.items():
+            if key != "sonar.sourceEncoding":
+                self.assertIn(f"-D{key}={value}\n", workflow)
+        self.assertIn("frontend/tests", properties["sonar.tests"].split(","))
+        self.assertIn("ai-service/tests/**/*.py", properties["sonar.test.inclusions"].split(","))
+        self.assertIn("frontend/tests/**/*", properties["sonar.test.inclusions"].split(","))
 
     def test_ci_summary_distinguishes_pr_head_and_verified_run_sha(self):
         workflow = Path(__file__).parents[1] / "workflows" / "ci.yml"
@@ -286,7 +309,7 @@ class ScopeTests(unittest.TestCase):
         summary = {"user": {"login": "github-actions[bot]"}, "body":
                    "<!-- ineed-ci-summary -->\nCommit: `" + "b"*40 +
                    "` (PR head)\nSHA verificato dalla run: `" + "c"*40 +
-                   "`\n- Backend: 1 superati, 1 falliti/errori, 0 saltati\n- AI service: Non disponibile\n- Test backend falliti: Example.TF_01\n[CI](https://github.com/r/actions/runs/1)"}
+                   "`\n- Backend: 1 superati, 1 falliti/errori, 0 saltati\n- AI service: Non disponibile\n- Analisi SonarQube: esito nel workflow SonarQube Cloud separato (se configurato)\n- Test backend falliti: Example.TF_01\n[CI](https://github.com/r/actions/runs/1)"}
         with patch.object(a, "dispatch_ci", return_value="CI avviata") as dispatch, \
              patch.object(a, "wait_for_test_ci", return_value=(run, None)), \
              patch.object(a, "repo_api", return_value={"jobs": [job]}), \
@@ -304,6 +327,7 @@ class ScopeTests(unittest.TestCase):
         self.assertIn("### Altri controlli CI", body)
         self.assertIn("Example.TF_01", body)
         self.assertIn("- AI service: Non disponibile", body)
+        self.assertIn("- Analisi SonarQube: esito nel workflow SonarQube Cloud separato (se configurato)", body)
 
     def test_tester_rejects_outdated_commit(self):
         with patch.object(a, "repo_api", return_value={"state": "open", "head": {"sha": "c"*40}}):
