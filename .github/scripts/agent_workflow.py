@@ -104,7 +104,8 @@ def permitted_path(phase, path, status):
     if re.search(r"(?i)\.(?:pdf|pem|key|p12|jks|jar|exe|sh|ps1|bat)$", path):
         return False
     if phase == "test":
-        return bool(test_path(path)) and status in {"A", "M"}
+        return (bool(test_path(path)) and status in {"A", "M"} and
+                (not path.startswith("ai-service/") or path.startswith("ai-service/tests/")))
     if phase not in {"implementazione", "correzione"} or test_path(path):
         return False
     if path == "docs/agentic-workflow-iterazioni.md":
@@ -232,7 +233,8 @@ EXTENDED_CI_TITLE_PREFIX = "CI-EXTENDED /"
 
 def select_ci_run(runs):
     """Ignore approval-only duplicates and prefer the newest executed result."""
-    ordinary = [r for r in runs if not (r.get("display_title") or "").startswith(EXTENDED_CI_TITLE_PREFIX)]
+    ordinary = [r for r in runs if r.get("event") in {"push", "workflow_dispatch"}
+                and not (r.get("display_title") or "").startswith(EXTENDED_CI_TITLE_PREFIX)]
     actual = [r for r in ordinary if r.get("status") == "completed" and
               r.get("conclusion") in {"success", "failure", "timed_out"}]
     if actual:
@@ -475,7 +477,11 @@ def testing_result(number, head, branch, new_commit):
         lines.append("### Altri controlli CI")
         for label in ("PostgreSQL", "Maven (build/test)", "Build frontend", "Vitest", "Audit npm", "Python (test)", "Analisi SonarQube"):
             status = re.search(rf"(?m)^- {re.escape(label)}: (success|failure|skipped|cancelled|non eseguito)$", summary)
-            lines.append(f"- {label}: {status.group(1) if status else 'non disponibile'}")
+            if label == "Analisi SonarQube" and re.search(
+                    r"(?m)^- Analisi SonarQube: esito nel workflow SonarQube Cloud separato \(se configurato\)$", summary):
+                lines.append("- Analisi SonarQube: esito nel workflow SonarQube Cloud separato (se configurato)")
+            else:
+                lines.append(f"- {label}: {status.group(1) if status else 'non disponibile'}")
         errors = [step["name"] for step in checks.get("steps") or []
                   if step.get("conclusion") in {"failure", "timed_out", "cancelled"}]
         if errors:

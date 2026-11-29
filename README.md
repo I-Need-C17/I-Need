@@ -65,7 +65,7 @@ La CI ordinaria parte sui push e nei controlli già previsti dal repository. Ese
 
 - **Backend:** Maven Wrapper `verify` con PostgreSQL 15 per il test d'integrazione; JaCoCo produce `backend/target/site/jacoco/jacoco.xml` e la cache Maven usa il POM.
 - **Frontend:** `npm ci`, build e Vitest con coverage; produce `frontend/coverage/lcov.info` e la cache npm è legata a `package-lock.json`.
-- **AI service:** installazione Python con cache pip e pytest-cov; produce `ai-service/coverage.xml`. La CI installa PyTorch CPU `2.6.0` dalla stessa sorgente usata dal Dockerfile, poi i requirements applicativi e di test.
+- **AI service:** test e helper Python in `ai-service/tests/`, unica directory raccolta da pytest; installazione Python con cache pip e pytest-cov; produce `ai-service/coverage.xml`. La CI installa PyTorch CPU `2.6.0` dalla stessa sorgente usata dal Dockerfile, poi i requirements applicativi e di test.
 
 I report JUnit e coverage vengono caricati come artifact della stessa run CI; il job backend carica anche i bytecode Java richiesti dall'analizzatore. Il percorso ordinario non costruisce immagini Docker, non scarica il modello Hugging Face e non lo carica in memoria. I test AI ordinari devono verificare il comportamento tecnico/applicativo disponibile senza avviare il modello; eventuali test futuri di matching devono usare un mock quando il modello reale non è l'oggetto della verifica. Il pip cache riusa gli archivi dei pacchetti, non conserva l'ambiente Python già installato.
 
@@ -121,4 +121,4 @@ Lo sviluppo manuale è supportato con branch, Issue/PR, verifiche e review umana
 - Configurazione SonarQube Cloud repository: secret `SONAR_TOKEN`, variabili `SONAR_PROJECT_KEY` e `SONAR_ORGANIZATION`.
 - Protezioni previste per main: PR, approvazione umana, revoca delle approvazioni obsolete, conversazioni risolte, `repository-checks`, blocco force push e cancellazione; CODEOWNERS indica i reviewer. Mai merge automatico o bypass per eludere verifiche.
 
-La CI ordinaria parte sui push, dopo i commit agentici e sulla review umana finale; il Tester usa solo esiti ordinari associati allo SHA e al branch corretti. Il job esteso si avvia manualmente e non sostituisce la CI richiesta per il merge. Il workflow SonarQube Cloud parte solo dopo una CI ordinaria riuscita su push o dispatch (anche agentico), non dopo le verifiche estese o la review; il relativo esito informativo è separato dal check obbligatorio.
+La CI ordinaria parte sui push, dopo i commit agentici e sulla review umana finale; il Tester usa solo esiti ordinari di push o dispatch associati allo SHA e al branch corretti (esclude CI estese e CI finale su merge ref). Il job esteso si avvia manualmente e non sostituisce la CI richiesta per il merge. Il workflow SonarQube Cloud parte solo dopo una CI ordinaria riuscita su push o dispatch (anche agentico), non dopo le verifiche estese o la review; il relativo esito informativo è separato dal check obbligatorio.
