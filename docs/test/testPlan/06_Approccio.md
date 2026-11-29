@@ -14,7 +14,7 @@ Tutti i test case sono progettati con il Category Partition, metodo black-box ch
 
 ## 6.2 Livelli di test
 
-- **Test di unità**: ogni metodo pubblico dei Service (punto di accesso del pattern Façade) viene testato in isolamento, sostituendo i repository con mock. Anche a questo livello si usa il Category Partition, come richiesto da RNF_I_3: i parametri sono gli argomenti dei metodi, che possono avere categorie e casi limite propri (per esempio coprePeriodo(a, inizio, fine)). Le specifiche per metodo saranno riportate nella TCS; questo documento si concentra sulle specifiche di sistema della sezione 9.
+- **Test di unità**: ogni metodo pubblico dei Service (punto di accesso del pattern Façade) viene testato in isolamento, sostituendo i repository con mock. Anche a questo livello si usa il Category Partition, come richiesto da RNF_I_3: i parametri sono gli argomenti dei metodi, che possono avere categorie e casi limite propri (per esempio coprePeriodo(a, inizio, fine)).
 - **Test di integrazione**: verifica le interfacce tra sottosistemi e tra livelli dell'architettura, seguendo la strategia bottom-up della sezione 6.3 e riusando i test frame delle specifiche.
 
 - **Test di sistema (funzionale)**: ogni caso d'uso viene eseguito sul sistema completo, attraverso l'interfaccia web o le API REST, con i test case della sezione 9.
