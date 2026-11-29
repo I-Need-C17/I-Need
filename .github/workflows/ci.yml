@@ -339,7 +339,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_SHA: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
           CHECK_RESULT: ${{ needs.repository-checks.result }}
           BACKEND: ${{ needs.repository-checks.outputs.backend }}
@@ -358,7 +359,7 @@ jobs:
           # No checkout or execution of application code in this write-enabled job.
           # Every value below is validated against a strict whitelist before being published.
           prs=$(gh api --method GET "repos/$REPO/pulls" -f state=open -f base=main -f "head=${REPO%%/*}:$BRANCH")
-          pr=$(jq -r --arg sha "$HEAD_SHA" --arg repo "$REPO" '.[] | select(.head.sha == $sha and .head.repo.full_name == $repo) | .number' <<< "$prs" | head -n 1)
+          pr=$(jq -r --arg sha "$PR_HEAD_SHA" --arg repo "$REPO" '.[] | select(.head.sha == $sha and .head.repo.full_name == $repo) | .number' <<< "$prs" | head -n 1)
           [[ -n "$pr" ]] || exit 0
           counts_re='^[0-9]{1,6} superati, [0-9]{1,6} falliti/errori, [0-9]{1,6} saltati$'
           names_re='^[A-Za-z0-9_ .,:;()/+-]{1,1900}$'
@@ -382,7 +383,8 @@ jobs:
             "$marker" \
             "## CI I-Need - $(safe_status "$CHECK_RESULT")" \
             "" \
-            "Commit: \`$HEAD_SHA\`" \
+            "Commit: \`$PR_HEAD_SHA\` (PR head)" \
+            "SHA verificato dalla run: \`$RUN_SHA\`" \
             "" \
             "Modalità: build e test applicativi dei tre componenti, più controlli strutturali. Verifica eseguita su: $scope." \
             "" \
@@ -402,7 +404,7 @@ jobs:
             "" \
             "[Dettagli e report](https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID). \"Non disponibile\" indica un report mancante o non valido; \"non eseguito\" una verifica non svolta. Coverage e SonarQube sono previsti nella issue dedicata.")
           comment=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ineed-ci-summary -->"))) | .id' | tail -n 1)
-          [[ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" == "$HEAD_SHA" ]] || exit 0
+          [[ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" == "$PR_HEAD_SHA" ]] || exit 0
           if [[ -n "$comment" ]]; then
             gh api --method PATCH "repos/$REPO/issues/comments/$comment" -f "body=$body" > /dev/null
           else
