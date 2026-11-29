@@ -6,8 +6,8 @@ Gli artefatti versionati in questa cartella costituiscono la baseline verificata
 - [SDD](sdd/C17_SystemDesignDocument_SDD.pdf) e [indice SDD](sdd/README.md): architettura, sottosistemi, persistenza, deployment e Class Diagram ristrutturato.
 - [ODD](odd/C17_ObjectDesignDocument_ODD.pdf) e [indice ODD](odd/README.md): Class Diagram di sottosistema e Design Pattern.
 - [test/](test/): Category Partition, Test Frame, Test Case.
-- [test/](test/testPlan) : contiene le sezioni del documento di test plan
-- [test/](test/testCaseSpecification) : contiene le sezioni del documento di test case specification
+- [test/testPlan](test/testPlan) : contiene le sezioni del documento di test plan
+- [test/testCaseSpecification](test/testCaseSpecification) : contiene le sezioni del documento di test case specification
 - [contratti/](contratti/): interfacce e API approvate.
 - [Guida operativa del workflow](agentic-workflow-iterazioni.md).
 
