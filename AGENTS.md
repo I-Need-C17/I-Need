@@ -3,6 +3,7 @@
 ## Contesto
 
 Progetto universitario GPS/IS dell'Università di Salerno per la coabitazione solidale. Host offre uno spazio abitativo, Guest cerca una sistemazione e Operator supervisiona abbinamenti e convivenze; rispettare anche gli altri attori e generalizzazioni definiti nel RAD. Usare soltanto dati fittizi. La documentazione versionata in [docs/](docs/) è la baseline del progetto: consultare gli artefatti pertinenti, non inventare requisiti.
+Il perimetro implementativo dell'MVP è limitato ai cinque casi d'uso UC_GR_1, UC_GA_1, UC_GM_1, UC_GM_2 e UC_GC_1, alla gestione semplificata dell'accesso utente mediante account preconfigurati e alle componenti trasversali strettamente necessarie. Gli altri requisiti del RAD non costituiscono attività implementative autorizzate per questa versione.
 
 ## Ruoli e autorizzazioni
 
