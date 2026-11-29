@@ -12,7 +12,45 @@ Progetto GPS/IS dell'Università di Salerno per la coabitazione solidale tra Hos
 - [.github/agents/](.github/agents/): Pianificatore, Implementatore, Tester e Revisore.
 - [Template task agente](.github/ISSUE_TEMPLATE/task-agente.yml), [task manuale](.github/ISSUE_TEMPLATE/task-documentale.yml) e [template PR](.github/pull_request_template.md).
 
-I tre componenti non sono ancora inizializzati. Il bootstrap definirà versioni, manifest, dipendenze e modalità di avvio conformi al SDD; la CI applicativa sarà estesa progressivamente.
+I tre componenti sono stati inizializzati con il bootstrap dello stack tecnologico previsto dal SDD; la CI applicativa (#34) e l'integrazione con SonarQube Cloud (#35) saranno configurate nelle rispettive issue dedicate.
+
+## Stack adottato e prerequisiti
+
+- **Backend (`backend/`)**: Java 17 (target), Spring Boot `3.4.5`, Spring Security, JJWT `0.12.6`, Spring Data JPA/Hibernate, PostgreSQL driver, Validation, Actuator, Maven con Maven Wrapper (`./mvnw` / `mvnw.cmd`), JaCoCo `0.8.12`. Package radice: `it.unisa.ineed`.
+- **Frontend (`frontend/`)**: Node.js 22+ (container `node:22-alpine` / `nginx:alpine`), React `18.3.x` (JavaScript), Vite `6.x`, Bootstrap `5.3.x`, React Router `7.x`, Axios `1.9.x`, `npm` con `package-lock.json`, Vitest `3.x` + Testing Library + `@vitest/coverage-v8`.
+- **Modulo AI (`ai-service/`)**: Python `3.11+` (container `python:3.11-slim`), FastAPI `0.115.12`, Uvicorn `0.34.2`, Pydantic `2.11.3`, scikit-learn `1.6.1`, sentence-transformers `4.1.0` (`paraphrase-multilingual-MiniLM-L12-v2`, cache `HF_HOME`), `pytest` + `pytest-cov`.
+- **Database e infrastruttura**: PostgreSQL `15` (`postgres:15-alpine`), Nginx (`nginx:alpine`) reverse proxy HTTPS, Docker e Docker Compose (`compose.yml`, rete interna `ineed-network`, volumi `postgres_data` e `hf_model_cache`).
+
+## Configurazione e avvio locale
+
+1. Creare il file `.env` nella root a partire dal template con valori fittizi di sviluppo:
+   ```bash
+   cp .env.example .env
+   ```
+2. Avviare l'intero stack con Docker Compose:
+   ```bash
+   docker compose up -d --build
+   ```
+   - La SPA è raggiungibile su `https://localhost/` (certificato self-signed generato automaticamente all'avvio del container Nginx in `/etc/nginx/certs/`).
+   - Le API REST sono instradate dal reverse proxy su `https://localhost/api/v1/*` (verifica salute: `https://localhost/api/v1/health`).
+   - `db`, `backend-api` e `ai-service` restano isolati sulla rete interna `ineed-network`. Per esporre temporaneamente le loro porte su `127.0.0.1` durante lo sviluppo locale usare:
+     ```bash
+     docker compose -f compose.yml -f compose.dev.yml up -d
+     ```
+3. Avvio individuale in sviluppo (con PostgreSQL attivo su `localhost:5432`):
+   - **Backend**: `cd backend && ./mvnw spring-boot:run` (su Windows `.\mvnw.cmd spring-boot:run`)
+   - **Frontend**: `cd frontend && npm ci && npm run dev`
+   - **Modulo AI**: `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000`
+
+## Comandi di build, test e coverage (interfacce CI #34 e SonarQube #35)
+
+| Componente | Build | Test (JUnit XML) | Coverage | Percorso report JUnit | Percorso report Coverage |
+| --- | --- | --- | --- | --- | --- |
+| **Backend** | `cd backend && ./mvnw -B package -DskipTests` | `cd backend && ./mvnw -B verify` | `cd backend && ./mvnw -B verify` | `backend/target/surefire-reports/TEST-*.xml`, `backend/target/failsafe-reports/TEST-*.xml` | `backend/target/site/jacoco/jacoco.xml` |
+| **Frontend** | `cd frontend && npm ci && npm run build` | `cd frontend && npm run test:ci` | `cd frontend && npm run test:coverage` | `frontend/test-results/junit.xml` | `frontend/coverage/lcov.info` |
+| **AI Service** | `cd ai-service && pip install -r requirements.txt` | `cd ai-service && pytest --junitxml=test-results/junit.xml` | `cd ai-service && pytest --cov=app --cov-report=xml:coverage.xml` | `ai-service/test-results/junit.xml` | `ai-service/coverage.xml` |
+
+> **Nota test DB backend:** `DatabaseIntegrationTest` è eseguito solo quando la variabile d'ambiente `INEED_DB_TESTS=true` è impostata con PostgreSQL 15 raggiungibile.
 
 ## Flusso di lavoro
 
@@ -38,4 +76,4 @@ Lo sviluppo manuale è supportato con branch, Issue/PR, verifiche e review umana
 - Secret repository: `COPILOT_GITHUB_TOKEN`. Nessun token Copilot al codice applicativo.
 - Protezioni previste per main: PR, approvazione umana, revoca delle approvazioni obsolete, conversazioni risolte, `repository-checks`, blocco force push e cancellazione; CODEOWNERS indica i reviewer. Mai merge automatico o bypass per eludere verifiche.
 
-La CI parte sui push manuali, dopo i commit agentici e sulla review umana finale. La CI strutturale non costituisce una verifica applicativa: i componenti vuoti sono N/A; eventuali componenti inizializzati senza CI applicativa risultano non eseguiti. Con il bootstrap integrare Maven, npm, Python, PostgreSQL/Compose, report di test, coverage e SonarQube Cloud (progetto dedicato, variabili SONAR_PROJECT_KEY e SONAR_ORGANIZATION e secret SONAR_TOKEN, da configurare successivamente).
+La CI parte sui push manuali, dopo i commit agentici e sulla review umana finale. Attualmente la CI esegue i controlli strutturali (la CI applicativa e l'integrazione SonarQube saranno completate nelle issue #34 e #35): i controlli applicativi con Maven, npm, Python, PostgreSQL/Compose, report di test, coverage e SonarQube Cloud (progetto dedicato, variabili `SONAR_PROJECT_KEY` e `SONAR_ORGANIZATION`, secret `SONAR_TOKEN`) vanno collegati ai comandi e ai percorsi di report documentati sopra.

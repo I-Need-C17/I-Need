@@ -4,7 +4,9 @@
 !.env.example
 *.pem
 *.key
+*.crt
 *credentials*.json
+frontend/certs/
 
 # Sistemi e editor
 .DS_Store
@@ -22,6 +24,7 @@ coverage/
 # Backend
 backend/target/
 backend/build/
+backend/.mvn/wrapper/maven-wrapper.jar
 .gradle/
 *.class
 
@@ -29,6 +32,8 @@ backend/build/
 __pycache__/
 .pytest_cache/
 *.pyc
+.coverage
+coverage.xml
 
 # Logs e files locali
 *.log
@@ -47,4 +52,5 @@ venv/
 .mypy_cache/
 .ruff_cache/
 ai-service/test-results/
+ai-service/coverage.xml
 *.swp
