@@ -14,7 +14,11 @@ jobs:
     if: >-
       ${{
         github.repository == 'I-Need-C17/I-Need' &&
-        github.event.workflow_run.event == 'push' &&
+        (
+          github.event.workflow_run.event == 'push' ||
+          (github.event.workflow_run.event == 'workflow_dispatch' &&
+           startsWith(github.event.workflow_run.display_title, 'CI / '))
+        ) &&
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_repository.full_name == github.repository
       }}
