@@ -223,13 +223,16 @@ def bounded(value, limit):
         return value
     return value[:limit] + "\n[Contesto troncato: consultare i file originali.]"
 
+EXTENDED_CI_TITLE_PREFIX = "CI-EXTENDED /"
+
 def select_ci_run(runs):
     """Ignore approval-only duplicates and prefer the newest executed result."""
-    actual = [r for r in runs if r.get("status") == "completed" and
+    ordinary = [r for r in runs if not (r.get("display_title") or "").startswith(EXTENDED_CI_TITLE_PREFIX)]
+    actual = [r for r in ordinary if r.get("status") == "completed" and
               r.get("conclusion") in {"success", "failure", "timed_out"}]
     if actual:
         return actual[0]
-    active = [r for r in runs if r.get("status") != "completed" and
+    active = [r for r in ordinary if r.get("status") != "completed" and
               r.get("status") != "waiting"]
     return active[0] if active else None
 
@@ -405,7 +408,8 @@ def comment(number, body):
 def dispatch_ci(branch):
     # GITHUB_TOKEN pushes do not trigger push workflows. Dispatch one CI explicitly.
     try:
-        cmd("gh", "workflow", "run", "ci.yml", "--repo", REPO, "--ref", branch)
+        cmd("gh", "workflow", "run", "ci.yml", "--repo", REPO, "--ref", branch,
+            "-f", "run_extended_checks=false")
         return "CI avviata automaticamente. Controllare Actions sul nuovo commit."
     except subprocess.CalledProcessError:
         return "CI non avviata automaticamente: usare Actions > CI > Run workflow sul branch, oppure ripetere il push manualmente."
@@ -457,7 +461,7 @@ def testing_result(number, head, branch, new_commit):
                         and f"/actions/runs/{run['id']})" in c["body"]), "")
         lines.append("### Risultati dei test (JUnit)")
         for stack in ("Backend", "Frontend", "AI service"):
-            match = re.search(rf"(?m)^- {stack}: ([0-9]+ superati, [0-9]+ falliti/errori, [0-9]+ saltati|N/A \(componente non inizializzato\)|Non eseguito \(CI applicativa da configurare\))$", summary)
+            match = re.search(rf"(?m)^- {stack}: ([0-9]+ superati, [0-9]+ falliti/errori, [0-9]+ saltati|N/A \(componente non inizializzato\)|Non eseguito \(CI applicativa da configurare\)|Non disponibile)$", summary)
             lines.append(f"- {stack}: {match.group(1) if match else 'conteggi non disponibili; consultare il report CI'}")
         for stack in ("backend", "frontend", "ai-service"):
             names = re.search(rf"(?m)^- Test {stack} falliti: ([^\r\n]{{1,2000}})$", summary)
