@@ -12,7 +12,7 @@ I casi d'uso coperti, tutti con priorità Alta, sono:
 - **UC_GM_2** – Risposta alla proposta di abbinamento (Convivente), suite TC_GM_2;
 - **UC_GC_1** – Consultazione stato convivenze (Operator), suite TC_GC_1.
 
-Tutti i test case sono progettati esclusivamente con la tecnica black-box del Category Partition: il requisito RNF_I_3 del RAD e il design goal DG_4 dell'SDD lo prescrivono per i test di unità e, come stabilito dal Test Plan (sezioni 1.1 e 6.1), lo stesso metodo è adottato anche per i test di sistema specificati in questo documento. La sezione 3 contiene i 44 casi di sistema del Test Plan v0.1.0, con i rispettivi ID e frame. Le sezioni 5 e 6 riportano le specifiche integrative e di unità.
+Tutti i test case sono progettati esclusivamente con la tecnica black-box del Category Partition: il requisito RNF_I_3 del RAD e il design goal DG_4 dell'SDD lo prescrivono per i test di unità e, come stabilito dal Test Plan (sezioni 1.1 e 6.1), lo stesso metodo è adottato anche per i test di sistema specificati in questo documento. La sezione 3 contiene i 44 casi di sistema del Test Plan v0.1.0, con i rispettivi ID e frame. 
 
 Gli oracoli sono scritti prima dell'esecuzione dei test. I risultati delle esecuzioni saranno registrati nel Test Incident Report (TIR) e nel Test Summary Report (TSR).
 
