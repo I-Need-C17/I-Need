@@ -230,6 +230,32 @@ def test_partial_data_uses_available_block_only(
             ],
             "risposteGuest": [{"idDomanda": "D-01", "valore": "Non fumatore"}],
         },
+        {
+            "domande": [
+                {"idDomanda": "D-01", "testo": "Fumo", "opzioni": ["Non fumatore", "Fumatore"]},
+                {"idDomanda": "D-02", "testo": "Orari", "opzioni": ["Dopo le 22:00", "Dopo le 24:00"]},
+            ],
+            "risposteHost": [
+                {"idDomanda": "D-01", "valore": "Non fumatore"},
+                {"idDomanda": "D-02", "valore": "Opzione non valida"},
+            ],
+            "risposteGuest": [
+                {"idDomanda": "D-01", "valore": "Non fumatore"},
+            ],
+        },
+        {
+            "domande": [
+                {"idDomanda": "D-01", "testo": "Fumo", "opzioni": ["Non fumatore", "Fumatore"]},
+                {"idDomanda": "D-02", "testo": "Orari", "opzioni": ["Dopo le 22:00", "Dopo le 24:00"]},
+            ],
+            "risposteHost": [
+                {"idDomanda": "D-01", "valore": "Non fumatore"},
+            ],
+            "risposteGuest": [
+                {"idDomanda": "D-01", "valore": "Non fumatore"},
+                {"idDomanda": "D-02", "valore": "Opzione non valida"},
+            ],
+        },
     ],
 )
 def test_invalid_payloads_return_422(

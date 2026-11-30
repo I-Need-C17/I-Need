@@ -41,6 +41,22 @@ def _index_answers(
     return indexed
 
 
+def _validate_closed_answer(
+    raw_value: str,
+    canonical_options: list[str],
+    party: str,
+    question_id: str,
+) -> str | None:
+    if not raw_value:
+        return None
+    normalized = normalize_closed_value(raw_value)
+    if normalized not in canonical_options:
+        raise ValueError(
+            f"Risposta {party} '{raw_value}' non ammessa per la domanda {question_id}"
+        )
+    return normalized
+
+
 def _compute_structured_score(
     questions: list[DomandaDTO],
     host_answers: dict[str, str],
@@ -53,27 +69,26 @@ def _compute_structured_score(
         if not question.opzioni:
             continue
 
-        host_raw = host_answers.get(question.idDomanda, "")
-        guest_raw = guest_answers.get(question.idDomanda, "")
-        if not host_raw or not guest_raw:
-            continue
-
         canonical_options = list(dict.fromkeys(
             normalize_closed_value(opt) for opt in question.opzioni if opt.strip()
         ))
         if not canonical_options:
             raise ValueError(f"Nessuna opzione valida definita per la domanda {question.idDomanda}")
 
-        host_norm = normalize_closed_value(host_raw)
-        guest_norm = normalize_closed_value(guest_raw)
-        if host_norm not in canonical_options:
-            raise ValueError(
-                f"Risposta Host '{host_raw}' non ammessa per la domanda {question.idDomanda}"
-            )
-        if guest_norm not in canonical_options:
-            raise ValueError(
-                f"Risposta Guest '{guest_raw}' non ammessa per la domanda {question.idDomanda}"
-            )
+        host_norm = _validate_closed_answer(
+            host_answers.get(question.idDomanda, ""),
+            canonical_options,
+            "Host",
+            question.idDomanda,
+        )
+        guest_norm = _validate_closed_answer(
+            guest_answers.get(question.idDomanda, ""),
+            canonical_options,
+            "Guest",
+            question.idDomanda,
+        )
+        if host_norm is None or guest_norm is None:
+            continue
 
         scale = math.sqrt(question.peso)
         host_idx = canonical_options.index(host_norm)
