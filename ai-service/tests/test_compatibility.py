@@ -213,6 +213,23 @@ def test_partial_data_uses_available_block_only(
             "risposteHost": [{"idDomanda": "D-01", "valore": "X"}],
             "risposteGuest": [{"idDomanda": "D-01", "valore": "X"}],
         },
+        {
+            "domande": [
+                {"idDomanda": "D-01", "opzioni": ["Non fumatore", "Fumatore"]},
+            ],
+            "risposteHost": [{"idDomanda": "D-01", "valore": "Non fumatore"}],
+            "risposteGuest": [{"idDomanda": "D-01", "valore": "Non fumatore"}],
+        },
+        {
+            "domande": [
+                {"idDomanda": "D-01", "testo": "Fumo", "opzioni": ["Non fumatore", "Fumatore"]},
+            ],
+            "risposteHost": [
+                {"idDomanda": "D-01", "valore": "Non fumatore"},
+                {"idDomanda": "D-999", "valore": "Valore estraneo"},
+            ],
+            "risposteGuest": [{"idDomanda": "D-01", "valore": "Non fumatore"}],
+        },
     ],
 )
 def test_invalid_payloads_return_422(
@@ -221,3 +238,16 @@ def test_invalid_payloads_return_422(
 ) -> None:
     response = client_with_fake_embeddings.post("/api/v1/compatibility", json=payload)
     assert response.status_code == 422
+
+
+def test_empty_string_testo_is_accepted(
+    client_with_fake_embeddings: TestClient,
+) -> None:
+    payload = {
+        "domande": [{"idDomanda": "D-01", "testo": "", "opzioni": ["Non fumatore", "Fumatore"]}],
+        "risposteHost": [{"idDomanda": "D-01", "valore": "Non fumatore"}],
+        "risposteGuest": [{"idDomanda": "D-01", "valore": "Non fumatore"}],
+    }
+    response = client_with_fake_embeddings.post("/api/v1/compatibility", json=payload)
+    assert response.status_code == 200
+    assert response.json()["score"] == 1.0

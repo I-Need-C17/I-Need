@@ -14,7 +14,7 @@ class DomandaDTO(BaseModel):
     """Rappresentazione JSON di una domanda del questionario delle preferenze."""
 
     idDomanda: str = Field(min_length=1)
-    testo: str = ""
+    testo: str
     opzioni: list[str] = Field(default_factory=list)
     peso: float = Field(default=1.0, gt=0.0)
 

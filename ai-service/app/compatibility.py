@@ -12,6 +12,7 @@ from app.schemas import CompatibilityRequest, CompatibilityResponse, DomandaDTO,
 
 STRUCTURED_WEIGHT = 0.60
 SEMANTIC_WEIGHT = 0.40
+NORM_EPSILON = 1e-12
 
 
 def normalize_closed_value(value: str) -> str:
@@ -25,9 +26,15 @@ def _clamp_unit(value: float) -> float:
     return max(0.0, min(1.0, float(value)))
 
 
-def _index_answers(answers: list[RispostaDTO], party: str) -> dict[str, str]:
+def _index_answers(
+    answers: list[RispostaDTO],
+    valid_question_ids: set[str],
+    party: str,
+) -> dict[str, str]:
     indexed: dict[str, str] = {}
     for answer in answers:
+        if answer.idDomanda not in valid_question_ids:
+            raise ValueError(f"Risposta riferita a domanda inesistente: {answer.idDomanda} ({party})")
         if answer.idDomanda in indexed:
             raise ValueError(f"Risposta duplicata per la domanda {answer.idDomanda} ({party})")
         indexed[answer.idDomanda] = answer.valore.strip()
@@ -117,7 +124,7 @@ def _compute_semantic_score(
     for index, (weight, _, _) in enumerate(pairs):
         h_vec = host_embs[index]
         g_vec = guest_embs[index]
-        if np.linalg.norm(h_vec) == 0.0 or np.linalg.norm(g_vec) == 0.0:
+        if float(np.linalg.norm(h_vec)) <= NORM_EPSILON or float(np.linalg.norm(g_vec)) <= NORM_EPSILON:
             pair_sim = 0.0
         else:
             pair_sim = _clamp_unit(float(cosine_similarity([h_vec], [g_vec])[0][0]))
@@ -138,8 +145,8 @@ def compute_compatibility(
             raise ValueError(f"Domanda duplicata: {question.idDomanda}")
         seen_ids.add(question.idDomanda)
 
-    host_answers = _index_answers(request.risposteHost, "Host")
-    guest_answers = _index_answers(request.risposteGuest, "Guest")
+    host_answers = _index_answers(request.risposteHost, seen_ids, "Host")
+    guest_answers = _index_answers(request.risposteGuest, seen_ids, "Guest")
 
     structured_score = _compute_structured_score(request.domande, host_answers, guest_answers)
     semantic_score = _compute_semantic_score(
