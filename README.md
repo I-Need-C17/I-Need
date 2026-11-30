@@ -47,7 +47,7 @@ Ai fini del progetto universitario, Docker Compose riproduce in locale l'archite
 
 ### Inizializzazione dello schema PostgreSQL
 
-Lo schema è generato da Hibernate in base alle entity JPA. Per inizializzare un database vuoto, avviare temporaneamente il backend con `JPA_DDL_AUTO=update` (in Compose, impostando la variabile nel file `.env`; per l'avvio individuale, impostandola nell'ambiente della shell). Dopo che l'applicazione è partita correttamente, riportare il valore a `validate` o rimuovere l'override: questo mantiene la validazione all'avvio senza aggiornamenti automatici successivi. `update` non elimina i dati esistenti. L'applicazione non inserisce dati dimostrativi.
+Lo schema è generato da Hibernate in base alle entity JPA. Per inizializzare un database vuoto, avviare temporaneamente il backend con `JPA_DDL_AUTO=update` (in Compose, impostando la variabile nel file `.env`; per l'avvio individuale, impostandola nell'ambiente della shell). Dopo che l'applicazione è partita correttamente, riportare il valore a `validate` o rimuovere l'override: questo mantiene la validazione all'avvio senza aggiornamenti automatici successivi. `update` non elimina i dati esistenti. L'applicazione non inserisce dati automaticamente: i dataset dimostrativo e di test si caricano con `backend/scripts/carica-dataset.sh` (nei test JUnit con `CaricatoreDataset`), come descritto in [backend/DATASET.md](backend/DATASET.md).
 
 ## Comandi di build, test e coverage (interfacce CI #34 e SonarQube #35)
 
