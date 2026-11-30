@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Test tecnico di integrazione con PostgreSQL 15, abilitato quando INEED_DB_TESTS=true.
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")
 @EnabledIfEnvironmentVariable(named = "INEED_DB_TESTS", matches = "true")
 class DatabaseIntegrationTest {
 
