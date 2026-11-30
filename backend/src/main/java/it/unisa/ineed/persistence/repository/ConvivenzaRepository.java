@@ -16,10 +16,10 @@ public interface ConvivenzaRepository extends JpaRepository<Convivenza, String> 
     @Query("""
             select c from Convivenza c
             where (:stato is null or c.stato = :stato)
-              and (:inizioDa is null or c.dataInizio >= :inizioDa)
-              and (:inizioA is null or c.dataInizio <= :inizioA)
-              and (:fineDa is null or c.dataFinePrevista >= :fineDa)
-              and (:fineA is null or c.dataFinePrevista <= :fineA)
+              and (cast(:inizioDa as LocalDate) is null or c.dataInizio >= :inizioDa)
+              and (cast(:inizioA as LocalDate) is null or c.dataInizio <= :inizioA)
+              and (cast(:fineDa as LocalDate) is null or c.dataFinePrevista >= :fineDa)
+              and (cast(:fineA as LocalDate) is null or c.dataFinePrevista <= :fineA)
               and (:idHost is null or c.host.idUtente = :idHost)
               and (:idGuest is null or c.guest.idUtente = :idGuest)
             """)
