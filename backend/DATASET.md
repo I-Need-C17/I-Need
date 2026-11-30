@@ -133,4 +133,3 @@ Il caricamento svuota il database di destinazione. Le procedure di guasto della 
 ## Punti da verificare con il team
 
 1. **Collegamento del backend Compose al database di test.** `compose.yml` collega `backend-api` con `POSTGRES_USER`, che nell'immagine ufficiale è superutente: su di esso le `REVOKE` delle procedure ST2 non hanno effetto. Per i test di sistema il backend deve usare l'utente non amministratore `ineed_test` (creato da `crea-db-test`). Collegare `backend-api` a quell'utente richiede una modifica della configurazione Compose, da decidere e gestire dal team.
-2. **Copia della TCS nel repository.** Il dataset segue la TCS v1.0.1; i file in `docs/test/tcs/` riportano ancora la versione 1.0.0 e vanno aggiornati dai TM.
