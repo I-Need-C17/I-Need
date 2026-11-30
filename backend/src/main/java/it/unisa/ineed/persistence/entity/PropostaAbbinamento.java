@@ -24,16 +24,16 @@ public class PropostaAbbinamento {
     @Enumerated(EnumType.STRING)
     private EsitoRisposta esitoGuest;
 
-    @ManyToOne
-    @JoinColumn(name = "host_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "host_id", nullable = false)
     private UtenteRegistrato host;
 
-    @ManyToOne
-    @JoinColumn(name = "richiesta_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "richiesta_id", nullable = false)
     private RichiestaAbitativa richiesta;
 
-    @ManyToOne
-    @JoinColumn(name = "operator_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "operator_id", nullable = false)
     private UtenteRegistrato operator;
 
     public PropostaAbbinamento() {

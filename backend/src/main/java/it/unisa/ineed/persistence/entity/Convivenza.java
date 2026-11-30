@@ -25,20 +25,20 @@ public class Convivenza {
     @Enumerated(EnumType.STRING)
     private StatoConvivenza stato;
 
-    @OneToOne
-    @JoinColumn(name = "proposta_id", unique = true)
+    @OneToOne(optional = false)
+    @JoinColumn(name = "proposta_id", nullable = false, unique = true)
     private PropostaAbbinamento proposta;
 
-    @ManyToOne
-    @JoinColumn(name = "host_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "host_id", nullable = false)
     private UtenteRegistrato host;
 
-    @ManyToOne
-    @JoinColumn(name = "guest_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "guest_id", nullable = false)
     private UtenteRegistrato guest;
 
-    @ManyToOne
-    @JoinColumn(name = "alloggio_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "alloggio_id", nullable = false)
     private Alloggio alloggio;
 
     public Convivenza() {

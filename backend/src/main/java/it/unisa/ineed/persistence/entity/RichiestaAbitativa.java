@@ -24,12 +24,12 @@ public class RichiestaAbitativa {
     @Enumerated(EnumType.STRING)
     private StatoRichiesta stato;
 
-    @ManyToOne
-    @JoinColumn(name = "guest_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "guest_id", nullable = false)
     private UtenteRegistrato guest;
 
-    @ManyToOne
-    @JoinColumn(name = "area_geografica_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "area_geografica_id", nullable = false)
     private AreaGeografica areaGeografica;
 
     public RichiestaAbitativa() {

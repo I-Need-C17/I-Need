@@ -15,12 +15,12 @@ public class Risposta {
 
     private String valore;
 
-    @ManyToOne
-    @JoinColumn(name = "convivente_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "convivente_id", nullable = false)
     private UtenteRegistrato convivente;
 
-    @ManyToOne
-    @JoinColumn(name = "domanda_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "domanda_id", nullable = false)
     private Domanda domanda;
 
     public Risposta() {

@@ -24,8 +24,8 @@ public class Domanda {
     @Column(columnDefinition = "jsonb")
     private String opzioni;
 
-    @ManyToOne
-    @JoinColumn(name = "questionario_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "questionario_id", nullable = false)
     private QuestionarioPreferenze questionario;
 
     public Domanda() {

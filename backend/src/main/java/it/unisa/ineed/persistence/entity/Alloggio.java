@@ -30,12 +30,12 @@ public class Alloggio {
     @Enumerated(EnumType.STRING)
     private StatoAlloggio stato;
 
-    @OneToOne
-    @JoinColumn(name = "host_id", unique = true)
+    @OneToOne(optional = false)
+    @JoinColumn(name = "host_id", nullable = false, unique = true)
     private UtenteRegistrato host;
 
-    @ManyToOne
-    @JoinColumn(name = "area_geografica_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "area_geografica_id", nullable = false)
     private AreaGeografica areaGeografica;
 
     public Alloggio() {
