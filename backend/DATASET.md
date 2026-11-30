@@ -34,7 +34,15 @@ Gli script contengono solo `TRUNCATE` e `INSERT`/`UPDATE`: lo schema resta quell
 | Email | `…@test.ineed.example` | `…@demo.ineed.example` |
 | Password di tutti gli account | `Test.Ineed2027` | `Demo.Ineed2027` |
 
-Lo script di caricamento rifiuta di caricare il dataset dimostrativo sul database di test e il dataset di test sul database di sviluppo. `DatasetIntegrationTest` verifica che nel dataset di test non compaiano identificativi o email dimostrativi. I domini `.example` sono riservati (RFC 2606). Le password sono memorizzate come hash BCrypt compatibili con il `BCryptPasswordEncoder` di `SecurityConfig`.
+### Protezione dei dati di sviluppo e dimostrativi
+
+Tutti gli strumenti di caricamento svuotano le tabelle, per questo verificano il database di destinazione prima di toccare i dati.
+
+- **Database di test.** `CaricatoreDataset` e i comandi `test`, `setup` e `crea-db-test` dello script lavorano solo su un database di test. Il nome deve contenere il segmento `test` separato da `_` o `-` (per esempio `ineed_test` o `ineed-test-2`, ma non `contest`). In alternativa il nome va elencato in `INEED_DATASET_DB_AMMESSI` (nomi separati da virgola), oppure, solo nei test JUnit, nella proprietà di sistema `ineed.dataset.db-ammessi`. In ogni altro caso l'operazione è rifiutata prima di aprire la transazione. `CaricatoreDataset` legge il nome con `select current_database()`, quindi il controllo vale qualunque sia la configurazione del datasource.
+- **Dati dimostrativi in un database di test.** Lo script rifiuta `test` e `setup` se il database contiene account `U-DEMO-*`.
+- **Dati di sviluppo.** Il comando `demo` rifiuta i database di test. Se il database contiene account che non appartengono al dataset dimostrativo, li cancella solo con `demo --conferma`.
+
+Lo script di caricamento rifiuta quindi il dataset dimostrativo sul database di test e il dataset di test sul database di sviluppo. `DatasetIntegrationTest` verifica che nel dataset di test non compaiano identificativi o email dimostrativi. I domini `.example` sono riservati (RFC 2606). Le password sono memorizzate come hash BCrypt compatibili con il `BCryptPasswordEncoder` di `SecurityConfig`.
 
 ## Dataset di test
 
@@ -98,15 +106,17 @@ dataset.ripristinaSuite(CaricatoreDataset.SuiteTest.TC_GM_1);   // prima della s
 dataset.eseguiSetup(CaricatoreDataset.ScriptSetup.IP2);         // solo per TC_GM_1.4
 ```
 
-Il test richiede PostgreSQL con lo schema generato da Hibernate, come `DatabaseIntegrationTest`: `@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")` e `INEED_DB_TESTS=true`. `CaricatoreDataset.PASSWORD_TEST` contiene la password in chiaro degli account, da usare nei test di login.
+Il test richiede PostgreSQL con lo schema generato da Hibernate, come `DatabaseIntegrationTest`: `@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")` e `INEED_DB_TESTS=true`. Il database deve essere di test (vedi «Protezione dei dati di sviluppo e dimostrativi»): in CI è `ineed_test`. `CaricatoreDataset.PASSWORD_TEST` contiene la password in chiaro degli account, da usare nei test di login.
 
 ### Stack Docker Compose (test di sistema e dimostrazione)
 
-Lo script legge `POSTGRES_USER` e `POSTGRES_DB` dal file `.env` della root ed esegue `psql` nel container `db`. Con `INEED_DB_MODE=locale` usa invece il `psql` dell'host e le variabili `PGHOST`, `PGPORT`, `PGUSER` e `PGPASSWORD`.
+Lo script legge `POSTGRES_USER` e `POSTGRES_DB` dal file `.env` della root ed esegue `psql` nel container `db`. Il file `.env` non viene eseguito come script shell, ma letto come elenco `CHIAVE=valore`, senza espansioni né sostituzioni di comandi. Sono ammessi commenti, il prefisso `export` e i valori tra apici; le altre chiavi, compresi i segreti, sono ignorate. Le variabili già presenti nell'ambiente hanno la precedenza, come in Docker Compose. Con `INEED_DB_MODE=locale` usa invece il `psql` dell'host e le variabili `PGHOST`, `PGPORT`, `PGUSER` e `PGPASSWORD`.
 
 ```bash
 # Dataset dimostrativo nel database di sviluppo (lo schema deve esistere: avvio del backend con JPA_DDL_AUTO=update)
 backend/scripts/carica-dataset.sh demo
+# Se il database contiene dati di sviluppo, il caricamento li cancella solo con conferma esplicita
+backend/scripts/carica-dataset.sh demo --conferma
 
 # Database di test separato, con utente applicativo non amministratore (una sola volta)
 INEED_TEST_DB_PASSWORD=<password-locale> backend/scripts/carica-dataset.sh crea-db-test
@@ -129,6 +139,8 @@ Il caricamento svuota il database di destinazione. Le procedure di guasto della 
 - **Precondizioni delle suite.** Quelle delle schede TC_GR_1, TC_GA_1, TC_GM_1 (con HI1, HI2, HI4 e i setup IP2, IP3, HI3), TC_GM_2 (comprese le risposte chiuse mostrate negli oracoli di TC_GM_1.10, TC_GM_2.4, TC_GM_2.7 e TC_GM_2.9, e le risposte libere inviate al Modulo AI) e TC_GC_1 (filtri di `findByFiltri`, compreso l'elenco vuoto di SC_GC_2, e proposte di origine delle convivenze).
 - **Ripristino.** Dopo modifiche ai dati, il ripristino riporta ogni suite all'impronta iniziale (MD5 per tabella), indipendentemente dalla suite caricata prima. Uno script non valido non lascia popolamenti parziali.
 - **Dataset dimostrativo.** Completezza, situazioni dei cinque casi d'uso e separazione dai dati di test.
+
+`CaricatoreDatasetTest` gira sempre, anche senza PostgreSQL. Verifica i nomi di database ammessi e rifiutati, l'elenco esplicito e il fatto che su un database di sviluppo l'helper si fermi senza aprire la transazione né eseguire script.
 
 ## Punti da verificare con il team
 
