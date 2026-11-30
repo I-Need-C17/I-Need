@@ -457,44 +457,73 @@ class DatasetIntegrationTest {
     @Test
     void datasetDimostrativoCompletoESeparatoDaiDatiDiTest() {
         caricatore.caricaDatasetDimostrativo();
+        try {
+            assertThat(conta("select count(*) from utente_registrato where ruolo = 'OPERATOR'")).isEqualTo(1);
+            assertThat(conta("select count(*) from utente_registrato where ruolo = 'HOST'")).isEqualTo(5);
+            assertThat(conta("select count(*) from utente_registrato where ruolo = 'GUEST'")).isEqualTo(5);
+            assertThat(conta("select count(*) from risposta")).isEqualTo(50);
+            assertThat(conta("""
+                    select count(*) from risposta r join domanda d on d.id_domanda = r.domanda_id
+                     where jsonb_array_length(d.opzioni) > 0 and not d.opzioni @> to_jsonb(r.valore)
+                    """)).isZero();
+            assertThat(conta("""
+                    select count(*) from proposta_abbinamento p
+                      join richiesta_abitativa r on r.codice = p.richiesta_id
+                      left join alloggio a on a.host_id = p.host_id
+                     where a.codice is null
+                        or a.area_geografica_id <> r.area_geografica_id
+                        or a.data_inizio_disponibilita > r.data_inizio_permanenza
+                        or a.data_fine_disponibilita < r.data_fine_permanenza
+                    """)).isZero();
+            assertThat(conta("""
+                    select count(*) from convivenza c join alloggio a on a.codice = c.alloggio_id
+                     where c.data_inizio < a.data_inizio_disponibilita or c.data_fine_prevista > a.data_fine_disponibilita
+                    """)).isZero();
+            assertThat(utenteRegistratoRepository.findAll()).allSatisfy(u -> {
+                assertThat(u.getIdUtente()).startsWith("U-DEMO-");
+                assertThat(u.getEmail()).endsWith("@demo.ineed.example");
+                assertThat(passwordEncoder.matches(CaricatoreDataset.PASSWORD_DEMO, u.getPassword())).isTrue();
+            });
 
-        assertThat(conta("select count(*) from utente_registrato where ruolo = 'OPERATOR'")).isEqualTo(1);
-        assertThat(conta("select count(*) from utente_registrato where ruolo = 'HOST'")).isEqualTo(5);
-        assertThat(conta("select count(*) from utente_registrato where ruolo = 'GUEST'")).isEqualTo(5);
-        assertThat(conta("select count(*) from risposta")).isEqualTo(50);
-        assertThat(conta("""
-                select count(*) from risposta r join domanda d on d.id_domanda = r.domanda_id
-                 where jsonb_array_length(d.opzioni) > 0 and not d.opzioni @> to_jsonb(r.valore)
-                """)).isZero();
-        assertThat(conta("""
-                select count(*) from proposta_abbinamento p
-                  join richiesta_abitativa r on r.codice = p.richiesta_id
-                  left join alloggio a on a.host_id = p.host_id
-                 where a.codice is null
-                    or a.area_geografica_id <> r.area_geografica_id
-                    or a.data_inizio_disponibilita > r.data_inizio_permanenza
-                    or a.data_fine_disponibilita < r.data_fine_permanenza
-                """)).isZero();
-        assertThat(conta("""
-                select count(*) from convivenza c join alloggio a on a.codice = c.alloggio_id
-                 where c.data_inizio < a.data_inizio_disponibilita or c.data_fine_prevista > a.data_fine_disponibilita
-                """)).isZero();
-        assertThat(utenteRegistratoRepository.findAll()).allSatisfy(u -> {
-            assertThat(u.getIdUtente()).startsWith("U-DEMO-");
-            assertThat(u.getEmail()).endsWith("@demo.ineed.example");
-            assertThat(passwordEncoder.matches(CaricatoreDataset.PASSWORD_DEMO, u.getPassword())).isTrue();
-        });
+            // Situazioni pronte per i cinque casi d'uso.
+            assertThat(richiestaAbitativaRepository.findByGuest(utente("U-DEMO-GUEST-05"))).isEmpty();
+            assertThat(alloggioRepository.findByHost(utente("U-DEMO-HOST-05"))).isEmpty();
+            assertThat(hostIdonei("RA-2027-0101")).containsExactly("U-DEMO-HOST-01", "U-DEMO-HOST-02");
+            assertThat(hostIdonei("RA-2027-0104")).isEmpty();
+            assertThat(proposta("PA-2027-0101").getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+            assertThat(codici(convivenzaRepository.findByFiltri(StatoConvivenza.ATTIVA, null, null, null, null, null, null)))
+                    .containsExactly("CV-2027-0101");
+            assertThat(codici(convivenzaRepository.findByFiltri(StatoConvivenza.CONCLUSA, null, null, null, null, null, null)))
+                    .containsExactly("CV-2026-0101");
+        } finally {
+            // Rimozione esplicita: svuota() rifiuta i database con dati dimostrativi.
+            caricatore.rimuoviDatasetDimostrativo();
+        }
+    }
 
-        // Situazioni pronte per i cinque casi d'uso.
-        assertThat(richiestaAbitativaRepository.findByGuest(utente("U-DEMO-GUEST-05"))).isEmpty();
-        assertThat(alloggioRepository.findByHost(utente("U-DEMO-HOST-05"))).isEmpty();
-        assertThat(hostIdonei("RA-2027-0101")).containsExactly("U-DEMO-HOST-01", "U-DEMO-HOST-02");
-        assertThat(hostIdonei("RA-2027-0104")).isEmpty();
-        assertThat(proposta("PA-2027-0101").getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
-        assertThat(codici(convivenzaRepository.findByFiltri(StatoConvivenza.ATTIVA, null, null, null, null, null, null)))
-                .containsExactly("CV-2027-0101");
-        assertThat(codici(convivenzaRepository.findByFiltri(StatoConvivenza.CONCLUSA, null, null, null, null, null, null)))
-                .containsExactly("CV-2026-0101");
+    @Test
+    void operazioniSulDatasetDiTestNonCancellanoIDatiDimostrativi() {
+        caricatore.caricaDatasetDimostrativo();
+        try {
+            Map<String, String> conDemo = impronta();
+
+            assertThatThrownBy(() -> caricatore.ripristinaSuite(SuiteTest.TC_GR_1))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("U-DEMO");
+            assertThatThrownBy(caricatore::svuota).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> caricatore.eseguiSetup(ScriptSetup.HI3)).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> caricatore.esegui(CaricatoreDataset.PERCORSO_TEST + "00_reset.sql"))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(impronta()).isEqualTo(conDemo);
+            assertThat(conta("select count(*) from utente_registrato where id_utente like 'U-DEMO-%'")).isEqualTo(11);
+        } finally {
+            caricatore.rimuoviDatasetDimostrativo();
+        }
+
+        assertThat(conta("select count(*) from utente_registrato")).isZero();
+        caricatore.ripristinaSuite(SuiteTest.TC_GR_1);
+        assertThat(conta("select count(*) from utente_registrato")).isEqualTo(13);
     }
 
     @Test

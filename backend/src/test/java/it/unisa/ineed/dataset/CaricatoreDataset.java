@@ -37,6 +37,14 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
  * esplicitamente nella proprietà di sistema {@code ineed.dataset.db-ammessi} o
  * nella variabile d'ambiente {@code INEED_DATASET_DB_AMMESSI} (nomi separati da
  * virgola). Altrimenti l'operazione è rifiutata senza toccare i dati.</p>
+ *
+ * <p>Anche su un database di test, le operazioni sul dataset di test
+ * ({@link #ripristinaSuite}, {@link #eseguiSetup}, {@link #svuota}) sono
+ * rifiutate se il database contiene account del dataset dimostrativo
+ * ({@code U-DEMO-*}), come fa lo script {@code carica-dataset.sh}: i dati
+ * dimostrativi si sostituiscono solo con {@link #caricaDatasetDimostrativo} e
+ * si cancellano solo con {@link #rimuoviDatasetDimostrativo}, entrambe
+ * operazioni esplicite.</p>
  */
 public final class CaricatoreDataset {
 
@@ -81,37 +89,67 @@ public final class CaricatoreDataset {
         }
     }
 
+    /** Account del dataset dimostrativo presenti nel database. */
+    private static final String CONTA_ACCOUNT_DIMOSTRATIVI =
+            "select count(*) from utente_registrato where id_utente like 'U-DEMO-%'";
+
     private final DataSource dataSource;
 
     public CaricatoreDataset(DataSource dataSource) {
         this.dataSource = Objects.requireNonNull(dataSource, "dataSource");
     }
 
-    /** Svuota il database e carica il dataset comune più quello della suite indicata. */
+    /**
+     * Svuota il database e carica il dataset comune più quello della suite indicata.
+     * Rifiutato se il database contiene dati dimostrativi.
+     */
     public void ripristinaSuite(SuiteTest suite) {
         Objects.requireNonNull(suite, "suite");
-        esegui(PERCORSO_TEST + "00_reset.sql", PERCORSO_TEST + "01_dataset_comune.sql", suite.script());
+        esegui(false, PERCORSO_TEST + "00_reset.sql", PERCORSO_TEST + "01_dataset_comune.sql", suite.script());
     }
 
-    /** Applica uno script di setup al dataset già caricato (di norma quello di TC_GM_1). */
+    /**
+     * Applica uno script di setup al dataset già caricato (di norma quello di TC_GM_1).
+     * Rifiutato se il database contiene dati dimostrativi.
+     */
     public void eseguiSetup(ScriptSetup setup) {
         Objects.requireNonNull(setup, "setup");
-        esegui(setup.script());
+        esegui(false, setup.script());
     }
 
-    /** Svuota il database e carica il dataset dimostrativo. */
+    /**
+     * Svuota il database di test e carica il dataset dimostrativo: operazione
+     * esplicita, usata per verificare il dataset dimostrativo su un database di test.
+     */
     public void caricaDatasetDimostrativo() {
-        esegui(PERCORSO_DEMO + "00_reset.sql", PERCORSO_DEMO + "01_dataset_dimostrativo.sql");
+        esegui(true, PERCORSO_DEMO + "00_reset.sql", PERCORSO_DEMO + "01_dataset_dimostrativo.sql");
     }
 
-    /** Svuota tutte le tabelle delle entity. */
+    /** Svuota tutte le tabelle delle entity. Rifiutato se il database contiene dati dimostrativi. */
     public void svuota() {
-        esegui(PERCORSO_TEST + "00_reset.sql");
+        esegui(false, PERCORSO_TEST + "00_reset.sql");
     }
 
+    /**
+     * Svuota tutte le tabelle delle entity anche se contengono dati dimostrativi:
+     * operazione esplicita, per ripulire il database di test dopo la verifica del
+     * dataset dimostrativo.
+     */
+    public void rimuoviDatasetDimostrativo() {
+        esegui(true, PERCORSO_TEST + "00_reset.sql");
+    }
+
+    /** Esegue gli script indicati con tutte le protezioni sul dataset di test. */
     void esegui(String... percorsiClasspath) {
+        esegui(false, percorsiClasspath);
+    }
+
+    private void esegui(boolean ammettiDatiDimostrativi, String... percorsiClasspath) {
         try (Connection connessione = dataSource.getConnection()) {
             verificaDatabaseDiTest(connessione);
+            if (!ammettiDatiDimostrativi) {
+                verificaAssenzaDatiDimostrativi(connessione);
+            }
             boolean autoCommit = connessione.getAutoCommit();
             connessione.setAutoCommit(false);
             try {
@@ -143,6 +181,20 @@ public final class CaricatoreDataset {
             throw new IllegalStateException("Operazione sul dataset rifiutata: il database '" + nome
                     + "' non è un database di test. Usare un database il cui nome contiene il segmento 'test'"
                     + " (es. ineed_test) oppure elencarlo in " + VARIABILE_DB_AMMESSI + ".");
+        }
+    }
+
+    /** Rifiuta l'operazione se il database contiene account del dataset dimostrativo. */
+    static void verificaAssenzaDatiDimostrativi(Connection connessione) throws SQLException {
+        long dimostrativi;
+        try (Statement istruzione = connessione.createStatement();
+                ResultSet risultato = istruzione.executeQuery(CONTA_ACCOUNT_DIMOSTRATIVI)) {
+            dimostrativi = risultato.next() ? risultato.getLong(1) : 0L;
+        }
+        if (dimostrativi > 0) {
+            throw new IllegalStateException("Operazione sul dataset di test rifiutata: il database contiene "
+                    + dimostrativi + " account del dataset dimostrativo (U-DEMO-*), che verrebbero cancellati."
+                    + " Per rimuoverli in modo esplicito usare rimuoviDatasetDimostrativo().");
         }
     }
 

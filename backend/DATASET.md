@@ -39,7 +39,7 @@ Gli script contengono solo `TRUNCATE` e `INSERT`/`UPDATE`: lo schema resta quell
 Tutti gli strumenti di caricamento svuotano le tabelle, per questo verificano il database di destinazione prima di toccare i dati.
 
 - **Database di test.** `CaricatoreDataset` e i comandi `test`, `setup` e `crea-db-test` dello script lavorano solo su un database di test. Il nome deve contenere il segmento `test` separato da `_` o `-` (per esempio `ineed_test` o `ineed-test-2`, ma non `contest`). In alternativa il nome va elencato in `INEED_DATASET_DB_AMMESSI` (nomi separati da virgola), oppure, solo nei test JUnit, nella proprietà di sistema `ineed.dataset.db-ammessi`. In ogni altro caso l'operazione è rifiutata prima di aprire la transazione. `CaricatoreDataset` legge il nome con `select current_database()`, quindi il controllo vale qualunque sia la configurazione del datasource.
-- **Dati dimostrativi in un database di test.** Lo script rifiuta `test` e `setup` se il database contiene account `U-DEMO-*`.
+- **Dati dimostrativi in un database di test.** Se il database contiene account `U-DEMO-*`, lo script rifiuta `test` e `setup`, e `CaricatoreDataset` rifiuta `ripristinaSuite`, `eseguiSetup` e `svuota`. I dati dimostrativi si sostituiscono o si cancellano solo con le operazioni esplicite `caricaDatasetDimostrativo()` e `rimuoviDatasetDimostrativo()`. `DatasetIntegrationTest` le usa per verificare il dataset dimostrativo e poi ripulire il database.
 - **Dati di sviluppo.** Il comando `demo` rifiuta i database di test. Se il database contiene account che non appartengono al dataset dimostrativo, li cancella solo con `demo --conferma`.
 
 Lo script di caricamento rifiuta quindi il dataset dimostrativo sul database di test e il dataset di test sul database di sviluppo. `DatasetIntegrationTest` verifica che nel dataset di test non compaiano identificativi o email dimostrativi. I domini `.example` sono riservati (RFC 2606). Le password sono memorizzate come hash BCrypt compatibili con il `BCryptPasswordEncoder` di `SecurityConfig`.
@@ -104,6 +104,7 @@ Account: `<nome>.<cognome>@demo.ineed.example`, password `Demo.Ineed2027`.
 CaricatoreDataset dataset = new CaricatoreDataset(dataSource);
 dataset.ripristinaSuite(CaricatoreDataset.SuiteTest.TC_GM_1);   // prima della suite o del test case
 dataset.eseguiSetup(CaricatoreDataset.ScriptSetup.IP2);         // solo per TC_GM_1.4
+dataset.svuota();                                               // rifiutato se ci sono dati U-DEMO-*
 ```
 
 Il test richiede PostgreSQL con lo schema generato da Hibernate, come `DatabaseIntegrationTest`: `@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")` e `INEED_DB_TESTS=true`. Il database deve essere di test (vedi «Protezione dei dati di sviluppo e dimostrativi»): in CI è `ineed_test`. `CaricatoreDataset.PASSWORD_TEST` contiene la password in chiaro degli account, da usare nei test di login.
@@ -140,7 +141,13 @@ Il caricamento svuota il database di destinazione. Le procedure di guasto della 
 - **Ripristino.** Dopo modifiche ai dati, il ripristino riporta ogni suite all'impronta iniziale (MD5 per tabella), indipendentemente dalla suite caricata prima. Uno script non valido non lascia popolamenti parziali.
 - **Dataset dimostrativo.** Completezza, situazioni dei cinque casi d'uso e separazione dai dati di test.
 
-`CaricatoreDatasetTest` gira sempre, anche senza PostgreSQL. Verifica i nomi di database ammessi e rifiutati, l'elenco esplicito e il fatto che su un database di sviluppo l'helper si fermi senza aprire la transazione né eseguire script.
+`CaricatoreDatasetTest` gira sempre, anche senza PostgreSQL. Verifica:
+- i nomi di database ammessi e rifiutati, e l'elenco esplicito;
+- che su un database di sviluppo l'helper si fermi senza aprire la transazione né eseguire script;
+- che su un database di test con account dimostrativi reset, setup e svuotamento siano rifiutati;
+- che la rimozione esplicita dei dati dimostrativi funzioni.
+
+Su PostgreSQL, `DatasetIntegrationTest` verifica che con il dataset dimostrativo caricato le operazioni sul dataset di test vengano rifiutate e i dati restino invariati, con la stessa impronta MD5 per tabella.
 
 ## Punti da verificare con il team
 

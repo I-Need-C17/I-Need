@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,8 +23,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Test di unità del controllo che impedisce a {@link CaricatoreDataset} di
- * svuotare un database di sviluppo o dimostrativo. Non richiede PostgreSQL.
+ * Test di unità dei controlli che impediscono a {@link CaricatoreDataset} di
+ * svuotare un database di sviluppo o di cancellare i dati dimostrativi.
+ * Non richiede PostgreSQL.
  */
 class CaricatoreDatasetTest {
 
@@ -82,17 +84,61 @@ class CaricatoreDatasetTest {
         verify(connessione, never()).setAutoCommit(anyBoolean());
     }
 
+    @Test
+    void nonCancellaIDatiDimostrativiPresentiInUnDatabaseDiTest() throws SQLException {
+        DataSource dataSource = dataSourceCollegatoA("ineed_test", 11);
+        CaricatoreDataset caricatore = new CaricatoreDataset(dataSource);
+
+        assertThatThrownBy(() -> caricatore.ripristinaSuite(CaricatoreDataset.SuiteTest.TC_GM_2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("11 account del dataset dimostrativo")
+                .hasMessageContaining("rimuoviDatasetDimostrativo");
+        assertThatThrownBy(caricatore::svuota).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> caricatore.eseguiSetup(CaricatoreDataset.ScriptSetup.IP2))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> caricatore.esegui(CaricatoreDataset.PERCORSO_TEST + "00_reset.sql"))
+                .isInstanceOf(IllegalStateException.class);
+
+        Connection connessione = dataSource.getConnection();
+        verify(connessione, never()).setAutoCommit(anyBoolean());
+        verify(connessione, never()).commit();
+    }
+
+    @Test
+    void ammetteIlDatasetDiTestSeNonCiSonoDatiDimostrativi() throws SQLException {
+        CaricatoreDataset.verificaAssenzaDatiDimostrativi(connessioneA("ineed_test", 0));
+    }
+
+    @Test
+    void laRimozioneEsplicitaCancellaIDatiDimostrativi() throws SQLException {
+        DataSource dataSource = dataSourceCollegatoA("ineed_test", 11);
+
+        new CaricatoreDataset(dataSource).rimuoviDatasetDimostrativo();
+
+        verify(dataSource.getConnection(), times(1)).commit();
+    }
+
     private static DataSource dataSourceCollegatoA(String nomeDatabase) throws SQLException {
-        Connection connessione = connessioneA(nomeDatabase);
+        return dataSourceCollegatoA(nomeDatabase, 0);
+    }
+
+    private static DataSource dataSourceCollegatoA(String nomeDatabase, long accountDimostrativi) throws SQLException {
+        Connection connessione = connessioneA(nomeDatabase, accountDimostrativi);
         DataSource dataSource = mock(DataSource.class);
         when(dataSource.getConnection()).thenReturn(connessione);
         return dataSource;
     }
 
     private static Connection connessioneA(String nomeDatabase) throws SQLException {
+        return connessioneA(nomeDatabase, 0);
+    }
+
+    /** Connessione simulata: current_database() restituisce il nome, count(*) gli account dimostrativi. */
+    private static Connection connessioneA(String nomeDatabase, long accountDimostrativi) throws SQLException {
         ResultSet risultato = mock(ResultSet.class);
         when(risultato.next()).thenReturn(true);
         when(risultato.getString(1)).thenReturn(nomeDatabase);
+        when(risultato.getLong(1)).thenReturn(accountDimostrativi);
         Statement istruzione = mock(Statement.class);
         when(istruzione.executeQuery(anyString())).thenReturn(risultato);
         Connection connessione = mock(Connection.class);
