@@ -1,17 +1,27 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import App from './App.jsx';
+import AutenticazioneProvider from './components/AutenticazioneProvider.jsx';
 import apiClient from './services/apiClient.js';
 
 describe('Bootstrap tecnico frontend', () => {
-  it('renderizza la shell tecnica iniziale', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  // Aggiornato con la issue #42: la pagina iniziale non è più la shell tecnica ma,
+  // senza un accesso attivo, il form di login dell'applicazione.
+  it('renderizza la pagina iniziale dell\'applicazione', async () => {
+    sessionStorage.clear();
     render(
       <MemoryRouter>
-        <App />
+        <AutenticazioneProvider>
+          <App />
+        </AutenticazioneProvider>
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { name: /I-Need/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /I-Need/i })).toBeInTheDocument();
   });
 
   it('configura il client REST con il prefisso /api/v1', () => {

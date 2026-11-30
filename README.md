@@ -49,6 +49,10 @@ Ai fini del progetto universitario, Docker Compose riproduce in locale l'archite
 
 Lo schema è generato da Hibernate in base alle entity JPA. Per inizializzare un database vuoto, avviare temporaneamente il backend con `JPA_DDL_AUTO=update` (in Compose, impostando la variabile nel file `.env`; per l'avvio individuale, impostandola nell'ambiente della shell). Dopo che l'applicazione è partita correttamente, riportare il valore a `validate` o rimuovere l'override: questo mantiene la validazione all'avvio senza aggiornamenti automatici successivi. `update` non elimina i dati esistenti. L'applicazione non inserisce dati automaticamente: i dataset dimostrativo e di test si caricano con `backend/scripts/carica-dataset.sh` (nei test JUnit con `CaricatoreDataset`), come descritto in [backend/DATASET.md](backend/DATASET.md).
 
+### Accesso utente e struttura dell'interfaccia
+
+L'accesso avviene con email e password degli account preconfigurati del dataset. Le API usano un token JWT nell'header `Authorization` e controllano i permessi per ruolo. `JWT_SECRET` deve contenere almeno 32 byte; senza di essa, fuori da Docker Compose, il backend usa una chiave casuale valida solo fino al riavvio. Decisioni, API e convenzioni per gli UC sono descritte in [backend/AUTENTICAZIONE.md](backend/AUTENTICAZIONE.md) e [frontend/INTERFACCIA.md](frontend/INTERFACCIA.md).
+
 ## Comandi di build, test e coverage (interfacce CI #34 e SonarQube #35)
 
 | Componente | Build | Test (JUnit XML) | Coverage | Percorso report JUnit | Percorso report Coverage |
