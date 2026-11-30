@@ -45,6 +45,10 @@ Ai fini del progetto universitario, Docker Compose riproduce in locale l'archite
    - **Frontend**: `cd frontend && npm ci && npm run dev`
    - **Modulo AI**: usare un ambiente virtuale Python 3.11 attivo, `cd ai-service`, installare prima PyTorch CPU (`python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0`, per Linux x86_64 come nel container), quindi `python -m pip install -r requirements.txt` e avviare `uvicorn app.main:app --reload --port 8000`. Per l'esecuzione nativa impostare `HF_HOME` su una directory locale scrivibile.
 
+### Inizializzazione dello schema PostgreSQL
+
+Lo schema è generato da Hibernate in base alle entity JPA. Per inizializzare un database vuoto, avviare temporaneamente il backend con `JPA_DDL_AUTO=update` (in Compose, impostando la variabile nel file `.env`; per l'avvio individuale, impostandola nell'ambiente della shell). Dopo che l'applicazione è partita correttamente, riportare il valore a `validate` o rimuovere l'override: questo mantiene la validazione all'avvio senza aggiornamenti automatici successivi. `update` non elimina i dati esistenti. L'applicazione non inserisce dati dimostrativi.
+
 ## Comandi di build, test e coverage (interfacce CI #34 e SonarQube #35)
 
 | Componente | Build | Test (JUnit XML) | Coverage | Percorso report JUnit | Percorso report Coverage |
