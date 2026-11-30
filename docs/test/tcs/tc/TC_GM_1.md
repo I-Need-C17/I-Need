@@ -101,7 +101,7 @@ La chiamata diretta all'API viene rifiutata con un messaggio esplicito: avviaRic
 
 Stato finale: nessuna nuova PropostaAbbinamento; RA-2027-0010 resta ABBINATA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Per il passo 3: MockMvc o client HTTP con JWT dell'Operator. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Per il passo 3: MockMvc o client HTTP con JWT dell'Operator. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -141,7 +141,7 @@ Al passo 3 il sistema mostra nuovamente l'elenco delle richieste attive.
 
 Stato finale: nessuna PropostaAbbinamento creata; RA-2027-0003 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -175,7 +175,7 @@ Il sistema esclude Giulia Bianchi e Chiara Galli perché impegnate, rileva che n
 
 Stato finale: nessuna PropostaAbbinamento creata; RA-2027-0006 resta ATTIVA; PA-2027-0005 e CV-2027-0002 invariate.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -216,7 +216,7 @@ verificaDisponibilitaParti rileva che Emanuele Russo ha una proposta pendente; i
 
 Stato finale: per RA-2027-0001 non esiste alcuna PropostaAbbinamento; la richiesta resta ATTIVA; l'unica proposta di Emanuele è PA-2027-0009 creata dal setup.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Script setup_IP2.sql eseguibile sul database di test. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Script setup_IP2.sql eseguibile sul database di test. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator; richiede la reinizializzazione del database prima dei test case successivi della suite. |
 
@@ -257,7 +257,7 @@ verificaDisponibilitaParti rileva che il Guest Marco Rossi è già destinatario 
 
 Stato finale: non esiste alcuna PropostaAbbinamento tra Emanuele Russo e Marco Rossi; RA-2027-0001 resta ATTIVA; l'unica proposta di Marco è PA-2027-0010 creata dal setup.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Script setup_IP3.sql eseguibile sul database di test. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Script setup_IP3.sql eseguibile sul database di test. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator; richiede la reinizializzazione del database prima dei test case successivi della suite. |
 
@@ -298,7 +298,7 @@ La risposta malformata viene rifiutata da ModuloAIAdapter senza produrre puntegg
 
 Stato finale: nessuna PropostaAbbinamento registrata; RA-2027-0001 resta ATTIVA; gli Host non risultano impegnati.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Stub in modalità errore fino alla fase 5; server HTTP simulato del Modulo AI nella fase 6 e nel test di sistema. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Stub in modalità errore fino alla fase 5; server HTTP simulato del Modulo AI nella fase 6 e nel test di sistema. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -343,7 +343,7 @@ Non viene mostrata alcuna conferma di invio.
 
 Stato finale: nessuna PropostaAbbinamento registrata, nessun salvataggio parziale; RA-2027-0001 resta ATTIVA ed Emanuele Russo non risulta impegnato.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Accesso amministrativo al database di test per REVOKE/GRANT. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Accesso amministrativo al database di test per REVOKE/GRANT. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -375,7 +375,7 @@ Il sistema interrompe la selezione senza registrare alcuna proposta, mantiene la
 
 Stato finale: nessuna PropostaAbbinamento creata; RA-2027-0001 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -393,7 +393,7 @@ La richiesta RA-2027-0001 di Marco Rossi è ATTIVA e Marco non ha impegni.
 
 Setup: lo script setup_HI3.sql imposta la data di fine disponibilità dell'alloggio di Paolo Ferri (AL-2027-0005) al 31/05/2027, così che non copra il periodo richiesto: l'unico Host idoneo è Emanuele Russo.
 
-Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.5).
+Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.6).
 
 **Flusso di eventi**
 
@@ -418,9 +418,9 @@ Con risposte controllate (stub): il punteggio mostrato è 0,87. Con il Modulo AI
 
 Il sistema registra la proposta con host Emanuele Russo, richiesta RA-2027-0001, operator Luigi, stato IN_ATTESA_RISPOSTA, esitoHost IN_ATTESA ed esitoGuest IN_ATTESA e mostra il messaggio di conferma dell'invio (RNF_U_2). RA-2027-0001 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Script setup_HI3.sql. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. Script setup_HI3.sql. |
 |---|---|
-| Dipendenze | Nessuna oltre al login dell'Operator; richiede la reinizializzazione del database prima dei test case successivi della suite e prima di ogni ripetizione di PR_P1. |
+| Dipendenze | Nessuna oltre al login dell'Operator; richiede la reinizializzazione del database prima dei test case successivi della suite e prima di ogni ripetizione di PR_P1, seguita ogni volta dall'esecuzione di setup_HI3.sql, così che l'unico Host idoneo resti Emanuele Russo. |
 
 | Test case ID | TC_GM_1.10 |
 |---|---|
@@ -434,7 +434,7 @@ L'Operator Luigi è autenticato con ruolo OPERATOR e si trova nella «Dashboard 
 
 La richiesta RA-2027-0001 di Marco Rossi è ATTIVA; Emanuele Russo e Paolo Ferri sono liberi; Marta Verdi è impegnata nella convivenza CV-2027-0001.
 
-Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.5).
+Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.6).
 
 **Flusso di eventi**
 
@@ -457,15 +457,15 @@ Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.5).
 
 In ogni ambiente: la graduatoria contiene esattamente Emanuele Russo e Paolo Ferri, ciascuno con il punteggio visibile (RF_GM_2), in ordine di punteggio decrescente; Marta Verdi non compare (RF_GM_1).
 
-Con risposte controllate (stub): l'ordine è Emanuele Russo (0,87), Paolo Ferri (0,72). Con il Modulo AI reale: la richiesta JSON è conforme al contratto, la risposta contiene un punteggio per ciascuno dei due Host idonei e l'ordine mostrato è coerente con i punteggi restituiti (RNF_IN_1); la graduatoria compare entro 10 secondi in 5 esecuzioni su 5 (PR_P1, RNF_P_1).
+Con risposte controllate (stub): l'ordine è Emanuele Russo (0,87), Paolo Ferri (0,72). Con il Modulo AI reale: la richiesta JSON è conforme al contratto e contiene, per Marco Rossi e per ciascuno dei due Host idonei, le risposte alle cinque domande D-01 – D-05 con i valori del dataset (§2.5), comprese quelle a testo libero usate per il punteggio semantico; la risposta contiene un punteggio per ciascuno dei due Host idonei e l'ordine mostrato è coerente con i punteggi restituiti (RNF_IN_1); la graduatoria compare entro 10 secondi in 5 esecuzioni su 5 (PR_P1, RNF_P_1).
 
-Il dettaglio mostra profilo, alloggio di Milano e fattori di compatibilità, con il comando «Invia proposta di abbinamento».
+Il dettaglio mostra profilo, alloggio di Milano, fattori di compatibilità e le risposte chiuse del questionario delle preferenze dell'Host presenti nel dataset (§2.5), con il comando «Invia proposta di abbinamento». Con risposte controllate (stub) l'Host è Emanuele Russo e le risposte sono «Non fumatore», «Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00», «Disponibile a condividere gli spazi comuni».
 
 Il sistema verifica che né Marco né l'Host selezionato abbiano proposte pendenti o convivenze, registra la proposta (host = Host in prima posizione, richiesta RA-2027-0001, operator Luigi, stato IN_ATTESA_RISPOSTA, esitoHost ed esitoGuest IN_ATTESA) e mostra a Luigi il messaggio di conferma dell'invio (RNF_U_2).
 
 Al passo 5 la proposta compare nell'elenco «Proposte di abbinamento» sia dell'Host sia di Marco Rossi, con stato «In attesa delle risposte» e il comando «Visualizza dettaglio».
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator; richiede la reinizializzazione del database prima di TC_GM_1.11 e prima di ogni ripetizione di PR_P1. |
 
@@ -481,7 +481,7 @@ L'Operator Luigi è autenticato con ruolo OPERATOR e si trova nella «Dashboard 
 
 Stesso stato iniziale di TC_GM_1.10 (database reinizializzato): RA-2027-0001 ATTIVA, Emanuele Russo e Paolo Ferri liberi.
 
-Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.5). La scelta PG2 è riferita alla posizione osservata: l'Host da selezionare è quello in seconda posizione nella graduatoria mostrata (Paolo Ferri con risposte controllate).
+Con il Modulo AI reale si applica la procedura PR_P1 per RNF_P_1 (§2.6). La scelta PG2 è riferita alla posizione osservata: l'Host da selezionare è quello in seconda posizione nella graduatoria mostrata (Paolo Ferri con risposte controllate).
 
 **Flusso di eventi**
 
@@ -514,6 +514,6 @@ Il sistema registra la proposta con host = Host in seconda posizione (l'Host sce
 
 Stato finale: nessuna proposta registrata con l'Host in prima posizione.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.5). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. Modulo AI con risposte controllate (stub di ModuloAIClient: Emanuele Russo – Marco Rossi 0,87; Paolo Ferri – Marco Rossi 0,72) fino alla fase 5; Modulo AI reale nella fase 6 e nel test di sistema (§2.6). A livello di Service: driver JUnit su MatchingService e PropostaAbbinamentoService. Dataset della suite TC_GM_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator; richiede la reinizializzazione del database prima di ogni ripetizione di PR_P1. |

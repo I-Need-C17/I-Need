@@ -10,7 +10,7 @@ Ogni test case è descritto da una scheda che raccoglie le sette voci della test
 | Test items | Test item | Caso d'uso e flusso esercitato, requisiti verificati |
 | Input specifications | Pre-condizione e Flusso di eventi (tabella Input/Valore) | Stato iniziale del sistema e valori concreti di input, cioè il test frame tradotto in dati |
 | Output specifications | Oracolo | Output, messaggi e stato finale del database attesi |
-| Environmental needs | Ambiente | Livello di esecuzione, driver, stub e dataset; il resto è comune (§2.3) |
+| Environmental needs | Ambiente | Livello di esecuzione, driver, stub e dataset; il resto è comune (§2.4) |
 | Special procedural requirements | Pre-condizione e Flusso di eventi | Passi di setup (script, arresto di un container, attivazione di uno stub) ed esecuzione |
 | Intercase dependencies | Dipendenze | Test case che devono precedere quello descritto |
 
@@ -44,6 +44,7 @@ Dove RAD, ODD e Test Plan usano nomi diversi per lo stesso elemento, o il RAD no
 | Ritorno senza rispondere a una proposta | UC_GM_2, flusso 5.c: «Torna all'elenco»; SC_GM_3 e SC_GM_4: «Torna alle proposte» | «Torna alle proposte», come nei mockup degli scenari |
 | Verifica degli impegni del Guest prima della richiesta | Entry condition di UC_GR_1; metodo puoPresentareRichiesta(guest) dell'ODD, non presente nel sequence diagram SD_UC_GR_1 | Eseguita all'avvio della presentazione: alla selezione di «Nuova richiesta» il modulo non viene aperto e compare un messaggio esplicito (TC_GR_1.1, TC_GR_1.2) |
 | Esito tecnico del salvataggio | SD_UC_GR_1: salvata = registra(r); firme booleane dell'ODD | Per le scelte ST2 i metodi di salvataggio restituiscono false (registra, registraAlloggio, registraProposta, accetta) |
+| Codici generati dal sistema | Scenari del RAD: RA-2027-0001 (SC_GR_1), AL-2027-0001 (SC_GA_1), CV-2027-0005 (SC_GM_3); attributo codice delle entity dell'ODD | Gli oracoli verificano il formato (RA-, AL-, PA-, CV-AAAA-NNNN) e l'univocità del codice rispetto ai record già presenti nel dataset (§2.5), non un valore fisso: i codici degli scenari sono esempi. Hanno codice fisso solo i record precaricati dallo script di popolamento e dagli script di setup. |
 | Tabelle del database di test | Entity dell'ODD mappate da JPA | Nomi in snake_case delle entity (richiesta_abitativa, alloggio, proposta_abbinamento, convivenza); utente del database di test ineed_test |
 
 ## 2.4 Requisiti d'ambiente comuni
@@ -80,17 +81,18 @@ AreaGeografica (citta, zona): Milano – Navigli, Milano – Isola, Milano – C
 
 | Codice | Host | Area | Indirizzo / tipologia | Disponibilità | Stato |
 |---|---|---|---|---|---|
-| AL-2026-0001 | Giulia Bianchi | Milano – Città Studi | Via Giovanni Pacini 14 – Stanza singola in appartamento condiviso | 01/02/2027 – 30/06/2027 | DISPONIBILE |
+| AL-2026-0001 | Giulia Bianchi | Milano – Città Studi | Via Giovanni Pacini 14 – Stanza singola in appartamento condiviso | 01/03/2026 – 30/06/2027 | DISPONIBILE |
 | AL-2027-0003 | Marta Verdi | Milano – Navigli | Via Vigevano 8 – Stanza singola | 01/02/2027 – 31/07/2027 | DISPONIBILE |
-| AL-2027-0004 | Chiara Galli | Milano – Città Studi | Via Pascoli 21 – Stanza singola | 01/03/2027 – 31/08/2027 | DISPONIBILE |
+| AL-2027-0004 | Chiara Galli | Milano – Città Studi | Via Pascoli 21 – Stanza singola | 01/02/2027 – 31/08/2027 | DISPONIBILE |
 | AL-2027-0005 | Paolo Ferri | Milano – Navigli | Alzaia Naviglio Grande 40 – Stanza singola | 15/01/2027 – 31/07/2027 | DISPONIBILE |
 
-L'alloggio di Emanuele Russo (AL-2027-0001 – Milano, Navigli, Via Ripa di Porta Ticinese 25, Stanza singola in appartamento condiviso, 01/02/2027 – 30/06/2027) è assente nel dataset della suite TC_GA_1, perché viene registrato dal test case valido, ed è presente nei dataset delle suite TC_GM_1 e TC_GM_2.
+L'alloggio di Emanuele Russo (AL-2027-0001 – Milano, Navigli, Via Ripa di Porta Ticinese 25, Stanza singola in appartamento condiviso, 01/02/2027 – 30/06/2027) è assente nel dataset della suite TC_GA_1, perché viene registrato dal test case valido, ed è presente nei dataset di tutte le altre suite (TC_GR_1, TC_GM_1, TC_GM_2 e TC_GC_1).
 
 ### Richieste abitative
 
 | Codice | Guest | Area | Periodo di permanenza | Stato |
 |---|---|---|---|---|
+| RA-2026-0001 | Sara | Milano – Città Studi | 01/03/2026 – 31/08/2026 | ABBINATA (storico, origine di CV-2026-0001) |
 | RA-2027-0001 | Marco Rossi | Milano – Navigli | 01/02/2027 – 30/06/2027 | ATTIVA (assente nel dataset di TC_GR_1) |
 | RA-2027-0003 | Sara | Milano – Isola | 01/03/2027 – 31/08/2027 | ATTIVA |
 | RA-2027-0004 | Luca | Milano – Città Studi | 01/02/2027 – 30/06/2027 | ATTIVA |
@@ -102,7 +104,10 @@ L'alloggio di Emanuele Russo (AL-2027-0001 – Milano, Navigli, Via Ripa di Port
 
 | Codice | Host – Guest | stato | esitoHost | esitoGuest | Suite |
 |---|---|---|---|---|---|
+| PA-2026-0001 | Giulia Bianchi – Sara | ACCETTATA | ACCETTATA | ACCETTATA | tutte (storico, origine di CV-2026-0001) |
+| PA-2027-0001 | Marta Verdi – Andrea Neri | ACCETTATA | ACCETTATA | ACCETTATA | tutte (origine di CV-2027-0001) |
 | PA-2027-0002 | Chiara Galli – Luca | RIFIUTATA | RIFIUTATA | IN_ATTESA | tutte (storico) |
+| PA-2027-0003 | Chiara Galli – Davide Moretti | ACCETTATA | ACCETTATA | ACCETTATA | tutte (origine di CV-2027-0002) |
 | PA-2027-0005 | Giulia Bianchi – Luca | IN_ATTESA_RISPOSTA | ACCETTATA | IN_ATTESA | tutte |
 | PA-2027-0006 | Emanuele Russo – Marco Rossi | IN_ATTESA_RISPOSTA | IN_ATTESA | IN_ATTESA | solo TC_GM_2 |
 
@@ -114,7 +119,7 @@ L'alloggio di Emanuele Russo (AL-2027-0001 – Milano, Navigli, Via Ripa di Port
 | CV-2027-0002 | Chiara Galli – Davide Moretti | AL-2027-0004 (Milano, Città Studi) | 01/03/2027 – 31/08/2027 | ATTIVA |
 | CV-2026-0001 | Giulia Bianchi – Sara | AL-2026-0001 (Milano, Città Studi) | 01/03/2026 – 31/08/2026 | CONCLUSA |
 
-La convivenza CONCLUSA CV-2026-0001 è quella richiesta dal Test Plan per i frame FS3: inizia fuori dal periodo febbraio 2027, così da non alterare il comportamento atteso dello scenario SC_GC_2.
+La convivenza CONCLUSA CV-2026-0001 è quella richiesta dal Test Plan per i frame FS3: inizia fuori dal periodo febbraio 2027, così da non alterare il comportamento atteso dello scenario SC_GC_2. Ogni convivenza deriva dalla proposta accettata da entrambe le parti da cui è stata attivata (associazione «genera» dell'ODD): CV-2027-0001 da PA-2027-0001 (richiesta RA-2027-0010), CV-2027-0002 da PA-2027-0003 (RA-2027-0011) e CV-2026-0001 da PA-2026-0001 (RA-2026-0001). Il periodo di ogni convivenza e di ogni proposta rientra nella disponibilità dell'alloggio dell'Host, come richiesto da RF_GM_1; la proposta storica PA-2027-0002 è stata rifiutata da Chiara Galli prima dell'avvio di CV-2027-0002.
 
 ### Questionari delle preferenze
 
@@ -128,7 +133,7 @@ Il questionario delle preferenze è unico e uguale per Host e Guest (Questionari
 | D-04 | Descrivi le tue abitudini quotidiane in casa | nessuna (risposta a testo libero) |
 | D-05 | Cosa ti aspetti dalla convivenza? | nessuna (risposta a testo libero) |
 
-Lo script di popolamento registra, per ciascuno degli undici utenti Host e Guest del dataset, una Risposta (attributo valore) a ognuna delle cinque domande. Le risposte chiuse di Giulia Bianchi sono quelle dello scenario SC_GM_3; tutte le altre sono valori sintetici. Il dettaglio di una proposta mostra al Convivente le risposte chiuse della controparte, nell’ordine D-01, D-02, D-03, come nello scenario SC_GM_3. Il MatchingService invia al Modulo AI le risposte di Host e Guest a tutte le domande: quelle chiuse per il punteggio sul questionario strutturato, quelle a testo libero per il punteggio semantico (SDD, §3.3).
+Lo script di popolamento registra, per ciascuno degli undici utenti Host e Guest del dataset, una Risposta (attributo valore) a ognuna delle cinque domande. Negli oracoli le risposte chiuse sono verificate nei dettagli che le mostrano (TC_GM_1.10, TC_GM_2.4, TC_GM_2.7 e TC_GM_2.9); le risposte a testo libero non sono mostrate all'utente e sono verificate nel contenuto della richiesta JSON inviata al Modulo AI reale (TC_GM_1.10, fase 6). Le risposte degli altri utenti servono a soddisfare la precondizione «questionario compilato» e a fornire al Modulo AI reale profili distinti. Le risposte chiuse di Giulia Bianchi sono quelle dello scenario SC_GM_3; tutte le altre sono valori sintetici. Il dettaglio di una proposta mostra al Convivente le risposte chiuse della controparte, nell’ordine D-01, D-02, D-03, come nello scenario SC_GM_3. Il MatchingService invia al Modulo AI le risposte di Host e Guest a tutte le domande: quelle chiuse per il punteggio sul questionario strutturato, quelle a testo libero per il punteggio semantico (SDD, §3.3).
 
 Risposte alle domande chiuse (D-01 – D-03)
 

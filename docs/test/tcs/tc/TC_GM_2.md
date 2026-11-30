@@ -95,7 +95,7 @@ Al passo 2 verificaPuoRispondere restituisce false e il sistema risponde con acc
 
 Stato finale: PA-2027-0005 invariata (IN_ATTESA_RISPOSTA, esitoHost ACCETTATA, esitoGuest IN_ATTESA); nessuna Convivenza creata; RA-2027-0004 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. MockMvc o client HTTP con JWT del Guest estraneo. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. MockMvc o client HTTP con JWT del Guest estraneo. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'utente. |
 
@@ -132,7 +132,7 @@ Il comando inviato all'API viene rifiutato con un messaggio esplicito, perché l
 
 Stato finale: PA-2027-0002 invariata; nessuna Convivenza creata (RNF_A_3: il record resta nello storico).
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. MockMvc o client HTTP con JWT del Guest. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. MockMvc o client HTTP con JWT del Guest. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -182,7 +182,7 @@ PA-2027-0005 invariata (IN_ATTESA_RISPOSTA, esitoHost ACCETTATA, esitoGuest IN_A
 
 A livello di Service: accetta(p, c) restituisce false e avviaConvivenza e segnaAbbinata non vengono completati.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. Accesso amministrativo al database di test per REVOKE/GRANT (sistema); repository spia di ConvivenzaRepository su PostgreSQL di test (integrazione). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. Accesso amministrativo al database di test per REVOKE/GRANT (sistema); repository spia di ConvivenzaRepository su PostgreSQL di test (integrazione). |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -214,6 +214,8 @@ Valori di setup per i parametri non fissati dal frame (non fanno parte del frame
 
 **Oracolo**
 
+Al passo 2 il dettaglio mostra (RF_GM_9): l'alloggio (Via Ripa di Porta Ticinese 25, Milano – Navigli, Stanza singola in appartamento condiviso); il periodo 01/02/2027 – 30/06/2027; i dati essenziali del Guest (nominativo «Marco Rossi», ruolo «Guest»); le risposte del suo questionario delle preferenze presenti nel dataset (§2.5): «Non fumatore», «Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00», «Disponibile a condividere gli spazi comuni».
+
 Il sistema registra l'accettazione dell'Host: esitoHost passa da IN_ATTESA ad ACCETTATA.
 
 Poiché il Guest non ha ancora risposto, la proposta resta IN_ATTESA_RISPOSTA e non viene creata alcuna convivenza (flusso 7.a).
@@ -222,7 +224,7 @@ Il sistema mostra un messaggio che conferma l'accettazione e informa che è anco
 
 Stato finale: esitoGuest IN_ATTESA; RA-2027-0001 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. |
 
@@ -259,7 +261,7 @@ Il sistema chiude la finestra di dialogo e resta sul dettaglio della proposta, c
 
 rifiuta non viene invocato. Stato finale: PA-2027-0005 invariata (IN_ATTESA_RISPOSTA, esitoHost ACCETTATA, esitoGuest IN_ATTESA); RA-2027-0004 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -294,7 +296,7 @@ Il sistema interrompe la consultazione senza registrare alcuna risposta e mostra
 
 accetta e rifiuta non vengono invocati. Stato finale: PA-2027-0005 invariata (esitoHost ACCETTATA, esitoGuest IN_ATTESA); RA-2027-0004 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -324,7 +326,7 @@ Il Guest Marco Rossi è autenticato con ruolo GUEST e si trova nella «Dashboard
 
 **Oracolo**
 
-Al passo 2 il dettaglio mostra (RF_GM_9): l'alloggio (Via Ripa di Porta Ticinese 25, Milano – Navigli, Stanza singola in appartamento condiviso); il periodo 01/02/2027 – 30/06/2027; i dati essenziali dell'Host (nominativo «Emanuele Russo», ruolo «Host»); le risposte del suo questionario delle preferenze presenti nel dataset: «Non fumatore», «Lavora da casa nei giorni feriali», «Disponibile a condividere la cucina».
+Al passo 2 il dettaglio mostra (RF_GM_9): l'alloggio (Via Ripa di Porta Ticinese 25, Milano – Navigli, Stanza singola in appartamento condiviso); il periodo 01/02/2027 – 30/06/2027; i dati essenziali dell'Host (nominativo «Emanuele Russo», ruolo «Host»); le risposte del suo questionario delle preferenze presenti nel dataset (§2.5): «Non fumatore», «Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00», «Disponibile a condividere gli spazi comuni».
 
 Il sistema registra l'accettazione del Guest: esitoGuest passa da IN_ATTESA ad ACCETTATA.
 
@@ -332,7 +334,7 @@ Poiché l'Host non ha ancora risposto, la proposta resta IN_ATTESA_RISPOSTA, nes
 
 Stato finale: esitoHost IN_ATTESA; RA-2027-0001 resta ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -372,7 +374,7 @@ Il sistema mostra il messaggio che conferma il rifiuto (RNF_U_2); nella lista la
 
 Stato finale: i record di PA-2027-0006 (stato RIFIUTATA) e di RA-2027-0001 (stato ATTIVA) restano registrati nel database, senza cancellazioni fisiche (RNF_A_3).
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -404,15 +406,17 @@ Il Guest Luca è autenticato con ruolo GUEST e si trova nella «Dashboard Guest�
 
 **Oracolo**
 
+Al passo 2 il dettaglio mostra (RF_GM_9): l'alloggio (Via Giovanni Pacini 14, Milano – Città Studi, Stanza singola in appartamento condiviso); il periodo 01/02/2027 – 30/06/2027; i dati essenziali dell'Host (nominativo «Giulia Bianchi», ruolo «Host»); le risposte del suo questionario delle preferenze presenti nel dataset (§2.5), come nello scenario SC_GM_3: «Non fumatrice», «Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00», «Disponibile a condividere gli spazi comuni».
+
 Il sistema verifica che la proposta sia pendente e che Luca non abbia già risposto, registra l'accettazione (esitoGuest ACCETTATA) e, poiché anche esitoHost è ACCETTATA (accettataDaEntrambi = true), porta la proposta allo stato ACCETTATA.
 
-Il sistema crea la convivenza tra Giulia Bianchi e Luca con alloggio AL-2026-0001 (Via Giovanni Pacini 14, Milano), periodo 01/02/2027 – 30/06/2027 e stato ATTIVA (codice nel formato CV-AAAA-NNNN, CV-2027-0005 nello scenario) e segna la richiesta RA-2027-0004 come ABBINATA.
+Il sistema crea la convivenza tra Giulia Bianchi e Luca con alloggio AL-2026-0001 (Via Giovanni Pacini 14, Milano), periodo 01/02/2027 – 30/06/2027 e stato ATTIVA (nuovo codice nel formato CV-AAAA-NNNN, diverso da quelli già presenti nel dataset; CV-2027-0005 nello scenario, §2.3) e segna la richiesta RA-2027-0004 come ABBINATA.
 
 Il sistema mostra il messaggio «Proposta di abbinamento accettata con successo. Entrambi i conviventi hanno accettato la proposta e la convivenza è stata attivata.» con il riepilogo della convivenza (RNF_U_2); al passo 4 la convivenza compare in «Le mie convivenze» con stato «Attiva».
 
 Stato finale: i record di PA-2027-0005 (stato ACCETTATA) e di RA-2027-0004 (stato ABBINATA) restano registrati nel database, senza cancellazioni fisiche (RNF_A_3).
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -452,6 +456,6 @@ Il sistema chiude la finestra e mostra il messaggio «Proposta di abbinamento ri
 
 Al passo 5 la richiesta RA-2027-0004 (Milano – Città Studi, 01/02/2027 – 30/06/2027) compare con stato «Attiva».
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su PropostaAbbinamentoService con mock di RichiestaAbitativaService e ConvivenzaRepository. Dataset della suite TC_GM_2 (con la proposta PA-2027-0006), reinizializzato prima di ogni test case perché ogni risposta modifica le proposte condivise. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |

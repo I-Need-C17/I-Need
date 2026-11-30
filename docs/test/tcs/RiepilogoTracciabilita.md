@@ -64,7 +64,7 @@ Ogni test case è legato al test frame, al flusso del caso d'uso del RAD che ese
 | TC_GC_1.7 | FS2-PI1-FN1-RS1-ST1 | 3.a | RF_GC_2 | S, C, Sis |
 | TC_GC_1.8 | FS3-PI1-FN1-RS1-ST1 | 3.a | RF_GC_2, RNF_A_3 (parziale) | S, C, Sis |
 
-Le abbreviazioni dei livelli seguono il §2.5: S = Service (JUnit, mock), I = integrazione con database o con il Modulo AI reale, C = Control (MockMvc), Sis = sistema (Selenium).
+Le abbreviazioni dei livelli seguono il §2.6: S = Service (JUnit, mock), I = integrazione con database o con il Modulo AI reale, C = Control (MockMvc), Sis = sistema (Selenium).
 
 ## 4.3 Copertura per requisito
 

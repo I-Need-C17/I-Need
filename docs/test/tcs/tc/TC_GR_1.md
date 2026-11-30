@@ -66,7 +66,7 @@ Il Guest Luca è autenticato con ruolo GUEST e si trova nella «Dashboard Guest�
 
 Valori di setup per i parametri non fissati dal frame (non fanno parte del frame): modulo completo, periodo valido, database disponibile, azione di conferma.
 
-Comportamento adottato (§2.5): la verifica puoPresentareRichiesta è eseguita all'avvio della presentazione, quando il Guest seleziona «Nuova richiesta».
+Comportamento adottato (§2.3): la verifica puoPresentareRichiesta è eseguita all'avvio della presentazione, quando il Guest seleziona «Nuova richiesta».
 
 **Flusso di eventi**
 
@@ -86,7 +86,7 @@ puoPresentareRichiesta(Luca) restituisce false: il sistema non apre la pagina «
 
 Stato finale: per Luca esiste solo RA-2027-0004, invariata con stato ATTIVA; PA-2027-0005 invariata; il numero di record di RichiestaAbitativa è invariato.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -102,7 +102,7 @@ Il Guest Andrea Neri è autenticato con ruolo GUEST e si trova nella «Dashboard
 
 Valori di setup per i parametri non fissati dal frame (non fanno parte del frame): modulo completo, periodo valido, database disponibile, azione di conferma.
 
-Comportamento adottato (§2.5): la verifica puoPresentareRichiesta è eseguita all'avvio della presentazione.
+Comportamento adottato (§2.3): la verifica puoPresentareRichiesta è eseguita all'avvio della presentazione.
 
 **Flusso di eventi**
 
@@ -121,7 +121,7 @@ puoPresentareRichiesta(Andrea Neri) restituisce false: il sistema non apre la pa
 
 Stato finale: nessuna nuova RichiestaAbitativa; CV-2027-0001 e RA-2027-0010 invariate.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -164,7 +164,7 @@ I valori già inseriti («Milano», «01/02/2027», «30/06/2027») restano comp
 
 Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -220,7 +220,7 @@ Checkpoint 1, subito dopo il primo invio (passo 5): nessuna RichiestaAbitativa a
 
 Checkpoint 2, dopo il secondo invio: esattamente una RichiestaAbitativa associata a Marco Rossi, con dataInizioPermanenza 01/02/2027, dataFinePermanenza 30/06/2027 e stato ATTIVA.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. Crea la richiesta di Marco Rossi: il database va reinizializzato prima dei test case successivi della suite. |
 
@@ -261,7 +261,7 @@ Il sistema mostra il messaggio di errore sulle date («… la data di fine perma
 
 Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -306,7 +306,7 @@ Non viene mostrata alcuna conferma di avvenuta registrazione.
 
 Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi, nessun salvataggio parziale.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. Accesso amministrativo al database di test per REVOKE/GRANT. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. Accesso amministrativo al database di test per REVOKE/GRANT. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -345,7 +345,7 @@ Il sistema interrompe la compilazione senza registrare la richiesta e mostra nuo
 
 Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi; registra non viene invocato.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. |
 
@@ -380,12 +380,12 @@ Il tester conta le azioni dell'utente a partire dalla «Dashboard Guest» (RNF_U
 
 **Oracolo**
 
-Il sistema registra la richiesta abitativa associandola a Marco Rossi, con codice nel formato RA-AAAA-NNNN (RA-2027-0001 nello scenario SC_GR_1), area Milano – Navigli, periodo 01/02/2027 – 30/06/2027 e stato ATTIVA.
+Il sistema registra la richiesta abitativa associandola a Marco Rossi, con un nuovo codice nel formato RA-AAAA-NNNN, diverso da quelli già presenti nel dataset (RA-2027-0001 nello scenario SC_GR_1; §2.3), area Milano – Navigli, periodo 01/02/2027 – 30/06/2027 e stato ATTIVA.
 
-Il sistema mostra il messaggio «Richiesta abitativa creata con successo» con il riepilogo «RA-2027-0001 – Milano, Navigli – Dal 01/02/2027 al 30/06/2027 – Stato: Attiva» (RNF_U_2) e reindirizza alla pagina «Le mie richieste abitative», dove la richiesta compare con stato «Attiva».
+Il sistema mostra il messaggio «Richiesta abitativa creata con successo» con il riepilogo «<codice assegnato> – Milano, Navigli – Dal 01/02/2027 al 30/06/2027 – Stato: Attiva» (RNF_U_2) e reindirizza alla pagina «Le mie richieste abitative», dove la richiesta compare con stato «Attiva».
 
 La richiesta è completata in 7 azioni dell'utente (voce di menu, «Nuova richiesta», città, zona, data di inizio, data di fine, «Conferma richiesta»), quindi in al più 7 passaggi (RNF_U_1).
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. |
 |---|---|
 | Dipendenze | Nessuna oltre al login del Guest. Crea la richiesta di Marco Rossi: come previsto dal §2.4, lo script di popolamento viene rieseguito prima del test case successivo. |
