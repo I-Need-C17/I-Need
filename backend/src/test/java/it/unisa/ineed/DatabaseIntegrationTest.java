@@ -1,15 +1,47 @@
 package it.unisa.ineed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import it.unisa.ineed.persistence.entity.Alloggio;
+import it.unisa.ineed.persistence.entity.AreaGeografica;
+import it.unisa.ineed.persistence.entity.Convivenza;
+import it.unisa.ineed.persistence.entity.Domanda;
+import it.unisa.ineed.persistence.entity.EsitoRisposta;
+import it.unisa.ineed.persistence.entity.PropostaAbbinamento;
+import it.unisa.ineed.persistence.entity.QuestionarioPreferenze;
+import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
+import it.unisa.ineed.persistence.entity.Risposta;
+import it.unisa.ineed.persistence.entity.Ruolo;
+import it.unisa.ineed.persistence.entity.StatoAlloggio;
+import it.unisa.ineed.persistence.entity.StatoConvivenza;
+import it.unisa.ineed.persistence.entity.StatoProposta;
+import it.unisa.ineed.persistence.entity.StatoRichiesta;
+import it.unisa.ineed.persistence.entity.UtenteRegistrato;
+import it.unisa.ineed.persistence.repository.AlloggioRepository;
+import it.unisa.ineed.persistence.repository.AreaGeograficaRepository;
+import it.unisa.ineed.persistence.repository.ConvivenzaRepository;
+import it.unisa.ineed.persistence.repository.DomandaRepository;
+import it.unisa.ineed.persistence.repository.PropostaAbbinamentoRepository;
+import it.unisa.ineed.persistence.repository.QuestionarioPreferenzeRepository;
+import it.unisa.ineed.persistence.repository.RichiestaAbitativaRepository;
+import it.unisa.ineed.persistence.repository.RispostaRepository;
+import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
+
 /**
- * Test tecnico di integrazione con PostgreSQL 15, abilitato quando INEED_DB_TESTS=true.
+ * Test di integrazione con PostgreSQL 15 (Test Plan §6.3, Fase 1),
+ * abilitato quando INEED_DB_TESTS=true.
  */
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")
 @EnabledIfEnvironmentVariable(named = "INEED_DB_TESTS", matches = "true")
@@ -18,9 +50,325 @@ class DatabaseIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private AreaGeograficaRepository areaGeograficaRepository;
+
+    @Autowired
+    private UtenteRegistratoRepository utenteRegistratoRepository;
+
+    @Autowired
+    private AlloggioRepository alloggioRepository;
+
+    @Autowired
+    private RichiestaAbitativaRepository richiestaAbitativaRepository;
+
+    @Autowired
+    private QuestionarioPreferenzeRepository questionarioPreferenzeRepository;
+
+    @Autowired
+    private DomandaRepository domandaRepository;
+
+    @Autowired
+    private RispostaRepository rispostaRepository;
+
+    @Autowired
+    private PropostaAbbinamentoRepository propostaAbbinamentoRepository;
+
+    @Autowired
+    private ConvivenzaRepository convivenzaRepository;
+
+    @BeforeEach
+    void cleanDatabase() {
+        convivenzaRepository.deleteAllInBatch();
+        propostaAbbinamentoRepository.deleteAllInBatch();
+        richiestaAbitativaRepository.deleteAllInBatch();
+        alloggioRepository.deleteAllInBatch();
+        rispostaRepository.deleteAllInBatch();
+        domandaRepository.deleteAllInBatch();
+        questionarioPreferenzeRepository.deleteAllInBatch();
+        utenteRegistratoRepository.deleteAllInBatch();
+        areaGeograficaRepository.deleteAllInBatch();
+    }
+
     @Test
     void databaseConnectionIsHealthy() {
         Integer result = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
         assertThat(result).isEqualTo(1);
+    }
+
+    @Test
+    void persistsAndReadsAllDomainEntities() {
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente("HOST-1", "Marta", "Verdi", "marta.verdi@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente("GUEST-1", "Andrea", "Neri", "andrea.neri@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente("OP-1", "Luigi", "Bianchi", "luigi.operator@example.test", Ruolo.OPERATOR);
+
+        Alloggio alloggio = creaAlloggio("ALL-1", host, area, "Via Tortona 10", "Stanza singola",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
+        RichiestaAbitativa richiesta = creaRichiesta("REQ-1", guest, area, StatoRichiesta.ABBINATA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 7, 31));
+
+        QuestionarioPreferenze questionario = new QuestionarioPreferenze();
+        questionario.setIdQuestionario("Q-1");
+        questionarioPreferenzeRepository.saveAndFlush(questionario);
+
+        Domanda domanda = new Domanda();
+        domanda.setIdDomanda("DOM-1");
+        domanda.setTesto("Orario preferito di rientro?");
+        domanda.setOpzioni("[\"Entro le 22\",\"Flessibile\"]");
+        domanda.setQuestionario(questionario);
+        domandaRepository.saveAndFlush(domanda);
+
+        Risposta risposta = new Risposta();
+        risposta.setIdRisposta("RISP-1");
+        risposta.setValore("Entro le 22");
+        risposta.setConvivente(guest);
+        risposta.setDomanda(domanda);
+        rispostaRepository.saveAndFlush(risposta);
+
+        PropostaAbbinamento proposta = creaProposta("PA-2027-0001", host, richiesta, operator,
+                StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
+        Convivenza convivenza = creaConvivenza("CV-2027-0001", proposta, host, guest, alloggio,
+                StatoConvivenza.ATTIVA, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 7, 31));
+
+        Convivenza loadedConvivenza = convivenzaRepository.findById(convivenza.getCodice()).orElseThrow();
+        assertThat(loadedConvivenza.getStato()).isEqualTo(StatoConvivenza.ATTIVA);
+        assertThat(loadedConvivenza.getHost().getIdUtente()).isEqualTo("HOST-1");
+        assertThat(loadedConvivenza.getGuest().getIdUtente()).isEqualTo("GUEST-1");
+        assertThat(loadedConvivenza.getAlloggio().getCodice()).isEqualTo("ALL-1");
+        assertThat(loadedConvivenza.getProposta().getCodice()).isEqualTo("PA-2027-0001");
+
+        Domanda loadedDomanda = domandaRepository.findById("DOM-1").orElseThrow();
+        assertThat(loadedDomanda.getOpzioni()).contains("Entro le 22");
+        assertThat(rispostaRepository.findById("RISP-1")).isPresent();
+    }
+
+    @Test
+    void enforcesMandatoryAssociationsAndUniquenessConstraints() {
+        AreaGeografica area = creaArea("AREA-MI-ISO", "Milano", "Isola");
+        UtenteRegistrato host = creaUtente("HOST-2", "Giulia", "Bianchi", "giulia.bianchi@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente("GUEST-2", "Luca", "Rossi", "luca.rossi@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente("OP-2", "Jean", "Claude", "jean.operator@example.test", Ruolo.OPERATOR);
+
+        Alloggio missingHost = new Alloggio();
+        missingHost.setCodice("ALL-NO-HOST");
+        missingHost.setAreaGeografica(area);
+        missingHost.setStato(StatoAlloggio.DISPONIBILE);
+        assertThatThrownBy(() -> alloggioRepository.saveAndFlush(missingHost))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        Alloggio missingArea = new Alloggio();
+        missingArea.setCodice("ALL-NO-AREA");
+        missingArea.setHost(host);
+        missingArea.setStato(StatoAlloggio.DISPONIBILE);
+        assertThatThrownBy(() -> alloggioRepository.saveAndFlush(missingArea))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        Alloggio validAlloggio = creaAlloggio("ALL-2", host, area, "Via Borsieri 5", "Monolocale",
+                LocalDate.of(2027, 1, 10), LocalDate.of(2027, 11, 30));
+
+        Alloggio duplicateHostAlloggio = new Alloggio();
+        duplicateHostAlloggio.setCodice("ALL-2-DUP");
+        duplicateHostAlloggio.setHost(host);
+        duplicateHostAlloggio.setAreaGeografica(area);
+        duplicateHostAlloggio.setStato(StatoAlloggio.DISPONIBILE);
+        assertThatThrownBy(() -> alloggioRepository.saveAndFlush(duplicateHostAlloggio))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        RichiestaAbitativa missingGuest = new RichiestaAbitativa();
+        missingGuest.setCodice("REQ-NO-GUEST");
+        missingGuest.setAreaGeografica(area);
+        missingGuest.setStato(StatoRichiesta.ATTIVA);
+        assertThatThrownBy(() -> richiestaAbitativaRepository.saveAndFlush(missingGuest))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        RichiestaAbitativa validRichiesta = creaRichiesta("REQ-2", guest, area, StatoRichiesta.ABBINATA,
+                LocalDate.of(2027, 3, 1), LocalDate.of(2027, 8, 31));
+        PropostaAbbinamento proposta = creaProposta("PA-2027-0005", host, validRichiesta, operator,
+                StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
+
+        Convivenza missingProposta = new Convivenza();
+        missingProposta.setCodice("CV-NO-PROP");
+        missingProposta.setHost(host);
+        missingProposta.setGuest(guest);
+        missingProposta.setAlloggio(validAlloggio);
+        missingProposta.setStato(StatoConvivenza.ATTIVA);
+        assertThatThrownBy(() -> convivenzaRepository.saveAndFlush(missingProposta))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        creaConvivenza("CV-2027-0002", proposta, host, guest, validAlloggio,
+                StatoConvivenza.ATTIVA, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 8, 31));
+
+        Convivenza duplicateProposta = new Convivenza();
+        duplicateProposta.setCodice("CV-2027-DUP");
+        duplicateProposta.setProposta(proposta);
+        duplicateProposta.setHost(host);
+        duplicateProposta.setGuest(guest);
+        duplicateProposta.setAlloggio(validAlloggio);
+        duplicateProposta.setStato(StatoConvivenza.ATTIVA);
+        assertThatThrownBy(() -> convivenzaRepository.saveAndFlush(duplicateProposta))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void findByCittaAndZonaReturnsMatchingAreaOrEmpty() {
+        creaArea("AREA-MI-CS", "Milano", "Città Studi");
+
+        assertThat(areaGeograficaRepository.findByCittaAndZona("Milano", "Città Studi"))
+                .isPresent()
+                .get()
+                .extracting(AreaGeografica::getIdArea)
+                .isEqualTo("AREA-MI-CS");
+
+        assertThat(areaGeograficaRepository.findByCittaAndZona("Milano", "Brera")).isEmpty();
+    }
+
+    @Test
+    void existsByGuestAndStatoChecksGuestAndState() {
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato guestConRichiesta = creaUtente("GUEST-3", "Sara", "Conti", "sara@example.test", Ruolo.GUEST);
+        UtenteRegistrato altroGuest = creaUtente("GUEST-4", "Elena", "Moretti", "elena@example.test", Ruolo.GUEST);
+
+        creaRichiesta("REQ-3", guestConRichiesta, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 4, 1), LocalDate.of(2027, 9, 30));
+
+        assertThat(richiestaAbitativaRepository.existsByGuestAndStato(guestConRichiesta, StatoRichiesta.ATTIVA))
+                .isTrue();
+        assertThat(richiestaAbitativaRepository.existsByGuestAndStato(guestConRichiesta, StatoRichiesta.ABBINATA))
+                .isFalse();
+        assertThat(richiestaAbitativaRepository.existsByGuestAndStato(altroGuest, StatoRichiesta.ATTIVA))
+                .isFalse();
+    }
+
+    @Test
+    void findByHostReturnsHostAlloggioOrEmpty() {
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato hostConAlloggio = creaUtente("HOST-3", "Paolo", "Ferri", "paolo@example.test", Ruolo.HOST);
+        UtenteRegistrato hostSenzaAlloggio = creaUtente("HOST-4", "Emanuele", "Russo", "emanuele@example.test", Ruolo.HOST);
+
+        creaAlloggio("ALL-3", hostConAlloggio, area, "Alzaia Naviglio Grande 20", "Bilocale",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
+
+        assertThat(alloggioRepository.findByHost(hostConAlloggio))
+                .isPresent()
+                .get()
+                .extracting(Alloggio::getCodice)
+                .isEqualTo("ALL-3");
+
+        assertThat(alloggioRepository.findByHost(hostSenzaAlloggio)).isEmpty();
+    }
+
+    @Test
+    void findByFiltriFiltersConvivenzeOnPostgresql() {
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato host1 = creaUtente("HOST-F1", "Marta", "Verdi", "marta.f1@example.test", Ruolo.HOST);
+        UtenteRegistrato host2 = creaUtente("HOST-F2", "Chiara", "Galli", "chiara.f2@example.test", Ruolo.HOST);
+        UtenteRegistrato guest1 = creaUtente("GUEST-F1", "Andrea", "Neri", "andrea.f1@example.test", Ruolo.GUEST);
+        UtenteRegistrato guest2 = creaUtente("GUEST-F2", "Davide", "Moretti", "davide.f2@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente("OP-F1", "Luigi", "Operator", "luigi.f1@example.test", Ruolo.OPERATOR);
+
+        Alloggio alloggio1 = creaAlloggio("ALL-F1", host1, area, "Via Savona 1", "Stanza",
+                LocalDate.of(2026, 1, 1), LocalDate.of(2027, 12, 31));
+        Alloggio alloggio2 = creaAlloggio("ALL-F2", host2, area, "Via Solari 2", "Stanza",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
+
+        RichiestaAbitativa req1 = creaRichiesta("REQ-F1", guest1, area, StatoRichiesta.ABBINATA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa req2 = creaRichiesta("REQ-F2", guest2, area, StatoRichiesta.ABBINATA,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 9, 30));
+
+        PropostaAbbinamento prop1 = creaProposta("PA-F1", host1, req1, operator,
+                StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
+        PropostaAbbinamento prop2 = creaProposta("PA-F2", host2, req2, operator,
+                StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
+
+        creaConvivenza("CV-2027-F1", prop1, host1, guest1, alloggio1,
+                StatoConvivenza.ATTIVA, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        creaConvivenza("CV-2026-F2", prop2, host2, guest2, alloggio2,
+                StatoConvivenza.CONCLUSA, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 9, 30));
+
+        List<Convivenza> tutte = convivenzaRepository.findByFiltri(null, null, null, null, null, null, null);
+        assertThat(tutte).extracting(Convivenza::getCodice)
+                .containsExactlyInAnyOrder("CV-2027-F1", "CV-2026-F2");
+
+        List<Convivenza> soloAttive = convivenzaRepository.findByFiltri(
+                StatoConvivenza.ATTIVA, null, null, null, null, null, null);
+        assertThat(soloAttive).extracting(Convivenza::getCodice)
+                .containsExactly("CV-2027-F1");
+
+        List<Convivenza> perPeriodoEHost = convivenzaRepository.findByFiltri(
+                null,
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 12, 31),
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 12, 31),
+                "HOST-F2",
+                "GUEST-F2");
+        assertThat(perPeriodoEHost).extracting(Convivenza::getCodice)
+                .containsExactly("CV-2026-F2");
+    }
+
+    private AreaGeografica creaArea(String id, String citta, String zona) {
+        AreaGeografica area = new AreaGeografica();
+        area.setIdArea(id);
+        area.setCitta(citta);
+        area.setZona(zona);
+        return areaGeograficaRepository.saveAndFlush(area);
+    }
+
+    private UtenteRegistrato creaUtente(String id, String nome, String cognome, String email, Ruolo ruolo) {
+        UtenteRegistrato utente = new UtenteRegistrato();
+        utente.setIdUtente(id);
+        utente.setNome(nome);
+        utente.setCognome(cognome);
+        utente.setEmail(email);
+        utente.setPassword("hashed-password");
+        utente.setDataNascita(LocalDate.of(1995, 5, 15));
+        utente.setRuolo(ruolo);
+        return utenteRegistratoRepository.saveAndFlush(utente);
+    }
+
+    private Alloggio creaAlloggio(String codice, UtenteRegistrato host, AreaGeografica area, String indirizzo,
+            String tipologia, LocalDate inizio, LocalDate fine) {
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice(codice);
+        alloggio.setHost(host);
+        alloggio.setAreaGeografica(area);
+        alloggio.setIndirizzo(indirizzo);
+        alloggio.setTipologia(tipologia);
+        alloggio.setDataInizioDisponibilita(inizio);
+        alloggio.setDataFineDisponibilita(fine);
+        alloggio.setStato(StatoAlloggio.DISPONIBILE);
+        return alloggioRepository.saveAndFlush(alloggio);
+    }
+
+    private RichiestaAbitativa creaRichiesta(String codice, UtenteRegistrato guest, AreaGeografica area,
+            StatoRichiesta stato, LocalDate inizio, LocalDate fine) {
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(guest, area, inizio, fine);
+        richiesta.setCodice(codice);
+        richiesta.setStato(stato);
+        return richiestaAbitativaRepository.saveAndFlush(richiesta);
+    }
+
+    private PropostaAbbinamento creaProposta(String codice, UtenteRegistrato host, RichiestaAbitativa richiesta,
+            UtenteRegistrato operator, StatoProposta stato, EsitoRisposta esitoHost, EsitoRisposta esitoGuest) {
+        PropostaAbbinamento proposta = new PropostaAbbinamento(host, richiesta, operator);
+        proposta.setCodice(codice);
+        proposta.setStato(stato);
+        proposta.setEsitoHost(esitoHost);
+        proposta.setEsitoGuest(esitoGuest);
+        return propostaAbbinamentoRepository.saveAndFlush(proposta);
+    }
+
+    private Convivenza creaConvivenza(String codice, PropostaAbbinamento proposta, UtenteRegistrato host,
+            UtenteRegistrato guest, Alloggio alloggio, StatoConvivenza stato, LocalDate inizio, LocalDate fine) {
+        Convivenza convivenza = new Convivenza(proposta, stato);
+        convivenza.setCodice(codice);
+        convivenza.setHost(host);
+        convivenza.setGuest(guest);
+        convivenza.setAlloggio(alloggio);
+        convivenza.setDataInizio(inizio);
+        convivenza.setDataFinePrevista(fine);
+        return convivenzaRepository.saveAndFlush(convivenza);
     }
 }
