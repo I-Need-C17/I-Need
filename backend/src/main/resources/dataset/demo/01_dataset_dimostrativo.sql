@@ -126,11 +126,13 @@ INSERT INTO risposta (id_risposta, valore, convivente_id, domanda_id) VALUES
 
 -- -----------------------------------------------------------------------------
 -- Alloggi (Silvia Rinaldi non ne ha: UC_GA_1)
+-- La disponibilità comprende il periodo di proposte e convivenze dell'alloggio
+-- (RF_GM_1): AL-2026-0101 dal 01/02/2026 per la convivenza conclusa CV-2026-0101.
 -- -----------------------------------------------------------------------------
 INSERT INTO alloggio (codice, indirizzo, tipologia, data_inizio_disponibilita, data_fine_disponibilita, stato, host_id, area_geografica_id) VALUES
     ('AL-2027-0101', 'Via Gola 12',          'Stanza singola in appartamento condiviso', '2027-02-01', '2027-08-31', 'DISPONIBILE', 'U-DEMO-HOST-01', 'AG-MI-NAVIGLI'),
     ('AL-2027-0102', 'Via Lombardini 7',     'Stanza singola',                           '2027-02-15', '2027-09-30', 'DISPONIBILE', 'U-DEMO-HOST-02', 'AG-MI-NAVIGLI'),
-    ('AL-2027-0103', 'Via Ampère 33',        'Stanza singola con bagno privato',         '2027-02-01', '2027-09-30', 'DISPONIBILE', 'U-DEMO-HOST-03', 'AG-MI-CITTASTUDI'),
+    ('AL-2026-0101', 'Via Ampère 33',        'Stanza singola con bagno privato',         '2026-02-01', '2027-09-30', 'DISPONIBILE', 'U-DEMO-HOST-03', 'AG-MI-CITTASTUDI'),
     ('AL-2027-0104', 'Via Pastrengo 18',     'Stanza singola',                           '2027-01-01', '2027-12-31', 'DISPONIBILE', 'U-DEMO-HOST-04', 'AG-MI-ISOLA');
 
 -- -----------------------------------------------------------------------------
@@ -155,5 +157,5 @@ INSERT INTO proposta_abbinamento (codice, stato, esito_host, esito_guest, host_i
 -- Convivenze
 -- -----------------------------------------------------------------------------
 INSERT INTO convivenza (codice, data_inizio, data_fine_prevista, stato, proposta_id, host_id, guest_id, alloggio_id) VALUES
-    ('CV-2026-0101', '2026-02-01', '2026-07-31', 'CONCLUSA', 'PA-2026-0101', 'U-DEMO-HOST-03', 'U-DEMO-GUEST-04', 'AL-2027-0103'),
+    ('CV-2026-0101', '2026-02-01', '2026-07-31', 'CONCLUSA', 'PA-2026-0101', 'U-DEMO-HOST-03', 'U-DEMO-GUEST-04', 'AL-2026-0101'),
     ('CV-2027-0101', '2027-01-15', '2027-06-30', 'ATTIVA',   'PA-2027-0102', 'U-DEMO-HOST-04', 'U-DEMO-GUEST-03', 'AL-2027-0104');

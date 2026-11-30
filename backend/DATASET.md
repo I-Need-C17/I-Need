@@ -1,6 +1,6 @@
 # Dataset dimostrativo e di testing
 
-Predisposizione dei dati per l'uso del sistema e per l'esecuzione ripetibile dei test (issue #40). I dati di test riprendono il dataset comune della TCS ([§2.5](../docs/test/tcs/ImpostazioneTestCase.md)) e del Test Plan ([§6.5](../docs/test/tp/Approccio.md)), con le varianti richieste dalle schede delle cinque suite. Tutti i dati sono fittizi.
+Predisposizione dei dati per l'uso del sistema e per l'esecuzione ripetibile dei test (issue #40). I dati di test riprendono il dataset comune della TCS v1.0.1 ([§2.5](../docs/test/tcs/ImpostazioneTestCase.md)) e del Test Plan ([§6.5](../docs/test/tp/Approccio.md)), con le varianti richieste dalle schede delle cinque suite. Tutti i dati sono fittizi.
 
 ## Struttura
 
@@ -46,7 +46,7 @@ Lo script di caricamento rifiuta di caricare il dataset dimostrativo sul databas
 | Host | U-HOST-01 Emanuele Russo `emanuele.russo@`, U-HOST-02 Giulia Bianchi `giulia.bianchi@`, U-HOST-03 Marta Verdi `marta.verdi@`, U-HOST-04 Chiara Galli `chiara.galli@`, U-HOST-05 Paolo Ferri `paolo.ferri@` |
 | Operator | U-OP-01 Luigi `luigi@`, U-OP-02 Jean Claude `jean.claude@` |
 
-Tutte le email terminano con `test.ineed.example`. Aree geografiche, alloggi, richieste, proposte, convivenze, questionario QP-01 (domande D-01…D-05) e le 55 risposte di Host e Guest sono quelli della TCS §2.5.
+Tutte le email terminano con `test.ineed.example`. Aree geografiche, alloggi, richieste, proposte, convivenze, questionario QP-01 (domande D-01…D-05) e le 55 risposte di Host e Guest sono quelli della TCS v1.0.1 §2.5. Sono compresi i record da cui nascono le convivenze: la richiesta storica RA-2026-0001 di Sara e le proposte accettate PA-2026-0001, PA-2027-0001 e PA-2027-0003. La disponibilità di ogni alloggio comprende il periodo delle proposte e delle convivenze che lo riguardano: AL-2026-0001 è disponibile dal 01/03/2026 e AL-2027-0004 dal 01/02/2027.
 
 ### Varianti per suite
 
@@ -68,8 +68,6 @@ Script di setup di TC_GM_1, da eseguire sul dataset della suite nel punto indica
 
 ### Scelte di dettaglio non fissate dalla TCS
 
-- **Record di supporto.** Ogni convivenza richiede la proposta da cui nasce (`proposta_id` obbligatorio e univoco). Per questo sono state aggiunte le proposte accettate PA-2027-0001 (Marta Verdi – Andrea Neri), PA-2027-0003 (Chiara Galli – Davide Moretti) e PA-2026-0001 (Giulia Bianchi – Sara), oltre alla richiesta abbinata RA-2026-0001 di Sara, da cui nasce CV-2026-0001. Non coincidono con nessun codice citato dalle schede.
-- **Alloggio di Emanuele Russo e richiesta di Marco Rossi.** La TCS li esclude solo da TC_GA_1 e da TC_GR_1. Nelle suite in cui la TCS non li cita, cioè l'alloggio in TC_GR_1 e TC_GC_1 e la richiesta in TC_GA_1 e TC_GC_1, sono presenti, perché non intervengono nei frame.
 - **Nominativi.** Per Luca, Sara, Luigi e Jean Claude gli scenari indicano solo il nome: il cognome è vuoto, così il nominativo mostrato coincide con quello degli oracoli.
 - **Identificativi.** Le aree sono `AG-MI-NAVIGLI`, `AG-MI-ISOLA` e `AG-MI-CITTASTUDI`; le risposte sono `R-<idUtente>-<idDomanda>`. Le date di nascita sono fittizie.
 - **Opzioni delle domande chiuse.** `Domanda.opzioni` è un array JSON in cui forma maschile e femminile sono voci distinte (es. `"Non fumatore"`, `"Non fumatrice"`): così ogni risposta coincide esattamente con un'opzione ammessa. Per le domande a testo libero l'array è vuoto (`[]`).
@@ -84,7 +82,7 @@ Un Operator, cinque Host e cinque Guest, tutti con il questionario compilato. Lo
 | UC_GA_1 | Silvia Rinaldi (Host) non ha ancora un alloggio |
 | UC_GM_1 | Francesca Leone (Operator): RA-2027-0101 di Matteo Colombo ha due Host idonei (Anna Ferraro, Giorgio Testa); RA-2027-0104 di Alessia Fontana nessuno |
 | UC_GM_2 | PA-2027-0101 tra Laura Marino e Federica Bruno, in attesa di entrambe le risposte |
-| UC_GC_1 | CV-2027-0101 ATTIVA (Franco Greco – Simone Gallo), CV-2026-0101 CONCLUSA (Laura Marino – Alessia Fontana) |
+| UC_GC_1 | CV-2027-0101 ATTIVA (Franco Greco – Simone Gallo), CV-2026-0101 CONCLUSA (Laura Marino – Alessia Fontana, alloggio AL-2026-0101) |
 
 Account: `<nome>.<cognome>@demo.ineed.example`, password `Demo.Ineed2027`.
 
@@ -127,12 +125,12 @@ Il caricamento svuota il database di destinazione. Le procedure di guasto della 
 `DatasetIntegrationTest` (eseguito con `INEED_DB_TESTS=true`, come nella CI) controlla quanto segue.
 
 - **Popolamento.** Per ogni suite: utenti per ruolo, aree, questionario, cinque risposte per ogni Host e Guest e nessuna per gli Operator.
-- **Integrità.** Risposte chiuse tra le opzioni ammesse; ruoli coerenti con le associazioni; periodi validi; stato della proposta coerente con gli esiti; convivenze nate da una proposta accettata delle stesse parti sull'alloggio dell'Host; al più una richiesta attiva per Guest; password BCrypt valide ed email fittizie univoche.
-- **Precondizioni delle suite.** Quelle delle schede TC_GR_1, TC_GA_1, TC_GM_1 (con HI1, HI2, HI4 e i setup IP2, IP3, HI3), TC_GM_2 e TC_GC_1 (filtri di `findByFiltri`, compreso l'elenco vuoto di SC_GC_2).
+- **Integrità.** Risposte chiuse tra le opzioni ammesse; ruoli coerenti con le associazioni; periodi validi; stato della proposta coerente con gli esiti; convivenze nate da una proposta accettata delle stesse parti sull'alloggio dell'Host; proposte e convivenze nell'area e nel periodo di disponibilità dell'alloggio (RF_GM_1); al più una richiesta attiva per Guest; password BCrypt valide ed email fittizie univoche.
+- **Precondizioni delle suite.** Quelle delle schede TC_GR_1, TC_GA_1, TC_GM_1 (con HI1, HI2, HI4 e i setup IP2, IP3, HI3), TC_GM_2 (comprese le risposte chiuse mostrate negli oracoli di TC_GM_1.10, TC_GM_2.4, TC_GM_2.7 e TC_GM_2.9, e le risposte libere inviate al Modulo AI) e TC_GC_1 (filtri di `findByFiltri`, compreso l'elenco vuoto di SC_GC_2, e proposte di origine delle convivenze).
 - **Ripristino.** Dopo modifiche ai dati, il ripristino riporta ogni suite all'impronta iniziale (MD5 per tabella), indipendentemente dalla suite caricata prima. Uno script non valido non lascia popolamenti parziali.
 - **Dataset dimostrativo.** Completezza, situazioni dei cinque casi d'uso e separazione dai dati di test.
 
 ## Punti da verificare con il team
 
-1. **Oracolo di TC_GM_2.7.** Le risposte attese di Emanuele Russo («Lavora da casa nei giorni feriali», «Disponibile a condividere la cucina») non corrispondono a quelle della TCS §2.5 (D-02 «…dopo le 22:00», D-03 «Disponibile a condividere gli spazi comuni»). Il dataset segue §2.5: l'oracolo della scheda va allineato dai TM.
-2. **Collegamento del backend Compose al database di test.** `compose.yml` collega `backend-api` con `POSTGRES_USER`, che nell'immagine ufficiale è superutente: su di esso le `REVOKE` delle procedure ST2 non hanno effetto. Per i test di sistema il backend deve usare l'utente non amministratore `ineed_test` (creato da `crea-db-test`). Collegare `backend-api` a quell'utente richiede una modifica della configurazione Compose, da decidere e gestire dal team.
+1. **Collegamento del backend Compose al database di test.** `compose.yml` collega `backend-api` con `POSTGRES_USER`, che nell'immagine ufficiale è superutente: su di esso le `REVOKE` delle procedure ST2 non hanno effetto. Per i test di sistema il backend deve usare l'utente non amministratore `ineed_test` (creato da `crea-db-test`). Collegare `backend-api` a quell'utente richiede una modifica della configurazione Compose, da decidere e gestire dal team.
+2. **Copia della TCS nel repository.** Il dataset segue la TCS v1.0.1; i file in `docs/test/tcs/` riportano ancora la versione 1.0.0 e vanno aggiornati dai TM.

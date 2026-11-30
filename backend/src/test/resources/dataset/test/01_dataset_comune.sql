@@ -1,6 +1,6 @@
 -- =============================================================================
 -- I-Need - Dataset di TEST - Dati comuni a tutte le suite
--- Fonte: TCS §2.5 «Dati di test» (dataset comune) e Test Plan §6.5.
+-- Fonte: TCS v1.0.1 §2.5 «Dati di test» (dataset comune) e Test Plan §6.5.
 -- Eseguire dopo 00_reset.sql e prima dello script della suite (suite/TC_*.sql).
 --
 -- Elementi che dipendono dalla suite e NON sono in questo file:
@@ -137,18 +137,21 @@ INSERT INTO risposta (id_risposta, valore, convivente_id, domanda_id) VALUES
 -- -----------------------------------------------------------------------------
 -- Alloggi (TCS §2.5 «Alloggi»). AL-2027-0001 di Emanuele Russo è negli script
 -- di suite. Nessun alloggio nella zona Isola (scelta HI1 di TC_GM_1).
+-- La disponibilità di ogni alloggio comprende il periodo delle proposte e delle
+-- convivenze che lo riguardano (RF_GM_1): AL-2026-0001 dal 01/03/2026 per
+-- CV-2026-0001, AL-2027-0004 dal 01/02/2027 per PA-2027-0002.
 -- -----------------------------------------------------------------------------
 INSERT INTO alloggio (codice, indirizzo, tipologia, data_inizio_disponibilita, data_fine_disponibilita, stato, host_id, area_geografica_id) VALUES
-    ('AL-2026-0001', 'Via Giovanni Pacini 14',      'Stanza singola in appartamento condiviso', '2027-02-01', '2027-06-30', 'DISPONIBILE', 'U-HOST-02', 'AG-MI-CITTASTUDI'),
+    ('AL-2026-0001', 'Via Giovanni Pacini 14',      'Stanza singola in appartamento condiviso', '2026-03-01', '2027-06-30', 'DISPONIBILE', 'U-HOST-02', 'AG-MI-CITTASTUDI'),
     ('AL-2027-0003', 'Via Vigevano 8',              'Stanza singola',                           '2027-02-01', '2027-07-31', 'DISPONIBILE', 'U-HOST-03', 'AG-MI-NAVIGLI'),
-    ('AL-2027-0004', 'Via Pascoli 21',              'Stanza singola',                           '2027-03-01', '2027-08-31', 'DISPONIBILE', 'U-HOST-04', 'AG-MI-CITTASTUDI'),
+    ('AL-2027-0004', 'Via Pascoli 21',              'Stanza singola',                           '2027-02-01', '2027-08-31', 'DISPONIBILE', 'U-HOST-04', 'AG-MI-CITTASTUDI'),
     ('AL-2027-0005', 'Alzaia Naviglio Grande 40',   'Stanza singola',                           '2027-01-15', '2027-07-31', 'DISPONIBILE', 'U-HOST-05', 'AG-MI-NAVIGLI');
 
 -- -----------------------------------------------------------------------------
 -- Richieste abitative (TCS §2.5 «Richieste abitative»).
 -- RA-2027-0001 di Marco Rossi è negli script di suite (assente in TC_GR_1).
--- RA-2026-0001 (Sara, ABBINATA) è un record di supporto, non elencato nella
--- TCS: serve alla proposta da cui è nata la convivenza CONCLUSA CV-2026-0001.
+-- RA-2026-0001 (Sara, ABBINATA): richiesta storica da cui è nata la convivenza
+-- CONCLUSA CV-2026-0001.
 -- -----------------------------------------------------------------------------
 INSERT INTO richiesta_abitativa (codice, data_inizio_permanenza, data_fine_permanenza, stato, guest_id, area_geografica_id) VALUES
     ('RA-2026-0001', '2026-03-01', '2026-08-31', 'ABBINATA', 'U-GUEST-03', 'AG-MI-CITTASTUDI'),
@@ -161,10 +164,9 @@ INSERT INTO richiesta_abitativa (codice, data_inizio_permanenza, data_fine_perma
 -- -----------------------------------------------------------------------------
 -- Proposte di abbinamento (TCS §2.5 «Proposte di abbinamento»).
 -- PA-2027-0006 è solo nello script della suite TC_GM_2.
--- PA-2026-0001, PA-2027-0001 e PA-2027-0003 sono record di supporto, non
--- elencati nella TCS: ogni Convivenza richiede la proposta da cui è nata
--- (associazione «genera», proposta_id obbligatorio e univoco), accettata da
--- entrambe le parti.
+-- PA-2026-0001, PA-2027-0001 e PA-2027-0003: proposte accettate da cui sono
+-- nate CV-2026-0001, CV-2027-0001 e CV-2027-0002 (associazione «genera»,
+-- proposta_id obbligatorio e univoco).
 -- -----------------------------------------------------------------------------
 INSERT INTO proposta_abbinamento (codice, stato, esito_host, esito_guest, host_id, richiesta_id, operator_id) VALUES
     ('PA-2026-0001', 'ACCETTATA',          'ACCETTATA', 'ACCETTATA', 'U-HOST-02', 'RA-2026-0001', 'U-OP-01'),

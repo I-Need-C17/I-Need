@@ -2,8 +2,8 @@
 -- I-Need - Dataset di TEST - Suite TC_GC_1
 -- Eseguire dopo 00_reset.sql e 01_dataset_comune.sql (TCS §2.5).
 -- UC_GC_1: convivenze CV-2027-0001 e CV-2027-0002 ATTIVA, CV-2026-0001 CONCLUSA (dataset comune).
---   L'alloggio di Emanuele Russo e la richiesta di Marco Rossi non sono citati dalla
---   TCS per questa suite: sono inclusi perché non generano convivenze.
+--   Sono presenti anche l'alloggio di Emanuele Russo e la richiesta di Marco Rossi,
+--   come in tutte le suite che non li escludono (TCS §2.5).
 -- =============================================================================
 
 -- Alloggio di Emanuele Russo (TCS §2.5: assente solo nel dataset di TC_GA_1).

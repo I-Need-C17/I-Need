@@ -41,7 +41,7 @@ import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
 /**
  * Verifica dei dataset di test e dimostrativo (issue #40) su PostgreSQL 15:
  * popolamento, integrità, ripristino delle condizioni iniziali e conformità
- * alle precondizioni delle suite della TCS (§2.5 e schede TC_*).
+ * alle precondizioni delle suite della TCS v1.0.1 (§2.5 e schede TC_*).
  * Abilitato, come DatabaseIntegrationTest, quando INEED_DB_TESTS=true.
  */
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")
@@ -181,6 +181,20 @@ class DatasetIntegrationTest {
                   join alloggio a on a.codice = c.alloggio_id
                  where p.stato <> 'ACCETTATA' or p.host_id <> c.host_id or r.guest_id <> c.guest_id
                     or a.host_id <> c.host_id or r.stato <> 'ABBINATA'
+                """)).isZero();
+        // Proposte e convivenze nel periodo e nell'area dell'alloggio dell'Host (RF_GM_1, TCS §2.5).
+        assertThat(conta("""
+                select count(*) from proposta_abbinamento p
+                  join richiesta_abitativa r on r.codice = p.richiesta_id
+                  left join alloggio a on a.host_id = p.host_id
+                 where a.codice is null
+                    or a.area_geografica_id <> r.area_geografica_id
+                    or a.data_inizio_disponibilita > r.data_inizio_permanenza
+                    or a.data_fine_disponibilita < r.data_fine_permanenza
+                """)).isZero();
+        assertThat(conta("""
+                select count(*) from convivenza c join alloggio a on a.codice = c.alloggio_id
+                 where c.data_inizio < a.data_inizio_disponibilita or c.data_fine_prevista > a.data_fine_disponibilita
                 """)).isZero();
         // Al più una richiesta attiva per Guest (RF_GR_1).
         assertThat(conta("""
@@ -336,14 +350,27 @@ class DatasetIntegrationTest {
         assertThat(richiesta("RA-2027-0001").getStato()).isEqualTo(StatoRichiesta.ATTIVA);
         assertThat(propostaAbbinamentoRepository.findByHostOrRichiestaGuest(utente("U-HOST-01"), utente("U-GUEST-01")))
                 .extracting(PropostaAbbinamento::getCodice).containsExactly("PA-2027-0006");
-        // Risposte chiuse di Giulia Bianchi mostrate a Luca nello scenario SC_GM_3 (ordine D-01, D-02, D-03).
-        assertThat(jdbcTemplate.queryForList("""
-                select valore from risposta where convivente_id = 'U-HOST-02' and domanda_id in ('D-01', 'D-02', 'D-03')
-                 order by domanda_id
-                """, String.class)).containsExactly(
+        // Risposte chiuse mostrate nei dettagli (ordine D-01, D-02, D-03): Giulia Bianchi a Luca
+        // (TC_GM_2.9, SC_GM_3), Emanuele Russo a Marco Rossi (TC_GM_2.7) e a Luigi (TC_GM_1.10),
+        // Marco Rossi a Emanuele Russo (TC_GM_2.4).
+        assertThat(risposteChiuse("U-HOST-02")).containsExactly(
                 "Non fumatrice",
                 "Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00",
                 "Disponibile a condividere gli spazi comuni");
+        assertThat(risposteChiuse("U-HOST-01")).containsExactly(
+                "Non fumatore",
+                "Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00",
+                "Disponibile a condividere gli spazi comuni");
+        assertThat(risposteChiuse("U-GUEST-01")).containsExactly(
+                "Non fumatore",
+                "Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00",
+                "Disponibile a condividere gli spazi comuni");
+        // Risposte a testo libero inviate al Modulo AI reale (TC_GM_1.10): presenti e non vuote.
+        assertThat(conta("""
+                select count(*) from risposta
+                 where convivente_id in ('U-GUEST-01', 'U-HOST-01', 'U-HOST-05') and domanda_id in ('D-04', 'D-05')
+                   and length(trim(valore)) > 0
+                """)).isEqualTo(6);
     }
 
     @Test
@@ -362,6 +389,11 @@ class DatasetIntegrationTest {
         assertThat(codici(convivenzaRepository.findByFiltri(StatoConvivenza.ATTIVA,
                 LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28), null, null, null, null)))
                 .containsExactly("CV-2027-0001");
+        // Proposte da cui sono nate le convivenze (TCS §2.5).
+        assertThat(jdbcTemplate.queryForList(
+                "select codice || '<-' || proposta_id from convivenza order by codice", String.class))
+                .containsExactly("CV-2026-0001<-PA-2026-0001", "CV-2027-0001<-PA-2027-0001", "CV-2027-0002<-PA-2027-0003");
+        assertThat(richiesta("RA-2026-0001").getStato()).isEqualTo(StatoRichiesta.ABBINATA);
         // Filtro per Host Marta Verdi.
         assertThat(codici(convivenzaRepository.findByFiltri(null, null, null, null, null, "U-HOST-03", null)))
                 .containsExactly("CV-2027-0001");
@@ -434,6 +466,19 @@ class DatasetIntegrationTest {
                 select count(*) from risposta r join domanda d on d.id_domanda = r.domanda_id
                  where jsonb_array_length(d.opzioni) > 0 and not d.opzioni @> to_jsonb(r.valore)
                 """)).isZero();
+        assertThat(conta("""
+                select count(*) from proposta_abbinamento p
+                  join richiesta_abitativa r on r.codice = p.richiesta_id
+                  left join alloggio a on a.host_id = p.host_id
+                 where a.codice is null
+                    or a.area_geografica_id <> r.area_geografica_id
+                    or a.data_inizio_disponibilita > r.data_inizio_permanenza
+                    or a.data_fine_disponibilita < r.data_fine_permanenza
+                """)).isZero();
+        assertThat(conta("""
+                select count(*) from convivenza c join alloggio a on a.codice = c.alloggio_id
+                 where c.data_inizio < a.data_inizio_disponibilita or c.data_fine_prevista > a.data_fine_disponibilita
+                """)).isZero();
         assertThat(utenteRegistratoRepository.findAll()).allSatisfy(u -> {
             assertThat(u.getIdUtente()).startsWith("U-DEMO-");
             assertThat(u.getEmail()).endsWith("@demo.ineed.example");
@@ -469,6 +514,13 @@ class DatasetIntegrationTest {
     private long conta(String sql) {
         Long risultato = jdbcTemplate.queryForObject(sql, Long.class);
         return risultato == null ? 0L : risultato;
+    }
+
+    private List<String> risposteChiuse(String idUtente) {
+        return jdbcTemplate.queryForList("""
+                select valore from risposta where convivente_id = ? and domanda_id in ('D-01', 'D-02', 'D-03')
+                 order by domanda_id
+                """, String.class, idUtente);
     }
 
     private List<String> hostIdonei(String codiceRichiesta) {

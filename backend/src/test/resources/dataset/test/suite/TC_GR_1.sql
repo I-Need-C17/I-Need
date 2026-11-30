@@ -3,8 +3,7 @@
 -- Eseguire dopo 00_reset.sql e 01_dataset_comune.sql (TCS §2.5).
 -- UC_GR_1: Marco Rossi (U-GUEST-01) non ha richieste, proposte pendenti o convivenze (scelta SG1).
 --   RA-2027-0001 è assente: la registra il test case valido (TC_GR_1.8, SC_GR_1).
---   L'alloggio di Emanuele Russo non è citato dalla TCS per questa suite: è
---   incluso perché non interviene nei frame di TC_GR_1.
+--   L'alloggio di Emanuele Russo è presente, come in tutte le suite tranne TC_GA_1.
 -- =============================================================================
 
 -- Alloggio di Emanuele Russo (TCS §2.5: assente solo nel dataset di TC_GA_1).
