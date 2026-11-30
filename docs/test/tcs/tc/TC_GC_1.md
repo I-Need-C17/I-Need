@@ -91,7 +91,7 @@ La tabella continua a mostrare l'elenco non filtrato (tre convivenze) e i valori
 
 Nessuna modifica ai dati.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -127,7 +127,7 @@ Non viene mostrata una tabella parziale o vuota presentata come risultato valido
 
 Dopo il riavvio del database le convivenze sono invariate.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). Accesso al comando docker compose sull'host di test. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). Accesso al comando docker compose sull'host di test. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -166,7 +166,7 @@ Il sistema mostra l'elenco filtrato con la sola convivenza CV-2027-0001 – Mart
 
 CV-2027-0002 (inizio 01/03/2027) e CV-2026-0001 (inizio 01/03/2026) non compaiono, perché esterne all'intervallo; i filtri restano compilati.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -205,7 +205,7 @@ Il sistema mostra l'elenco con la sola convivenza CV-2027-0001 (Host Marta Verdi
 
 Le convivenze con altri Host non compaiono; i filtri restano compilati.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). A livello di Service filtraConvivenze riceve idHost = U-HOST-03 (Marta Verdi) e idGuest nullo; a livello di sistema l'utente inserisce il nominativo «Marta Verdi». |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). A livello di Service filtraConvivenze riceve idHost = U-HOST-03 (Marta Verdi) e idGuest nullo; a livello di sistema l'utente inserisce il nominativo «Marta Verdi». |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -255,7 +255,7 @@ Al passo 4 il sistema mostra l'elenco filtrato con la sola CV-2027-0001; CV-2027
 
 Al passo 5 la pagina «Dettaglio convivenza» mostra codice CV-2027-0001, Host Marta Verdi, Guest Andrea Neri, abitazione Milano, Navigli, data di inizio 01/02/2027, data di fine prevista 31/07/2027, stato «Attiva» e il pulsante «Torna all'elenco».
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -289,7 +289,7 @@ Il dettaglio mostra codice CV-2027-0001, Host Marta Verdi, Guest Andrea Neri, ab
 
 Al passo 3 il sistema riapre «Elenco convivenze» con la tabella completa.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -326,7 +326,7 @@ Il sistema mostra solo le convivenze con stato ATTIVA: CV-2027-0001 e CV-2027-00
 
 CV-2026-0001 (CONCLUSA) non compare; i filtri restano compilati.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
@@ -367,6 +367,6 @@ Il dettaglio è consultabile con stato «Conclusa»: la convivenza terminata res
 
 Nota: per le convivenze la copertura di RNF_A_3 è parziale, perché il test verifica solo la consultazione dello storico; la chiusura di una convivenza non rientra nei casi d'uso testati (Test Plan, §5.2).
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |

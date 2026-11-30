@@ -60,7 +60,7 @@ Totale: **7 test frame**, da TC_GA_1.1 a TC_GA_1.7, in accordo con il §9.2.1 de
 
 **Pre-condizione**
 
-L'Host Giulia Bianchi è autenticata con ruolo HOST e si trova nella «Dashboard Host». Nel database è già registrato il suo alloggio AL-2026-0001 (Milano – Città Studi, Via Giovanni Pacini 14, 01/02/2027 – 30/06/2027, DISPONIBILE).
+L'Host Giulia Bianchi è autenticata con ruolo HOST e si trova nella «Dashboard Host». Nel database è già registrato il suo alloggio AL-2026-0001 (Milano – Città Studi, Via Giovanni Pacini 14, 01/03/2026 – 30/06/2027, DISPONIBILE).
 
 Valori di setup per i parametri non fissati dal frame (non fanno parte del frame): modulo completo, periodo valido, database disponibile, azione di conferma.
 
@@ -91,7 +91,7 @@ Al passo 3 recuperaAlloggio(Giulia) restituisce l'alloggio esistente e la regist
 
 Stato finale: per Giulia Bianchi esiste solo AL-2026-0001, con dati invariati; il numero di record di Alloggio è invariato.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). Per il passo 3: MockMvc o client HTTP con JWT dell'Host. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). Per il passo 3: MockMvc o client HTTP con JWT dell'Host. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. |
 
@@ -136,7 +136,7 @@ Gli altri valori inseriti restano compilati nel modulo.
 
 Stato finale: nessun Alloggio associato a Emanuele Russo.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. |
 
@@ -196,7 +196,7 @@ Checkpoint 1, subito dopo il primo invio (passo 5): nessun Alloggio associato a 
 
 Checkpoint 2, dopo il secondo invio: esattamente un Alloggio associato a Emanuele Russo, con dataInizioDisponibilita 01/02/2027, dataFineDisponibilita 30/06/2027 e stato DISPONIBILE.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. Crea l'alloggio di Emanuele Russo: il database va reinizializzato prima dei test case successivi della suite. |
 
@@ -239,7 +239,7 @@ Il sistema mostra il messaggio di errore sul periodo di disponibilità («… la
 
 Stato finale: nessun Alloggio associato a Emanuele Russo.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. |
 
@@ -286,7 +286,7 @@ Non viene mostrata alcuna conferma.
 
 Stato finale: nessun Alloggio associato a Emanuele Russo, nessun salvataggio parziale.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). Accesso amministrativo al database di test per REVOKE/GRANT. |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). Accesso amministrativo al database di test per REVOKE/GRANT. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. |
 
@@ -327,7 +327,7 @@ Il sistema interrompe l'inserimento senza registrare l'alloggio e ritorna alla p
 
 Stato finale: nessun Alloggio associato a Emanuele Russo; registraAlloggio non viene invocato.
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. |
 
@@ -362,14 +362,14 @@ L'Host Emanuele Russo è autenticato con ruolo HOST, non ha alcun alloggio regis
 
 **Oracolo**
 
-Il sistema registra l'alloggio associandolo a Emanuele Russo, con codice nel formato AL-AAAA-NNNN (AL-2027-0001 nello scenario SC_GA_1), area Milano – Navigli, indirizzo «Via Ripa di Porta Ticinese 25», tipologia «Stanza singola in appartamento condiviso», periodo 01/02/2027 – 30/06/2027 e stato DISPONIBILE.
+Il sistema registra l'alloggio associandolo a Emanuele Russo, con un nuovo codice nel formato AL-AAAA-NNNN, diverso da quelli già presenti nel dataset (AL-2027-0001 nello scenario SC_GA_1; §2.3), area Milano – Navigli, indirizzo «Via Ripa di Porta Ticinese 25», tipologia «Stanza singola in appartamento condiviso», periodo 01/02/2027 – 30/06/2027 e stato DISPONIBILE.
 
-Il sistema mostra il messaggio «Abitazione inserita con successo» con il riepilogo «AL-2027-0001 – Milano, Navigli, Via Ripa di Porta Ticinese 25 – Stanza singola in appartamento condiviso – Dal 01/02/2027 al 30/06/2027 – Stato:
+Il sistema mostra il messaggio «Abitazione inserita con successo» con il riepilogo «<codice assegnato> – Milano, Navigli, Via Ripa di Porta Ticinese 25 – Stanza singola in appartamento condiviso – Dal 01/02/2027 al 30/06/2027 – Stato:
 
 Disponibile» (RNF_U_2).
 
 Il sistema reindirizza alla pagina «La mia abitazione», dove l'alloggio compare con stato «Disponibile».
 
-| Ambiente | Ambiente di test comune (§2.3); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su AlloggioService con mock di AlloggioRepository, AreaGeograficaRepository e UtenteRegistratoRepository. Dataset della suite TC_GA_1 (senza l'alloggio di Emanuele Russo). |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Host. Crea l'alloggio di Emanuele Russo: come previsto dal §2.4, lo script di popolamento viene rieseguito prima del test case successivo. |
