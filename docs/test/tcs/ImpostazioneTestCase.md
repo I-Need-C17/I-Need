@@ -6,7 +6,7 @@ Ogni test case è descritto da una scheda che raccoglie le sette voci della test
 
 | Voce IEEE 829 | Campo della scheda | Contenuto |
 |---|---|---|
-| Test case specification identifier | Test case ID | Codice univoco `TC_<suite>.<n>`, ereditato dal Test Plan |
+| Test case specification identifier | Test case ID | Codice univoco TC_&lt;suite&gt;.&lt;n&gt;, ereditato dal Test Plan |
 | Test items | Test item | Caso d'uso e flusso esercitato, requisiti verificati |
 | Input specifications | Pre-condizione e Flusso di eventi (tabella Input/Valore) | Stato iniziale del sistema e valori concreti di input, cioè il test frame tradotto in dati |
 | Output specifications | Oracolo | Output, messaggi e stato finale del database attesi |
@@ -102,9 +102,9 @@ L'alloggio di Emanuele Russo (AL-2027-0001 – Milano, Navigli, Via Ripa di Port
 
 | Codice | Host – Guest | stato | esitoHost | esitoGuest | Suite |
 |---|---|---|---|---|---|
-| PA-2027-0002 | Chiara Galli – Luca | RIFIUTATA | RIFIUTATA | IN_ATTESA tutte (storico) | |
-| PA-2027-0005 | Giulia Bianchi – Luca | IN_ATTESA_RISPOSTA | ACCETTATA | IN_ATTESA tutte | |
-| PA-2027-0006 | Emanuele Russo – Marco Rossi | IN_ATTESA_RISPOSTA | IN_ATTESA IN_ATTESA solo | | TC_GM_2 |
+| PA-2027-0002 | Chiara Galli – Luca | RIFIUTATA | RIFIUTATA | IN_ATTESA | tutte (storico) |
+| PA-2027-0005 | Giulia Bianchi – Luca | IN_ATTESA_RISPOSTA | ACCETTATA | IN_ATTESA | tutte |
+| PA-2027-0006 | Emanuele Russo – Marco Rossi | IN_ATTESA_RISPOSTA | IN_ATTESA | IN_ATTESA | solo TC_GM_2 |
 
 ### Convivenze
 
@@ -116,14 +116,51 @@ L'alloggio di Emanuele Russo (AL-2027-0001 – Milano, Navigli, Via Ripa di Port
 
 La convivenza CONCLUSA CV-2026-0001 è quella richiesta dal Test Plan per i frame FS3: inizia fuori dal periodo febbraio 2027, così da non alterare il comportamento atteso dello scenario SC_GC_2.
 
-### Questionari delle preferenze (estratto)
+### Questionari delle preferenze
 
-Le risposte seguenti sono quelle che il dettaglio di una proposta deve mostrare per la controparte (RF_GM_9). Per Giulia Bianchi sono riprese dallo scenario SC_GM_3; per Emanuele Russo sono valori sintetici inseriti dallo script di popolamento.
+Il questionario delle preferenze è unico e uguale per Host e Guest (QuestionarioPreferenze QP-01 dell’ODD). Contiene tre domande a risposta chiusa, quelle che lo scenario SC_GM_3 mostra nel dettaglio della proposta (RF_GM_9), e due domande a testo libero. Per le domande chiuse il campo opzioni di Domanda contiene le risposte ammesse, nella forma maschile e femminile; per le domande a testo libero il campo opzioni è vuoto e la risposta è il testo scritto dall’utente.
 
-| Utente | Risposte mostrate nel dettaglio della proposta |
-|---|---|
-| Giulia Bianchi (Host) | «Non fumatrice»; «Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00»; «Disponibile a condividere gli spazi comuni» |
-| Emanuele Russo (Host) | «Non fumatore»; «Lavora da casa nei giorni feriali»; «Disponibile a condividere la cucina» |
+| idDomanda | testo | opzioni |
+|---|---|---|
+| D-01 | Abitudine al fumo | Non fumatore / Non fumatrice; Fumatore / Fumatrice solo all’esterno; Fumatore / Fumatrice |
+| D-02 | Orari di quiete negli ambienti comuni | Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00; Preferisce mantenere tranquilli gli ambienti comuni dopo le 24:00; Nessuna preferenza sugli orari |
+| D-03 | Condivisione degli spazi comuni | Disponibile a condividere gli spazi comuni; Preferisce un uso limitato degli spazi comuni |
+| D-04 | Descrivi le tue abitudini quotidiane in casa | nessuna (risposta a testo libero) |
+| D-05 | Cosa ti aspetti dalla convivenza? | nessuna (risposta a testo libero) |
+
+Lo script di popolamento registra, per ciascuno degli undici utenti Host e Guest del dataset, una Risposta (attributo valore) a ognuna delle cinque domande. Le risposte chiuse di Giulia Bianchi sono quelle dello scenario SC_GM_3; tutte le altre sono valori sintetici. Il dettaglio di una proposta mostra al Convivente le risposte chiuse della controparte, nell’ordine D-01, D-02, D-03, come nello scenario SC_GM_3. Il MatchingService invia al Modulo AI le risposte di Host e Guest a tutte le domande: quelle chiuse per il punteggio sul questionario strutturato, quelle a testo libero per il punteggio semantico (SDD, §3.3).
+
+Risposte alle domande chiuse (D-01 – D-03)
+
+| Utente | D-01 Abitudine al fumo | D-02 Orari di quiete | D-03 Condivisione spazi |
+|---|---|---|---|
+| Emanuele Russo (Host, U-HOST-01) | Non fumatore | Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00 | Disponibile a condividere gli spazi comuni |
+| Giulia Bianchi (Host, U-HOST-02) | Non fumatrice | Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00 | Disponibile a condividere gli spazi comuni |
+| Marta Verdi (Host, U-HOST-03) | Non fumatrice | Nessuna preferenza sugli orari | Disponibile a condividere gli spazi comuni |
+| Chiara Galli (Host, U-HOST-04) | Fumatrice solo all’esterno | Preferisce mantenere tranquilli gli ambienti comuni dopo le 24:00 | Preferisce un uso limitato degli spazi comuni |
+| Paolo Ferri (Host, U-HOST-05) | Non fumatore | Preferisce mantenere tranquilli gli ambienti comuni dopo le 24:00 | Disponibile a condividere gli spazi comuni |
+| Marco Rossi (Guest, U-GUEST-01) | Non fumatore | Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00 | Disponibile a condividere gli spazi comuni |
+| Luca (Guest, U-GUEST-02) | Non fumatore | Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00 | Disponibile a condividere gli spazi comuni |
+| Sara (Guest, U-GUEST-03) | Fumatrice solo all’esterno | Nessuna preferenza sugli orari | Disponibile a condividere gli spazi comuni |
+| Andrea Neri (Guest, U-GUEST-04) | Non fumatore | Nessuna preferenza sugli orari | Disponibile a condividere gli spazi comuni |
+| Davide Moretti (Guest, U-GUEST-05) | Fumatore solo all’esterno | Preferisce mantenere tranquilli gli ambienti comuni dopo le 24:00 | Preferisce un uso limitato degli spazi comuni |
+| Elena Conti (Guest, U-GUEST-06) | Non fumatrice | Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00 | Preferisce un uso limitato degli spazi comuni |
+
+Risposte alle domande a testo libero (D-04 – D-05)
+
+| Utente | D-04 Abitudini quotidiane in casa | D-05 Aspettative sulla convivenza |
+|---|---|---|
+| Emanuele Russo (Host) | Lavoro da casa nei giorni feriali e cucino spesso la sera; nel weekend faccio lunghe passeggiate. | Una persona tranquilla e ordinata con cui condividere qualche cena e due chiacchiere. |
+| Giulia Bianchi (Host) | Esco presto la mattina per lavoro e rientro nel tardo pomeriggio; la sera leggo o guardo un film. | Compagnia e aiuto reciproco nelle piccole faccende, nel rispetto degli spazi di ciascuno. |
+| Marta Verdi (Host) | Sono in pensione, curo le piante del balcone e passo molto tempo in casa. | Qualcuno con cui scambiare due parole e che mi dia una mano con la spesa. |
+| Chiara Galli (Host) | Lavoro su turni in ospedale, anche di notte, e di giorno spesso riposo. | Una convivenza indipendente, con orari flessibili e poche interferenze. |
+| Paolo Ferri (Host) | Lavoro in ufficio tutto il giorno; la sera rientro tardi e mi piace cucinare. | Una persona affidabile che condivida le spese e rispetti la casa. |
+| Marco Rossi (Guest) | Studio all’università, seguo le lezioni al mattino e il pomeriggio studio in casa; la sera vado a dormire presto. | Un ambiente tranquillo per studiare e qualcuno con cui condividere qualche cena. |
+| Luca (Guest) | Frequento le lezioni tutto il giorno e la sera studio in camera. | Una casa silenziosa e una convivenza rispettosa. |
+| Sara (Guest) | Faccio uno stage in centro e la sera esco spesso con amici. | Una convivenza informale e aperta, senza troppe regole. |
+| Andrea Neri (Guest) | Lavoro part-time come barista e studio il pomeriggio. | Condividere la quotidianità e aiutare in casa quando serve. |
+| Davide Moretti (Guest) | Sono un dottorando, lavoro fino a tardi in laboratorio e rientro la sera. | Indipendenza e rispetto degli orari di ciascuno. |
+| Elena Conti (Guest) | Studio infermieristica, ho tirocini al mattino presto e la sera sono a casa. | Un ambiente tranquillo, con spazi personali ben separati. |
 
 ## 2.6 Livelli di esecuzione e procedure comuni
 
