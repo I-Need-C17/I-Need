@@ -60,18 +60,25 @@ public class RichiestaAbitativaService {
     }
 
     public Boolean puoPresentareRichiesta(UtenteRegistrato guest) {
+        return motivoBloccoPresentazione(guest) == null;
+    }
+
+    public String motivoBloccoPresentazione(UtenteRegistrato guest) {
         richiediGuest(guest);
         if (rispostaRepository.findByConvivente(guest).isEmpty()) {
-            return false;
+            return "Completa il questionario prima di presentare una richiesta.";
         }
         if (richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)) {
-            return false;
+            return "Hai già una richiesta abitativa attiva.";
         }
         if (propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
                 guest, StatoProposta.IN_ATTESA_RISPOSTA)) {
-            return false;
+            return "Hai una proposta di abbinamento in attesa di risposta.";
         }
-        return !convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA);
+        if (convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA)) {
+            return "Hai già una convivenza attiva.";
+        }
+        return null;
     }
 
     public List<String> verificaDati(AreaGeografica area, LocalDate dataInizio, LocalDate dataFine) {

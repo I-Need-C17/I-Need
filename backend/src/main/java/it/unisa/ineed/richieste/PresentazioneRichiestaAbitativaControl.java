@@ -42,10 +42,8 @@ public class PresentazioneRichiestaAbitativaControl {
 
     @GetMapping("/presentabilita")
     public PresentabilitaDTO puoPresentare(@AuthenticationPrincipal UtenteRegistrato guest) {
-        boolean consentita = Boolean.TRUE.equals(richiestaAbitativaService.puoPresentareRichiesta(guest));
-        String motivo = consentita
-                ? null
-                : "Completa il questionario e verifica di non avere richieste attive, proposte in attesa o convivenze attive.";
+        String motivo = richiestaAbitativaService.motivoBloccoPresentazione(guest);
+        boolean consentita = motivo == null;
         return new PresentabilitaDTO(consentita, motivo);
     }
 
