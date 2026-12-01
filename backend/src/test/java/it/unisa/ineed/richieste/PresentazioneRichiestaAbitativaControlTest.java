@@ -2,7 +2,7 @@ package it.unisa.ineed.richieste;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -131,7 +131,7 @@ class PresentazioneRichiestaAbitativaControlTest {
         richiesta.setCodice("RA-2027-0001");
         richiesta.setStato(StatoRichiesta.ATTIVA);
         when(richiestaAbitativaService.creaRichiesta(
-                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(richiesta);
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
@@ -145,7 +145,7 @@ class PresentazioneRichiestaAbitativaControlTest {
                 .andExpect(jsonPath("$.stato").value("ATTIVA"));
         verify(richiestaAbitativaService).creaRichiesta(
                 argThat(guest -> "U-GUEST-01".equals(guest.getIdUtente())),
-                argThat(area -> "AREA-MI-NAV".equals(area.getIdArea())),
+                org.mockito.ArgumentMatchers.eq("AREA-MI-NAV"),
                 org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)),
                 org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 6, 30)));
     }
@@ -154,7 +154,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     void datiRichiestaNonValidiRispondono400DopoLaDelegaAlService() throws Exception {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.creaRichiesta(
-                any(UtenteRegistrato.class), any(AreaGeografica.class),
+                any(UtenteRegistrato.class), anyString(),
                 any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new IllegalArgumentException("La data di fine deve essere successiva alla data di inizio."));
 
@@ -164,7 +164,7 @@ class PresentazioneRichiestaAbitativaControlTest {
                 .andExpect(status().isBadRequest());
 
         verify(richiestaAbitativaService).creaRichiesta(
-                any(UtenteRegistrato.class), any(AreaGeografica.class),
+                any(UtenteRegistrato.class), anyString(),
                 org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 6, 30)),
                 org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)));
     }
@@ -173,7 +173,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     void erroreTecnicoDuranteLaRegistrazioneRisponde5xxSulPost() throws Exception {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.creaRichiesta(
-                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
@@ -181,14 +181,14 @@ class PresentazioneRichiestaAbitativaControlTest {
                         .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
                 .andExpect(status().is5xxServerError());
         verify(richiestaAbitativaService).creaRichiesta(
-                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class));
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class));
     }
 
     @Test
     void bloccoDiPresentabilitaRisponde409SulPost() throws Exception {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.creaRichiesta(
-                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "richiesta non consentita"));
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")

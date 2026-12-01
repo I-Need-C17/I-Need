@@ -252,6 +252,17 @@ class RichiestaAbitativaServiceTest {
     }
 
     @Test
+    void registraRestituisceFalseQuandoLaPersistenzaGeneraDataAccessException() {
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(
+                guest, area("Milano", "Navigli"), INIZIO, FINE);
+        when(richiestaAbitativaRepository.save(richiesta))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        assertThat(service.registra(richiesta)).isFalse();
+        verify(richiestaAbitativaRepository).save(richiesta);
+    }
+
+    @Test
     void recuperaRichiesteAttiveEImpostaLoStatoDopoAbbinamento() {
         RichiestaAbitativa attiva = new RichiestaAbitativa(guest, area("Milano", "Navigli"), INIZIO, FINE);
         attiva.setCodice("RA-2027-0001");
