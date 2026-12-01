@@ -84,7 +84,15 @@ class RichiestaAbitativa <<entity>> {
 }
 
 class RispostaRepository <<repository>> {
+  + save(e: Risposta): Risposta
+  + findById(id: String): Optional<Risposta>
   + findByConvivente(c: UtenteRegistrato): List<Risposta>
+}
+
+class Risposta <<entity>> {
+  - idRisposta: String
+  - valore: String
+  - convivente: UtenteRegistrato
 }
 
 class UtenteRegistratoRepository <<repository>> {
@@ -261,8 +269,10 @@ ConvivenzaRepository ..> Convivenza : <<use>>
 RichiestaAbitativaService ..> AreaGeograficaRepository : <<use>>
 RichiestaAbitativaService ..> RichiestaAbitativaRepository : <<use>>
 RichiestaAbitativaService ..> RispostaRepository : <<use>>
+RispostaRepository ..> Risposta : <<use>>
 RichiestaAbitativaService ..> PropostaAbbinamentoRepository : <<use>>
 RichiestaAbitativaService ..> ConvivenzaRepository : <<use>>
+UtenteRegistrato "1 convivente" -- "0..*" Risposta : fornisce
 UtenteRegistrato "1 guest" -- "0..*" RichiestaAbitativa : presenta
 UtenteRegistrato "1 operator" -- "0..*" PropostaAbbinamento : formula
 UtenteRegistrato "1 host" -- "0..*" PropostaAbbinamento : riceve
