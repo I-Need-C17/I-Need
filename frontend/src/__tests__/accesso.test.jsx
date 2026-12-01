@@ -266,7 +266,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta({ zona: '' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/zona o quartiere/i);
+    expect(await screen.findByText('Selezionare una zona o quartiere.')).toBeInTheDocument();
     expect(screen.getByLabelText('Zona o quartiere')).toHaveClass('is-invalid');
     expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('');
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
@@ -280,8 +280,8 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta({ inizio: '2027-06-30', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findByRole('alert'))
-      .toHaveTextContent(/data di fine permanenza.*successiva.*data di inizio permanenza/i);
+    expect(await screen.findAllByText('La data di fine deve essere successiva alla data di inizio.'))
+      .toHaveLength(2);
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
     expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('Navigli');
     expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-06-30');
@@ -308,8 +308,8 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta({ inizio: '2027-02-01', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findByRole('alert'))
-      .toHaveTextContent(/data di fine permanenza.*successiva.*data di inizio permanenza/i);
+    expect(await screen.findAllByText('La data di fine deve essere successiva alla data di inizio.'))
+      .toHaveLength(2);
     expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
     expect(screen.getByLabelText('Data di inizio')).toHaveClass('is-invalid');
     expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-02-01');
