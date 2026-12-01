@@ -4,12 +4,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
 import AutenticazioneProvider from '../components/AutenticazioneProvider.jsx';
 import { login, logout, utenteAutenticato } from '../services/autenticazioneService.js';
+import {
+  elencaAree,
+  presentaRichiesta,
+  recuperaRichieste,
+  verificaPresentabilita,
+} from '../services/richiesteAbitativeService.js';
 import { leggiToken, salvaSessione } from '../services/sessione.js';
 
 vi.mock('../services/autenticazioneService.js', () => ({
   login: vi.fn(),
   logout: vi.fn(),
   utenteAutenticato: vi.fn(),
+}));
+
+vi.mock('../services/richiesteAbitativeService.js', () => ({
+  elencaAree: vi.fn(),
+  presentaRichiesta: vi.fn(),
+  recuperaRichieste: vi.fn(),
+  verificaPresentabilita: vi.fn(),
 }));
 
 const ACCOUNT = {
@@ -33,6 +46,36 @@ function conAccesso(ruolo) {
   utenteAutenticato.mockResolvedValue(ACCOUNT[ruolo]);
 }
 
+function preparaServiziRichieste() {
+  elencaAree.mockResolvedValue([{ id: 'AREA-MI-NAV', citta: 'Milano', zona: 'Navigli' }]);
+  presentaRichiesta.mockResolvedValue({
+    codice: 'RA-2027-0099',
+    area: { id: 'AREA-MI-NAV', citta: 'Milano', zona: 'Navigli' },
+    dataInizio: '2027-02-01',
+    dataFine: '2027-06-30',
+    stato: 'ATTIVA',
+  });
+  recuperaRichieste.mockResolvedValue([]);
+  verificaPresentabilita.mockResolvedValue({ consentita: true, motivo: null });
+}
+
+async function apriNuovaRichiesta() {
+  conAccesso('GUEST');
+  apri('/guest/richieste');
+  await screen.findByRole('heading', { name: 'Le mie richieste abitative' });
+  fireEvent.click(screen.getByRole('button', { name: 'Nuova richiesta' }));
+  await screen.findByRole('heading', { name: 'Crea richiesta abitativa' });
+}
+
+function compilaRichiesta({ zona = 'AREA-MI-NAV', inizio = '2027-02-01', fine = '2027-06-30' } = {}) {
+  fireEvent.change(screen.getByLabelText('Città'), { target: { value: 'Milano' } });
+  if (zona) {
+    fireEvent.change(screen.getByLabelText('Zona o quartiere'), { target: { value: zona } });
+  }
+  fireEvent.change(screen.getByLabelText('Data di inizio permanenza'), { target: { value: inizio } });
+  fireEvent.change(screen.getByLabelText('Data di fine permanenza'), { target: { value: fine } });
+}
+
 function compilaEAccedi(email, password) {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
@@ -44,6 +87,7 @@ describe('Accesso (RF_GU_3, RF_GU_4)', () => {
     sessionStorage.clear();
     vi.resetAllMocks();
     logout.mockResolvedValue(undefined);
+    preparaServiziRichieste();
   });
 
   afterEach(() => {
@@ -123,6 +167,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
   beforeEach(() => {
     sessionStorage.clear();
     vi.resetAllMocks();
+    preparaServiziRichieste();
   });
 
   afterEach(() => {
@@ -163,7 +208,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
   });
 
   it.each([
-    ['GUEST', '/guest/richieste', 'Le mie richieste abitative', 'UC_GR_1'],
+    ['GUEST', '/guest/richieste', 'Le mie richieste abitative', null],
     ['HOST', '/host/abitazione', 'La mia abitazione', 'UC_GA_1'],
     ['OPERATOR', '/operator/richieste', 'Richieste abitative', 'UC_GM_1'],
     ['HOST', '/host/proposte/PA-2027-0006', 'Dettaglio proposta di abbinamento', 'UC_GM_2'],
@@ -172,7 +217,94 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     conAccesso(ruolo);
     apri(percorso);
     expect(await screen.findByRole('heading', { name: titolo })).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(uc))).toBeInTheDocument();
+    if (uc) {
+      expect(screen.getByText(new RegExp(uc))).toBeInTheDocument();
+    }
+  });
+
+  it('completa TC_GR_1.8 in sette azioni e mostra la conferma della richiesta', async () => {
+    conAccesso('GUEST');
+    apri('/');
+
+    await screen.findByRole('heading', { name: 'Home Guest' });
+    fireEvent.click(
+      within(screen.getByRole('navigation')).getAllByRole('link', { name: 'Le mie richieste' })[0]
+    );
+    await screen.findByRole('heading', { name: 'Le mie richieste abitative' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova richiesta' }));
+    await screen.findByRole('heading', { name: 'Crea richiesta abitativa' });
+    compilaRichiesta();
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
+
+    expect(await screen.findByText(/Richiesta abitativa creata con successo/i)).toBeInTheDocument();
+    expect(presentaRichiesta).toHaveBeenCalledWith({
+      areaId: 'AREA-MI-NAV',
+      dataInizio: '2027-02-01',
+      dataFine: '2027-06-30',
+    });
+    expect(screen.getAllByText(/Milano.*Navigli/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Attiva/i).length).toBeGreaterThan(0);
+  });
+
+  it('blocca la nuova richiesta quando il Guest ha già una richiesta attiva', async () => {
+    verificaPresentabilita.mockResolvedValue({
+      consentita: false,
+      motivo: 'Esiste già una richiesta abitativa attiva',
+    });
+    conAccesso('GUEST');
+    apri('/guest/richieste');
+
+    expect(await screen.findByRole('heading', { name: 'Le mie richieste abitative' })).toBeInTheDocument();
+    expect(await screen.findByText('Esiste già una richiesta abitativa attiva')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nuova richiesta' })).toBeDisabled();
+    expect(presentaRichiesta).not.toHaveBeenCalled();
+  });
+
+  it('TC_GR_1.3 mantiene il modulo e non invia una richiesta senza zona', async () => {
+    await apriNuovaRichiesta();
+    compilaRichiesta({ zona: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByLabelText('Città')).toHaveValue('Milano');
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue('2027-06-30');
+    expect(presentaRichiesta).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['TC_GR_1.4', '2027-06-30', '2027-02-01'],
+    ['TC_GR_1.5', '2027-02-01', '2027-02-01'],
+  ])('%s conserva i dati ma rifiuta un periodo non valido', async (_frame, inizio, fine) => {
+    await apriNuovaRichiesta();
+    compilaRichiesta({ inizio, fine });
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue(inizio);
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue(fine);
+    expect(presentaRichiesta).not.toHaveBeenCalled();
+  });
+
+  it("TC_GR_1.6 segnala l'errore tecnico senza mostrare una conferma", async () => {
+    presentaRichiesta.mockRejectedValue(new Error('database non disponibile'));
+    await apriNuovaRichiesta();
+    compilaRichiesta();
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/riprov/i);
+    expect(screen.getByRole('heading', { name: 'Crea richiesta abitativa' })).toBeInTheDocument();
+    expect(screen.queryByText(/Richiesta abitativa creata con successo/i)).not.toBeInTheDocument();
+  });
+
+  it('TC_GR_1.7 annulla la compilazione senza inviare dati e torna alle richieste', async () => {
+    await apriNuovaRichiesta();
+    compilaRichiesta();
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+
+    expect(await screen.findByText('Non hai ancora inserito richieste abitative')).toBeInTheDocument();
+    expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
   it('un percorso sconosciuto riporta alla home del ruolo', async () => {
