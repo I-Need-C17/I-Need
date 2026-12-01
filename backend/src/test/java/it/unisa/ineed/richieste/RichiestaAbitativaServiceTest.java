@@ -101,9 +101,6 @@ class RichiestaAbitativaServiceTest {
     void questionarioNonCompilatoBloccaEdHaPrioritaSulleAltreCondizioni() {
         List<Domanda> domande = configuraDomandeQuestionario();
         when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(true);
-        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
-                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(true);
-        when(convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA)).thenReturn(true);
         when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of());
 
         String motivoQuestionario = service.motivoBloccoPresentazione(guest);
@@ -132,8 +129,11 @@ class RichiestaAbitativaServiceTest {
 
     @Test
     void questionarioSenzaDomandeNonEConsideratoCompilato() {
+        Domanda domandaConRisposta = new Domanda();
+        domandaConRisposta.setIdDomanda("D-01");
         when(domandaRepository.findByQuestionario(any(QuestionarioPreferenze.class))).thenReturn(List.of());
-        when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of());
+        when(rispostaRepository.findByConvivente(guest))
+                .thenReturn(List.of(risposta(domandaConRisposta)));
 
         assertThat(service.puoPresentareRichiesta(guest)).isFalse();
     }
