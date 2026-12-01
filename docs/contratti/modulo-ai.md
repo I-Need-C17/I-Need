@@ -7,9 +7,9 @@
 
 ---
 
-## 1. Perimetro e chiarimento architetturale (SDD vs ODD)
+## 1. Perimetro e allineamento architetturale
 
-Nell'SDD (`docs/sdd/ArchitetturaSistema.md`, §3.1–3.2) due frasi descrittive menzionano il Modulo AI come responsabile anche dell'ordinamento degli Host. Al contrario, **RAD** (`SD_UC_GM_1_AvvioPropostaAbbinamento.mmd`), **ODD** (`CD_GestioneMatching.puml`, `DesignPattern.md` §2.2), **Test Plan** (`Approccio.md` §6.4), **TCS** (`TC_GM_1.md`), **`AGENTS.md`** e la **Issue #43** definiscono concordemente la responsabilità del Modulo AI sul calcolo del punteggio di compatibilità per **singola coppia Host–Guest**:
+**SDD** (`docs/sdd/ArchitetturaSistema.md`, §3.1–3.2), **RAD** (`SD_UC_GM_1_AvvioPropostaAbbinamento.mmd`), **ODD** (`CD_GestioneMatching.puml`, `DesignPattern.md` §2.2), **Test Plan** (`Approccio.md` §6.4), **TCS** (`TC_GM_1.md`), **`AGENTS.md`** e la **Issue #43** definiscono concordemente la responsabilità del Modulo AI sul calcolo del punteggio di compatibilità per **singola coppia Host–Guest**:
 
 - `ModuloAIClient.calcolaCompatibilita(elencoDomande, risposteHost, risposteGuest): Double`
 - `MatchingService` resta responsabile di filtrare gli Host idonei, invocare `ModuloAIClient` per ciascun Host idoneo, assegnare i punteggi e ordinare la graduatoria (`ordinaPerPunteggioDecrescente`).
