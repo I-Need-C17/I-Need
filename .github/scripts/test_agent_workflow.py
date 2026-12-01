@@ -138,7 +138,7 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(a.select_ci_run([active, blocked]), active)
         self.assertIsNone(a.select_ci_run([blocked]))
 
-    def test_ci_selection_ignores_manual_extended_runs(self):
+    def test_ci_selection_ignores_historical_extended_runs(self):
         extended = {"id": 6, "event": "workflow_dispatch", "display_title": "CI-EXTENDED / feature",
                     "status": "in_progress", "conclusion": None}
         extended_done = dict(extended, status="completed", conclusion="failure")
@@ -149,9 +149,10 @@ class ScopeTests(unittest.TestCase):
         self.assertIsNone(a.select_ci_run([extended, extended_done]))
         workflow = Path(__file__).parents[1] / "workflows" / "ci.yml"
         workflow_text = workflow.read_text(encoding="utf-8")
-        self.assertIn(a.EXTENDED_CI_TITLE_PREFIX, workflow_text)
-        self.assertIn("&& 'extended' || 'ordinary'", workflow_text)
-        self.assertIn("inputs.run_extended_checks)", workflow_text)
+        self.assertNotIn(a.EXTENDED_CI_TITLE_PREFIX, workflow_text)
+        self.assertNotIn("run_extended_checks", workflow_text)
+        self.assertNotIn("extended-integration:", workflow_text)
+        self.assertIn("run-name: CI / ${{ github.ref_name }}", workflow_text)
 
     def test_ci_selection_excludes_final_review_even_with_matching_head(self):
         review = {"id": 9, "event": "pull_request_review", "display_title": "CI / 41/merge",
@@ -350,8 +351,8 @@ class ScopeTests(unittest.TestCase):
     def test_ci_dispatch(self):
         with patch.object(a, "cmd", return_value="") as call:
             self.assertIn("CI avviata", a.dispatch_ci("agent/issue-1-implementazione"))
-            self.assertIn("--ref", call.call_args.args)
-            self.assertIn("run_extended_checks=false", call.call_args.args)
+            call.assert_called_once_with("gh", "workflow", "run", "ci.yml", "--repo", a.REPO,
+                                         "--ref", "agent/issue-1-implementazione")
 
     def test_ordinary_documentation_allowed(self):
         self.assertTrue(a.permitted_path("implementazione", "docs/guida.md", "A"))

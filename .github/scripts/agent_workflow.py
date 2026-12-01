@@ -229,6 +229,7 @@ def bounded(value, limit):
         return value
     return value[:limit] + "\n[Contesto troncato: consultare i file originali.]"
 
+# Ignore historical extended runs and runs from branches predating the removal.
 EXTENDED_CI_TITLE_PREFIX = "CI-EXTENDED /"
 
 def select_ci_run(runs):
@@ -415,8 +416,7 @@ def comment(number, body):
 def dispatch_ci(branch):
     # GITHUB_TOKEN pushes do not trigger push workflows. Dispatch one CI explicitly.
     try:
-        cmd("gh", "workflow", "run", "ci.yml", "--repo", REPO, "--ref", branch,
-            "-f", "run_extended_checks=false")
+        cmd("gh", "workflow", "run", "ci.yml", "--repo", REPO, "--ref", branch)
         return "CI avviata automaticamente. Controllare Actions sul nuovo commit."
     except subprocess.CalledProcessError:
         return "CI non avviata automaticamente: usare Actions > CI > Run workflow sul branch, oppure ripetere il push manualmente."
