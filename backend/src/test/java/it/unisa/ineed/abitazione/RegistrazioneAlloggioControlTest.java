@@ -159,6 +159,50 @@ class RegistrazioneAlloggioControlTest {
         verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
+    @Test
+    void datiNonValidiSonoRifiutatiSenzaRegistrare() throws Exception {
+        when(alloggioService.verificaDatiAlloggio(
+                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of("Periodo di disponibilita non valido"));
+
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(richiestaValida()))
+                .andExpect(status().isBadRequest());
+
+        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
+    }
+
+    @Test
+    void hostConAlloggioGiaRegistratoRiceve409() throws Exception {
+        when(alloggioService.verificaDatiAlloggio(
+                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of());
+        when(alloggioService.registraAlloggio(any(Alloggio.class)))
+                .thenThrow(new AlloggioGiaRegistratoException("Alloggio gia registrato"));
+
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(richiestaValida()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void erroreTecnicoDuranteIlSalvataggioRiceve500() throws Exception {
+        when(alloggioService.verificaDatiAlloggio(
+                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of());
+        when(alloggioService.registraAlloggio(any(Alloggio.class))).thenReturn(false);
+
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(richiestaValida()))
+                .andExpect(status().isInternalServerError());
+    }
+
     private static String richiestaValida() {
         return """
                 {
