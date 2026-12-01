@@ -19,6 +19,7 @@ import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.Domanda;
 import it.unisa.ineed.persistence.entity.QuestionarioPreferenze;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
+import it.unisa.ineed.persistence.entity.Risposta;
 import it.unisa.ineed.persistence.entity.Ruolo;
 import it.unisa.ineed.persistence.entity.StatoConvivenza;
 import it.unisa.ineed.persistence.entity.StatoProposta;
@@ -97,32 +98,35 @@ public class RichiestaAbitativaService {
     }
 
     private boolean questionarioCompletato(UtenteRegistrato guest) {
-        List<it.unisa.ineed.persistence.entity.Risposta> risposte =
-                rispostaRepository.findByConvivente(guest);
+        List<Risposta> risposte = rispostaRepository.findByConvivente(guest);
         if (risposte == null || risposte.isEmpty()) {
             return false;
         }
-        if (domandaRepository == null) {
-            return true;
-        }
+        DomandaRepository repository = Objects.requireNonNull(domandaRepository,
+                "DomandaRepository è obbligatorio per verificare il questionario.");
         QuestionarioPreferenze questionario = new QuestionarioPreferenze();
         questionario.setIdQuestionario("QP-01");
-        List<Domanda> domande = domandaRepository.findByQuestionario(questionario);
+        List<Domanda> domande = repository.findByQuestionario(questionario);
         if (domande == null || domande.isEmpty()) {
             return false;
         }
-        Set<String> domandeRisposte = new HashSet<>();
-        for (it.unisa.ineed.persistence.entity.Risposta risposta : risposte) {
+
+        Set<String> idDomande = new HashSet<>();
+        for (Domanda domanda : domande) {
+            if (domanda == null || domanda.getIdDomanda() == null) {
+                return false;
+            }
+            idDomande.add(domanda.getIdDomanda());
+        }
+
+        Set<String> idDomandeRisposte = new HashSet<>();
+        for (Risposta risposta : risposte) {
             if (risposta != null && risposta.getDomanda() != null
                     && risposta.getDomanda().getIdDomanda() != null) {
-                domandeRisposte.add(risposta.getDomanda().getIdDomanda());
+                idDomandeRisposte.add(risposta.getDomanda().getIdDomanda());
             }
         }
-        return domande.stream()
-                .filter(Objects::nonNull)
-                .map(Domanda::getIdDomanda)
-                .filter(Objects::nonNull)
-                .allMatch(domandeRisposte::contains);
+        return idDomandeRisposte.containsAll(idDomande);
     }
 
     public List<String> verificaDati(AreaGeografica area, LocalDate dataInizio, LocalDate dataFine) {
