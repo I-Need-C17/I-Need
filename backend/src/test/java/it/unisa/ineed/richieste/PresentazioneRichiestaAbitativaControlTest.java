@@ -2,9 +2,9 @@ package it.unisa.ineed.richieste;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,10 +19,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.autenticazione.AutenticazioneService;
 import it.unisa.ineed.config.GestoreEccezioniApi;
@@ -60,14 +63,30 @@ class PresentazioneRichiestaAbitativaControlTest {
     void TC_GR_1_controlSenzaTokenRisponde401() throws Exception {
         mockMvc.perform(get(PERCORSO + "/aree"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(PERCORSO + "/presentabilita"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(PERCORSO))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post(PERCORSO).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void TC_GR_1_controlRifiutaUnRuoloDiversoDalGuest() throws Exception {
         mockMvc.perform(get(PERCORSO + "/aree").header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get(PERCORSO + "/presentabilita")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
+                .andExpect(status().isForbidden());
 
-        verify(richiestaAbitativaService, never()).elencaAree();
+        verifyNoInteractions(richiestaAbitativaService);
     }
 
     @Test
@@ -106,53 +125,75 @@ class PresentazioneRichiestaAbitativaControlTest {
 
     @Test
     void TC_GR_1_8_guestRegistraUnaRichiestaValida() throws Exception {
-        when(richiestaAbitativaService.puoPresentareRichiesta(any(UtenteRegistrato.class))).thenReturn(true);
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
-        when(richiestaAbitativaService.verificaDati(any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of());
-        doAnswer(invocation -> {
-            RichiestaAbitativa richiesta = invocation.getArgument(0);
-            richiesta.setCodice("RA-2027-0001");
-            richiesta.setAreaGeografica(area());
-            richiesta.setDataInizioPermanenza(LocalDate.of(2027, 2, 1));
-            richiesta.setDataFinePermanenza(LocalDate.of(2027, 6, 30));
-            richiesta.setStato(StatoRichiesta.ATTIVA);
-            return true;
-        }).when(richiestaAbitativaService).registra(any());
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(
+                utente(Ruolo.GUEST), area(), LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        richiesta.setCodice("RA-2027-0001");
+        richiesta.setStato(StatoRichiesta.ATTIVA);
+        when(richiestaAbitativaService.creaRichiesta(
+                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(richiesta);
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
-                .andExpect(status().is2xxSuccessful())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.codice").value("RA-2027-0001"))
                 .andExpect(jsonPath("$.area.id").value("AREA-MI-NAV"))
                 .andExpect(jsonPath("$.dataInizio").value("2027-02-01"))
                 .andExpect(jsonPath("$.dataFine").value("2027-06-30"))
                 .andExpect(jsonPath("$.stato").value("ATTIVA"));
-        verify(richiestaAbitativaService).registra(
-                argThat(richiesta -> "U-GUEST-01".equals(richiesta.getGuest().getIdUtente())));
+        verify(richiestaAbitativaService).creaRichiesta(
+                argThat(guest -> "U-GUEST-01".equals(guest.getIdUtente())),
+                argThat(area -> "AREA-MI-NAV".equals(area.getIdArea())),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 6, 30)));
     }
 
     @Test
-    void datiRichiestaNonValidiRispondono400SenzaChiamareIlService() throws Exception {
-        when(richiestaAbitativaService.puoPresentareRichiesta(any(UtenteRegistrato.class))).thenReturn(true);
-        when(richiestaAbitativaService.verificaDati(any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of("Selezionare un'area geografica valida."));
+    void datiRichiestaNonValidiRispondono400DopoLaDelegaAlService() throws Exception {
+        when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
+        when(richiestaAbitativaService.creaRichiesta(
+                any(UtenteRegistrato.class), nullable(AreaGeografica.class),
+                any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new IllegalArgumentException("Selezionare un'area geografica valida."));
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaId\":\"\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
                 .andExpect(status().isBadRequest());
 
-        verify(richiestaAbitativaService, never()).registra(any());
+        verify(richiestaAbitativaService).creaRichiesta(
+                any(UtenteRegistrato.class), nullable(AreaGeografica.class),
+                any(LocalDate.class), any(LocalDate.class));
     }
 
     @Test
-    void erroreTecnicoDelServiceRisponde5xx() throws Exception {
-        when(richiestaAbitativaService.elencaAree()).thenThrow(new IllegalStateException("errore tecnico"));
+    void erroreTecnicoDuranteLaRegistrazioneRisponde5xxSulPost() throws Exception {
+        when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
+        when(richiestaAbitativaService.creaRichiesta(
+                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
-        mockMvc.perform(get(PERCORSO + "/aree").header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+        mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
                 .andExpect(status().is5xxServerError());
+        verify(richiestaAbitativaService).creaRichiesta(
+                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class));
+    }
+
+    @Test
+    void bloccoDiPresentabilitaRisponde409SulPost() throws Exception {
+        when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
+        when(richiestaAbitativaService.creaRichiesta(
+                any(UtenteRegistrato.class), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "richiesta non consentita"));
+
+        mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
+                .andExpect(status().isConflict());
     }
 
     private static AreaGeografica area() {
