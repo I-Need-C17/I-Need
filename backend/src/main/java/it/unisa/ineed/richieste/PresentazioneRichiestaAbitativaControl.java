@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.richieste.dto.AreaDTO;
@@ -58,16 +57,14 @@ public class PresentazioneRichiestaAbitativaControl {
     public ResponseEntity<RichiestaAbitativaResponse> presenta(
             @AuthenticationPrincipal UtenteRegistrato guest,
             @Valid @RequestBody RichiestaAbitativaRequest payload) {
-        AreaGeografica areaSelezionata = new AreaGeografica();
-        areaSelezionata.setIdArea(payload.areaId());
         try {
             RichiestaAbitativa richiesta = richiestaAbitativaService.creaRichiesta(
-                    guest, areaSelezionata, payload.dataInizio(), payload.dataFine());
+                    guest, payload.areaId(), payload.dataInizio(), payload.dataFine());
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(RichiestaAbitativaResponse.da(richiesta));
         } catch (IllegalArgumentException errore) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errore.getMessage());
-        } catch (IllegalStateException errore) {
+        } catch (BloccoPresentazioneException errore) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, errore.getMessage());
         }
     }

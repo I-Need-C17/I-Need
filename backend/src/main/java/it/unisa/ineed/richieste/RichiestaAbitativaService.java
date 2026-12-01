@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -130,11 +131,16 @@ public class RichiestaAbitativaService {
     }
 
     public List<String> verificaDati(AreaGeografica area, LocalDate dataInizio, LocalDate dataFine) {
+        String areaId = area == null ? null : area.getIdArea();
+        return verificaDati(areaPersistita(areaId), areaId, dataInizio, dataFine);
+    }
+
+    private List<String> verificaDati(AreaGeografica areaPersistita, String areaId,
+            LocalDate dataInizio, LocalDate dataFine) {
         List<String> campiErrati = new ArrayList<>();
-        if (area == null || area.getIdArea() == null || area.getIdArea().isBlank()
-                || area.getCitta() == null || area.getCitta().isBlank()
-                || area.getZona() == null || area.getZona().isBlank()
-                || areaGeograficaRepository.findById(area.getIdArea()).isEmpty()) {
+        if (areaId == null || areaId.isBlank() || areaPersistita == null
+                || areaPersistita.getCitta() == null || areaPersistita.getCitta().isBlank()
+                || areaPersistita.getZona() == null || areaPersistita.getZona().isBlank()) {
             campiErrati.add("Selezionare un'area geografica valida.");
         }
         if (dataInizio == null) {
@@ -149,25 +155,37 @@ public class RichiestaAbitativaService {
         return campiErrati;
     }
 
+    private AreaGeografica areaPersistita(String areaId) {
+        if (areaId == null || areaId.isBlank()) {
+            return null;
+        }
+        return areaGeograficaRepository.findById(areaId).orElse(null);
+    }
+
     @Transactional
-    public RichiestaAbitativa creaRichiesta(UtenteRegistrato guest, AreaGeografica area,
+    public RichiestaAbitativa creaRichiesta(UtenteRegistrato guest, String areaId,
             LocalDate dataInizio, LocalDate dataFine) {
         richiediGuest(guest);
         String motivo = motivoBloccoPresentazione(guest);
         if (motivo != null) {
-            throw new IllegalStateException(motivo);
+            throw new BloccoPresentazioneException(motivo);
         }
-        List<String> campiErrati = verificaDati(area, dataInizio, dataFine);
+        AreaGeografica area = areaPersistita(areaId);
+        List<String> campiErrati = verificaDati(area, areaId, dataInizio, dataFine);
         if (!campiErrati.isEmpty()) {
             throw new IllegalArgumentException(String.join(" ", campiErrati));
         }
-        AreaGeografica areaPersistita = areaGeograficaRepository.findById(area.getIdArea())
-                .orElseThrow(() -> new IllegalArgumentException("Selezionare un'area geografica valida."));
         RichiestaAbitativa richiesta = new RichiestaAbitativa(
-                guest, areaPersistita, dataInizio, dataFine);
+                guest, area, dataInizio, dataFine);
         richiesta.setCodice(generaCodice());
         richiesta.setStato(StatoRichiesta.ATTIVA);
         return richiestaAbitativaRepository.save(richiesta);
+    }
+
+    @Transactional
+    public RichiestaAbitativa creaRichiesta(UtenteRegistrato guest, AreaGeografica area,
+            LocalDate dataInizio, LocalDate dataFine) {
+        return creaRichiesta(guest, area == null ? null : area.getIdArea(), dataInizio, dataFine);
     }
 
     @Transactional
@@ -176,23 +194,27 @@ public class RichiestaAbitativaService {
             throw new IllegalArgumentException("La richiesta e il Guest sono obbligatori.");
         }
         richiediGuest(richiesta.getGuest());
-        if (!Boolean.TRUE.equals(puoPresentareRichiesta(richiesta.getGuest()))) {
+        try {
+            if (!Boolean.TRUE.equals(puoPresentareRichiesta(richiesta.getGuest()))) {
+                return false;
+            }
+            if (!verificaDati(richiesta.getAreaGeografica(), richiesta.getDataInizioPermanenza(),
+                    richiesta.getDataFinePermanenza()).isEmpty()) {
+                return false;
+            }
+            AreaGeografica area = areaGeograficaRepository.findById(
+                    richiesta.getAreaGeografica().getIdArea()).orElse(null);
+            if (area == null) {
+                return false;
+            }
+            richiesta.setAreaGeografica(area);
+            richiesta.setCodice(generaCodice());
+            richiesta.setStato(StatoRichiesta.ATTIVA);
+            richiestaAbitativaRepository.save(richiesta);
+            return true;
+        } catch (DataAccessException errorePersistenza) {
             return false;
         }
-        if (!verificaDati(richiesta.getAreaGeografica(), richiesta.getDataInizioPermanenza(),
-                richiesta.getDataFinePermanenza()).isEmpty()) {
-            return false;
-        }
-        AreaGeografica area = areaGeograficaRepository.findById(
-                richiesta.getAreaGeografica().getIdArea()).orElse(null);
-        if (area == null) {
-            return false;
-        }
-        richiesta.setAreaGeografica(area);
-        richiesta.setCodice(generaCodice());
-        richiesta.setStato(StatoRichiesta.ATTIVA);
-        richiestaAbitativaRepository.save(richiesta);
-        return true;
     }
 
     private String generaCodice() {
