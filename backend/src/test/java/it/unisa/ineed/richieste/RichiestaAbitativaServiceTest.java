@@ -178,9 +178,9 @@ class RichiestaAbitativaServiceTest {
     void verificaDatiRifiutaZonaMancanteEDateInvertiteEOguali() {
         AreaGeografica senzaZona = area("Milano", "");
         senzaZona.setIdArea("AREA-MI-EMPTY");
-        preparaArea(senzaZona);
 
-        assertThat(service.verificaDati(senzaZona, INIZIO, FINE)).isNotEmpty();
+        assertThat(service.verificaDati(senzaZona, INIZIO, FINE))
+                .anyMatch(messaggio -> messaggio.toLowerCase().contains("zona"));
         AreaGeografica valida = area("Milano", "Navigli");
         preparaArea(valida);
 
