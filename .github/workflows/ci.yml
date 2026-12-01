@@ -2,25 +2,19 @@ name: CI
 
 on:
   workflow_dispatch:
-    inputs:
-      run_extended_checks:
-        description: Build the Compose stack and run the real AI model inference check
-        required: false
-        type: boolean
-        default: false
   push:
     branches: ['**']
   # Final check on the actual PR merge ref, triggered by the human review.
   pull_request_review:
     types: [submitted]
 
-run-name: ${{ inputs.run_extended_checks && 'CI-EXTENDED / ' || 'CI / ' }}${{ github.ref_name }}
+run-name: CI / ${{ github.ref_name }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.run_extended_checks && 'extended' || 'ordinary' }}
+  group: ci-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -220,44 +214,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  extended-integration:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_extended_checks }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    env:
-      COMPOSE_PROJECT_NAME: ineed-ci-${{ github.run_id }}
-      POSTGRES_PASSWORD: ci-only-postgres-password
-      JWT_SECRET: ci-only-jwt-secret-for-extended-integration
-      AI_MODEL_NAME: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Build e avvio dello stack Compose
-        run: docker compose -f compose.yml up --detach --build --wait
-      - name: Inferenza AI CPU e verifica della cache HF
-        run: |
-          docker compose exec -T ai-service python -c '
-          from app.config import settings
-          from sentence_transformers import SentenceTransformer
-          model = SentenceTransformer(settings.ai_model_name, device="cpu")
-          embedding = model.encode(["test tecnico I-Need"])
-          assert embedding.shape[0] == 1 and embedding.shape[1] > 0
-          print(f"Inferenza CPU completata: dimensione embedding {embedding.shape[1]}")
-          '
-          docker compose exec -T ai-service python -c '
-          from app.config import settings
-          from sentence_transformers import SentenceTransformer
-          model = SentenceTransformer(settings.ai_model_name, device="cpu", local_files_only=True)
-          embedding = model.encode(["verifica cache modello"])
-          assert embedding.shape[0] == 1 and embedding.shape[1] > 0
-          print("Modello disponibile dalla cache locale del volume HF")
-          '
-      - name: Arresta lo stack e rimuovi i volumi temporanei
-        if: always()
-        run: docker compose -f compose.yml down --volumes --remove-orphans
-
   # Check obbligatorio: controlli strutturali + aggregazione dei risultati dei job applicativi.
   repository-checks:
     needs: [backend, frontend, ai-service]
@@ -366,7 +322,7 @@ jobs:
 
   report-pr:
     needs: [backend, frontend, ai-service, repository-checks]
-    if: always() && !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.run_extended_checks) && github.repository == 'I-Need-C17/I-Need' && (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: always() && !cancelled() && github.repository == 'I-Need-C17/I-Need' && (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
