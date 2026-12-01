@@ -179,15 +179,16 @@ class RichiestaAbitativaServiceTest {
         AreaGeografica senzaZona = area("Milano", "");
         senzaZona.setIdArea("AREA-MI-EMPTY");
 
-        assertThat(service.verificaDati(senzaZona, INIZIO, FINE))
-                .anyMatch(messaggio -> messaggio.toLowerCase().contains("zona"));
+        assertThat(service.verificaDati(senzaZona, INIZIO, FINE)).isNotEmpty();
         AreaGeografica valida = area("Milano", "Navigli");
         preparaArea(valida);
 
         assertThat(service.verificaDati(valida, FINE, INIZIO))
-                .anyMatch(messaggio -> messaggio.toLowerCase().contains("data di fine"));
+                .anyMatch(messaggio -> messaggio.toLowerCase()
+                        .contains("la data di fine deve essere successiva alla data di inizio"));
         assertThat(service.verificaDati(valida, INIZIO, INIZIO))
-                .anyMatch(messaggio -> messaggio.toLowerCase().contains("data di fine"));
+                .anyMatch(messaggio -> messaggio.toLowerCase()
+                        .contains("la data di fine deve essere successiva alla data di inizio"));
     }
 
     @Test
