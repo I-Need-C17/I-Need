@@ -6,6 +6,8 @@ import { useAutenticazione } from './hooks/useAutenticazione.js';
 import { NAVIGAZIONE, RUOLI, SEZIONI, homeDelRuolo } from './navigazione.js';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import RichiestaAbitativaForm from './pages/RichiestaAbitativaForm.jsx';
+import RichiesteAbitativeView from './pages/RichiesteAbitativeView.jsx';
 import SezioneInPreparazione from './pages/SezioneInPreparazione.jsx';
 
 /** Reindirizza alla home del ruolo, o al login se non c'è un accesso attivo. */
@@ -34,7 +36,13 @@ export default function App() {
               <Route
                 key={sezione.percorso}
                 path={sezione.percorso}
-                element={<SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />}
+                element={
+                  ruolo === RUOLI.GUEST && sezione.percorso === 'richieste'
+                    ? <RichiesteAbitativeView />
+                    : ruolo === RUOLI.GUEST && sezione.percorso === 'richieste/nuova'
+                      ? <RichiestaAbitativaForm />
+                      : <SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />
+                }
               />
             ))}
           </Route>
