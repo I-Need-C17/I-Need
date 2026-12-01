@@ -132,6 +132,8 @@ public class RichiestaAbitativaService {
     public List<String> verificaDati(AreaGeografica area, LocalDate dataInizio, LocalDate dataFine) {
         List<String> campiErrati = new ArrayList<>();
         if (area == null || area.getIdArea() == null || area.getIdArea().isBlank()
+                || area.getCitta() == null || area.getCitta().isBlank()
+                || area.getZona() == null || area.getZona().isBlank()
                 || areaGeograficaRepository.findById(area.getIdArea()).isEmpty()) {
             campiErrati.add("Selezionare un'area geografica valida.");
         }
