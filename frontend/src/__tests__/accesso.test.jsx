@@ -63,17 +63,17 @@ async function apriNuovaRichiesta() {
   conAccesso('GUEST');
   apri('/guest/richieste');
   await screen.findByRole('heading', { name: 'Le mie richieste abitative' });
-  fireEvent.click(screen.getByRole('button', { name: 'Nuova richiesta' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Nuova richiesta' }));
   await screen.findByRole('heading', { name: 'Crea richiesta abitativa' });
 }
 
-function compilaRichiesta({ zona = 'AREA-MI-NAV', inizio = '2027-02-01', fine = '2027-06-30' } = {}) {
+function compilaRichiesta({ zona = 'Navigli', inizio = '2027-02-01', fine = '2027-06-30' } = {}) {
   fireEvent.change(screen.getByLabelText('Città'), { target: { value: 'Milano' } });
   if (zona) {
     fireEvent.change(screen.getByLabelText('Zona o quartiere'), { target: { value: zona } });
   }
-  fireEvent.change(screen.getByLabelText('Data di inizio permanenza'), { target: { value: inizio } });
-  fireEvent.change(screen.getByLabelText('Data di fine permanenza'), { target: { value: fine } });
+  fireEvent.change(screen.getByLabelText('Data di inizio'), { target: { value: inizio } });
+  fireEvent.change(screen.getByLabelText('Data di fine'), { target: { value: fine } });
 }
 
 function compilaEAccedi(email, password) {
@@ -232,7 +232,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     );
     await screen.findByRole('heading', { name: 'Le mie richieste abitative' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuova richiesta' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Nuova richiesta' }));
     await screen.findByRole('heading', { name: 'Crea richiesta abitativa' });
     compilaRichiesta();
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
@@ -257,7 +257,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
 
     expect(await screen.findByRole('heading', { name: 'Le mie richieste abitative' })).toBeInTheDocument();
     expect(await screen.findByText('Esiste già una richiesta abitativa attiva')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nuova richiesta' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Nuova richiesta' })).toHaveAttribute('aria-disabled', 'true');
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
@@ -268,8 +268,8 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
-    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue('2027-02-01');
-    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue('2027-06-30');
+    expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-06-30');
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
@@ -282,8 +282,8 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue(inizio);
-    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue(fine);
+    expect(screen.getByLabelText('Data di inizio')).toHaveValue(inizio);
+    expect(screen.getByLabelText('Data di fine')).toHaveValue(fine);
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
@@ -303,7 +303,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta();
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
 
-    expect(await screen.findByText('Non hai ancora inserito richieste abitative')).toBeInTheDocument();
+    expect(await screen.findByText(/Non hai ancora presentato richieste abitative/i)).toBeInTheDocument();
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 

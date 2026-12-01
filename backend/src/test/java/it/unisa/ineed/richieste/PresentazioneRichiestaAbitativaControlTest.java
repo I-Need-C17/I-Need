@@ -119,6 +119,10 @@ class PresentazioneRichiestaAbitativaControlTest {
 
     @Test
     void datiRichiestaNonValidiRispondono400SenzaChiamareIlService() throws Exception {
+        when(richiestaAbitativaService.puoPresentareRichiesta(any(UtenteRegistrato.class))).thenReturn(true);
+        when(richiestaAbitativaService.verificaDati(any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of("Selezionare un'area geografica valida."));
+
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaId\":\"\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))

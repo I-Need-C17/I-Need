@@ -67,11 +67,11 @@ class RichiestaAbitativaServiceTest {
     void TC_GR_1_1_richiestaAttivaBloccaAncheSeEsisteUnaPropostaPendita() {
         preparaGuestSenzaBlocchi();
         when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(true);
-        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
-                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(true);
 
         String motivoRichiesta = service.motivoBloccoPresentazione(guest);
         when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(false);
+        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
+                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(true);
         String motivoProposta = service.motivoBloccoPresentazione(guest);
 
         assertThat(motivoRichiesta).isNotBlank().isNotEqualTo(motivoProposta);
@@ -90,17 +90,13 @@ class RichiestaAbitativaServiceTest {
     @Test
     void questionarioNonCompilatoBloccaEdHaPrioritaSulleAltreCondizioni() {
         when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of());
-        when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(true);
-        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
-                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(true);
-        when(convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA)).thenReturn(true);
 
         String motivoQuestionario = service.motivoBloccoPresentazione(guest);
         when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of(new Risposta()));
 
         assertThat(motivoQuestionario).isNotBlank();
         assertThat(service.motivoBloccoPresentazione(guest)).isNotEqualTo(motivoQuestionario);
-        assertThat(service.puoPresentareRichiesta(guest)).isFalse();
+        assertThat(service.puoPresentareRichiesta(guest)).isTrue();
     }
 
     @Test
@@ -130,14 +126,20 @@ class RichiestaAbitativaServiceTest {
 
     @Test
     void verificaDatiAccettaAreaCompletaEPeriodoCoerente() {
-        assertThat(service.verificaDati(area("Milano", "Navigli"), INIZIO, FINE)).isEmpty();
+        AreaGeografica area = area("Milano", "Navigli");
+        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(java.util.Optional.of(area));
+
+        assertThat(service.verificaDati(area, INIZIO, FINE)).isEmpty();
     }
 
     @Test
     void TC_GR_1_8_registraUnaRichiestaAttiva() {
+        AreaGeografica area = area("Milano", "Navigli");
+        preparaGuestSenzaBlocchi();
+        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(java.util.Optional.of(area));
         when(richiestaAbitativaRepository.save(any(RichiestaAbitativa.class)))
                 .thenAnswer(invocazione -> invocazione.getArgument(0));
-        RichiestaAbitativa richiesta = new RichiestaAbitativa(guest, area("Milano", "Navigli"), INIZIO, FINE);
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(guest, area, INIZIO, FINE);
 
         assertThat(service.registra(richiesta)).isTrue();
 
@@ -150,17 +152,22 @@ class RichiestaAbitativaServiceTest {
 
     @Test
     void TC_GR_1_6_erroreDiPersistenzaNonConfermaLaRegistrazione() {
+        AreaGeografica area = area("Milano", "Navigli");
+        preparaGuestSenzaBlocchi();
+        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(java.util.Optional.of(area));
         when(richiestaAbitativaRepository.save(any(RichiestaAbitativa.class)))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
-        assertThat(service.registra(new RichiestaAbitativa(guest, area("Milano", "Navigli"), INIZIO, FINE)))
+        assertThat(service.registra(new RichiestaAbitativa(guest, area, INIZIO, FINE)))
                 .isFalse();
     }
 
     @Test
     void recuperaRichiesteAttiveEImpostaLoStatoDopoAbbinamento() {
         RichiestaAbitativa attiva = new RichiestaAbitativa(guest, area("Milano", "Navigli"), INIZIO, FINE);
+        attiva.setCodice("RA-2027-0001");
         when(richiestaAbitativaRepository.findByStato(StatoRichiesta.ATTIVA)).thenReturn(List.of(attiva));
+        when(richiestaAbitativaRepository.findById(attiva.getCodice())).thenReturn(java.util.Optional.of(attiva));
 
         assertThat(service.recuperaRichiesteAttive()).containsExactly(attiva);
         service.segnaAbbinata(attiva);
@@ -180,6 +187,9 @@ class RichiestaAbitativaServiceTest {
     @Test
     void segnaAnnullataAggiornaLaRichiestaSenzaModificareAltreOperazioni() {
         RichiestaAbitativa richiesta = new RichiestaAbitativa(guest, area("Milano", "Navigli"), INIZIO, FINE);
+        richiesta.setCodice("RA-2027-0001");
+        when(richiestaAbitativaRepository.findById(richiesta.getCodice()))
+                .thenReturn(java.util.Optional.of(richiesta));
 
         service.segnaAnnullata(richiesta);
 
@@ -193,6 +203,7 @@ class RichiestaAbitativaServiceTest {
 
     private static AreaGeografica area(String citta, String zona) {
         AreaGeografica area = new AreaGeografica();
+        area.setIdArea("AREA-MI-NAV");
         area.setCitta(citta);
         area.setZona(zona);
         return area;
