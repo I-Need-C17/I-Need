@@ -58,8 +58,6 @@ export default function AlloggioForm() {
     }
     if (dati.dataFineDisponibilita <= dati.dataInizioDisponibilita) {
       setErrori({ dataFineDisponibilita: 'La data di fine deve essere successiva alla data di inizio.' });
-      setTipoMessaggio('errore');
-      setMessaggio('La data di fine deve essere successiva alla data di inizio.');
       return;
     }
     try {

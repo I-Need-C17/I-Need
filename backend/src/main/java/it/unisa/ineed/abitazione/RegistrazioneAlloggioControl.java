@@ -61,6 +61,10 @@ public class RegistrazioneAlloggioControl {
         if (!alloggioService.registraAlloggio(alloggio)) {
             throw new IllegalStateException("Impossibile completare la registrazione dell'alloggio.");
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(AlloggioDTO.da(alloggio));
+        Alloggio registrato = alloggioService.recuperaAlloggio(host);
+        if (registrato == null) {
+            throw new IllegalStateException("Registrazione completata senza un alloggio recuperabile.");
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(AlloggioDTO.da(registrato));
     }
 }
