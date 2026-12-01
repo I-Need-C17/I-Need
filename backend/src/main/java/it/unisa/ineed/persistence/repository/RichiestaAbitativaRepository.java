@@ -1,6 +1,7 @@
 package it.unisa.ineed.persistence.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -15,4 +16,6 @@ public interface RichiestaAbitativaRepository extends JpaRepository<RichiestaAbi
     List<RichiestaAbitativa> findByStato(StatoRichiesta stato);
 
     boolean existsByGuestAndStato(UtenteRegistrato guest, StatoRichiesta stato);
+
+    Optional<RichiestaAbitativa> findFirstByCodiceStartingWithOrderByCodiceDesc(String prefisso);
 }

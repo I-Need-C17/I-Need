@@ -6,6 +6,8 @@ import { useAutenticazione } from './hooks/useAutenticazione.js';
 import { NAVIGAZIONE, RUOLI, SEZIONI, homeDelRuolo } from './navigazione.js';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import RichiestaAbitativaForm from './pages/RichiestaAbitativaForm.jsx';
+import RichiesteAbitativeView from './pages/RichiesteAbitativeView.jsx';
 import SezioneInPreparazione from './pages/SezioneInPreparazione.jsx';
 import AbitazioneView from './pages/AbitazioneView.jsx';
 import AlloggioForm from './pages/AlloggioForm.jsx';
@@ -41,7 +43,11 @@ export default function App() {
                     ? <AbitazioneView />
                     : sezione.boundary === 'AlloggioForm'
                       ? <AlloggioForm />
-                      : <SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />
+                      : sezione.boundary === 'RichiesteAbitativeView'
+                        ? <RichiesteAbitativeView />
+                        : sezione.boundary === 'RichiestaAbitativaForm'
+                          ? <RichiestaAbitativaForm />
+                          : <SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />
                 }
               />
             ))}
