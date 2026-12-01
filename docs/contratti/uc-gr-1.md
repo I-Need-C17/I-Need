@@ -51,7 +51,7 @@ L'ordine di priorità dei motivi, quando coesistono più condizioni, è:
 3. proposta di abbinamento pendente (`IN_ATTESA_RISPOSTA`);
 4. convivenza in stato `ATTIVA`.
 
-Il questionario è considerato precompilato quando esiste almeno una risposta salvata associata al Guest, secondo la decisione approvata nell'Issue #44.
+Il questionario QP-01 è considerato precompilato soltanto quando il Guest ha salvato una risposta per ciascuna delle domande attualmente associate al questionario. La completezza è verificata confrontando gli identificativi delle domande con quelli delle domande a cui il Guest ha risposto; non si assume un numero fisso di domande. Questa regola recepisce la decisione approvata nell'Issue #62 e prevale sulla formulazione precedente dell'Issue #44 («almeno una risposta»).
 
 ### `RichiestaAbitativaRequest`
 
