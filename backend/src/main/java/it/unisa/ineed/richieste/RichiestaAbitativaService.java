@@ -1,11 +1,12 @@
 package it.unisa.ineed.richieste;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -118,7 +119,7 @@ public class RichiestaAbitativaService {
             return false;
         }
         richiesta.setAreaGeografica(area);
-        richiesta.setCodice("RA-" + UUID.randomUUID());
+        richiesta.setCodice(generaCodice());
         richiesta.setStato(StatoRichiesta.ATTIVA);
         try {
             richiestaAbitativaRepository.save(richiesta);
@@ -128,6 +129,24 @@ public class RichiestaAbitativaService {
                     richiesta.getGuest().getIdUtente(), errore);
             return false;
         }
+    }
+
+    private String generaCodice() {
+        String prefisso = String.format(Locale.ROOT, "RA-%04d-", Year.now().getValue());
+        int ultimoProgressivo = richiestaAbitativaRepository
+                .findFirstByCodiceStartingWithOrderByCodiceDesc(prefisso)
+                .map(ultimaRichiesta -> {
+                    String progressivo = ultimaRichiesta.getCodice().substring(prefisso.length());
+                    if (!progressivo.matches("[0-9]{4}")) {
+                        throw new IllegalStateException("Codice richiesta abitativa non valido.");
+                    }
+                    return Integer.parseInt(progressivo);
+                })
+                .orElse(0);
+        if (ultimoProgressivo >= 9999) {
+            throw new IllegalStateException("Progressivo richieste abitative esaurito per l'anno corrente.");
+        }
+        return String.format(Locale.ROOT, "%s%04d", prefisso, ultimoProgressivo + 1);
     }
 
     public List<RichiestaAbitativa> recuperaRichieste(UtenteRegistrato guest) {
