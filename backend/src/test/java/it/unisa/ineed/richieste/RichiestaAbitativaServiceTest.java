@@ -253,8 +253,11 @@ class RichiestaAbitativaServiceTest {
 
     @Test
     void registraRestituisceFalseQuandoLaPersistenzaGeneraDataAccessException() {
+        AreaGeografica area = area("Milano", "Navigli");
+        preparaGuestSenzaBlocchi();
+        preparaArea(area);
         RichiestaAbitativa richiesta = new RichiestaAbitativa(
-                guest, area("Milano", "Navigli"), INIZIO, FINE);
+                guest, area, INIZIO, FINE);
         when(richiestaAbitativaRepository.save(richiesta))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
