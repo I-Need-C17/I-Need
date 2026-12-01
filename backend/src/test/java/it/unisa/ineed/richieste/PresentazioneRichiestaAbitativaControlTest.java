@@ -154,18 +154,19 @@ class PresentazioneRichiestaAbitativaControlTest {
     void datiRichiestaNonValidiRispondono400DopoLaDelegaAlService() throws Exception {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.creaRichiesta(
-                any(UtenteRegistrato.class), nullable(AreaGeografica.class),
+                any(UtenteRegistrato.class), any(AreaGeografica.class),
                 any(LocalDate.class), any(LocalDate.class)))
-                .thenThrow(new IllegalArgumentException("Selezionare un'area geografica valida."));
+                .thenThrow(new IllegalArgumentException("La data di fine deve essere successiva alla data di inizio."));
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"areaId\":\"\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-06-30\",\"dataFine\":\"2027-02-01\"}"))
                 .andExpect(status().isBadRequest());
 
         verify(richiestaAbitativaService).creaRichiesta(
-                any(UtenteRegistrato.class), nullable(AreaGeografica.class),
-                any(LocalDate.class), any(LocalDate.class));
+                any(UtenteRegistrato.class), any(AreaGeografica.class),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 6, 30)),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)));
     }
 
     @Test
