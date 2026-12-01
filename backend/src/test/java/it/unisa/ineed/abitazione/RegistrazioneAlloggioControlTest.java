@@ -1,6 +1,7 @@
 package it.unisa.ineed.abitazione;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,8 +25,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import it.unisa.ineed.autenticazione.AutenticazioneService;
 import it.unisa.ineed.config.SecurityConfig;
+import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.Ruolo;
+import it.unisa.ineed.persistence.entity.StatoAlloggio;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 
 @WebMvcTest(RegistrazioneAlloggioControl.class)
@@ -99,6 +103,60 @@ class RegistrazioneAlloggioControlTest {
                 .andExpect(jsonPath("$[0].idArea").value("AREA-MI-NAV"))
                 .andExpect(jsonPath("$[0].citta").value("Milano"))
                 .andExpect(jsonPath("$[0].zona").value("Navigli"));
+    }
+
+    @Test
+    void hostRegistraUnAlloggioERiceve201() throws Exception {
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice("AL-2027-0001");
+        alloggio.setIndirizzo("Via Ripa di Porta Ticinese 25");
+        alloggio.setTipologia("Stanza singola in appartamento condiviso");
+        alloggio.setDataInizioDisponibilita(LocalDate.of(2027, 2, 1));
+        alloggio.setDataFineDisponibilita(LocalDate.of(2027, 6, 30));
+        alloggio.setStato(StatoAlloggio.DISPONIBILE);
+        AreaGeografica area = new AreaGeografica();
+        area.setIdArea("AREA-MI-NAV");
+        area.setCitta("Milano");
+        area.setZona("Navigli");
+        alloggio.setAreaGeografica(area);
+        when(alloggioService.verificaDatiAlloggio(
+                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of());
+        when(alloggioService.registraAlloggio(any(Alloggio.class))).thenReturn(true);
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
+
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(richiestaValida()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.codice").value("AL-2027-0001"))
+                .andExpect(jsonPath("$.stato").value("DISPONIBILE"))
+                .andExpect(jsonPath("$.idArea").value("AREA-MI-NAV"))
+                .andExpect(jsonPath("$.citta").value("Milano"))
+                .andExpect(jsonPath("$.zona").value("Navigli"));
+
+        verify(alloggioService).registraAlloggio(any(Alloggio.class));
+    }
+
+    @Test
+    void datiObbligatoriMancantiSonoRifiutatiSenzaRegistrare() throws Exception {
+        String richiestaSenzaIndirizzo = """
+                {
+                  "idArea": "AREA-MI-NAV",
+                  "tipologia": "Stanza singola in appartamento condiviso",
+                  "dataInizioDisponibilita": "2027-02-01",
+                  "dataFineDisponibilita": "2027-06-30"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(richiestaSenzaIndirizzo))
+                .andExpect(status().isBadRequest());
+
+        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
     private static String richiestaValida() {
