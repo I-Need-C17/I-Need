@@ -4,18 +4,20 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unisa.ineed.persistence.entity.AreaGeografica;
+import it.unisa.ineed.persistence.entity.Domanda;
+import it.unisa.ineed.persistence.entity.QuestionarioPreferenze;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.Ruolo;
 import it.unisa.ineed.persistence.entity.StatoConvivenza;
@@ -24,6 +26,7 @@ import it.unisa.ineed.persistence.entity.StatoRichiesta;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.persistence.repository.AreaGeograficaRepository;
 import it.unisa.ineed.persistence.repository.ConvivenzaRepository;
+import it.unisa.ineed.persistence.repository.DomandaRepository;
 import it.unisa.ineed.persistence.repository.PropostaAbbinamentoRepository;
 import it.unisa.ineed.persistence.repository.RichiestaAbitativaRepository;
 import it.unisa.ineed.persistence.repository.RispostaRepository;
@@ -33,24 +36,35 @@ import it.unisa.ineed.persistence.repository.RispostaRepository;
 @Transactional(readOnly = true)
 public class RichiestaAbitativaService {
 
-    private static final Logger LOG = LoggerFactory.getLogger(RichiestaAbitativaService.class);
-
     private final AreaGeograficaRepository areaGeograficaRepository;
     private final RichiestaAbitativaRepository richiestaAbitativaRepository;
     private final PropostaAbbinamentoRepository propostaAbbinamentoRepository;
     private final ConvivenzaRepository convivenzaRepository;
     private final RispostaRepository rispostaRepository;
+    private final DomandaRepository domandaRepository;
 
     public RichiestaAbitativaService(AreaGeograficaRepository areaGeograficaRepository,
             RichiestaAbitativaRepository richiestaAbitativaRepository,
             PropostaAbbinamentoRepository propostaAbbinamentoRepository,
             ConvivenzaRepository convivenzaRepository,
             RispostaRepository rispostaRepository) {
+        this(areaGeograficaRepository, richiestaAbitativaRepository, propostaAbbinamentoRepository,
+                convivenzaRepository, rispostaRepository, null);
+    }
+
+    @Autowired
+    public RichiestaAbitativaService(AreaGeograficaRepository areaGeograficaRepository,
+            RichiestaAbitativaRepository richiestaAbitativaRepository,
+            PropostaAbbinamentoRepository propostaAbbinamentoRepository,
+            ConvivenzaRepository convivenzaRepository,
+            RispostaRepository rispostaRepository,
+            DomandaRepository domandaRepository) {
         this.areaGeograficaRepository = Objects.requireNonNull(areaGeograficaRepository);
         this.richiestaAbitativaRepository = Objects.requireNonNull(richiestaAbitativaRepository);
         this.propostaAbbinamentoRepository = Objects.requireNonNull(propostaAbbinamentoRepository);
         this.convivenzaRepository = Objects.requireNonNull(convivenzaRepository);
         this.rispostaRepository = Objects.requireNonNull(rispostaRepository);
+        this.domandaRepository = domandaRepository;
     }
 
     public List<AreaGeografica> elencaAree() {
@@ -66,7 +80,7 @@ public class RichiestaAbitativaService {
 
     public String motivoBloccoPresentazione(UtenteRegistrato guest) {
         richiediGuest(guest);
-        if (rispostaRepository.findByConvivente(guest).isEmpty()) {
+        if (!questionarioCompletato(guest)) {
             return "Completa il questionario prima di presentare una richiesta.";
         }
         if (richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)) {
@@ -80,6 +94,35 @@ public class RichiestaAbitativaService {
             return "Hai già una convivenza attiva.";
         }
         return null;
+    }
+
+    private boolean questionarioCompletato(UtenteRegistrato guest) {
+        List<it.unisa.ineed.persistence.entity.Risposta> risposte =
+                rispostaRepository.findByConvivente(guest);
+        if (risposte == null || risposte.isEmpty()) {
+            return false;
+        }
+        if (domandaRepository == null) {
+            return true;
+        }
+        QuestionarioPreferenze questionario = new QuestionarioPreferenze();
+        questionario.setIdQuestionario("QP-01");
+        List<Domanda> domande = domandaRepository.findByQuestionario(questionario);
+        if (domande == null || domande.isEmpty()) {
+            return false;
+        }
+        Set<String> domandeRisposte = new HashSet<>();
+        for (it.unisa.ineed.persistence.entity.Risposta risposta : risposte) {
+            if (risposta != null && risposta.getDomanda() != null
+                    && risposta.getDomanda().getIdDomanda() != null) {
+                domandeRisposte.add(risposta.getDomanda().getIdDomanda());
+            }
+        }
+        return domande.stream()
+                .filter(Objects::nonNull)
+                .map(Domanda::getIdDomanda)
+                .filter(Objects::nonNull)
+                .allMatch(domandeRisposte::contains);
     }
 
     public List<String> verificaDati(AreaGeografica area, LocalDate dataInizio, LocalDate dataFine) {
@@ -98,6 +141,27 @@ public class RichiestaAbitativaService {
             campiErrati.add("La data di fine deve essere successiva alla data di inizio.");
         }
         return campiErrati;
+    }
+
+    @Transactional
+    public RichiestaAbitativa creaRichiesta(UtenteRegistrato guest, AreaGeografica area,
+            LocalDate dataInizio, LocalDate dataFine) {
+        richiediGuest(guest);
+        String motivo = motivoBloccoPresentazione(guest);
+        if (motivo != null) {
+            throw new IllegalStateException(motivo);
+        }
+        List<String> campiErrati = verificaDati(area, dataInizio, dataFine);
+        if (!campiErrati.isEmpty()) {
+            throw new IllegalArgumentException(String.join(" ", campiErrati));
+        }
+        AreaGeografica areaPersistita = areaGeograficaRepository.findById(area.getIdArea())
+                .orElseThrow(() -> new IllegalArgumentException("Selezionare un'area geografica valida."));
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(
+                guest, areaPersistita, dataInizio, dataFine);
+        richiesta.setCodice(generaCodice());
+        richiesta.setStato(StatoRichiesta.ATTIVA);
+        return richiestaAbitativaRepository.save(richiesta);
     }
 
     @Transactional
@@ -121,14 +185,8 @@ public class RichiestaAbitativaService {
         richiesta.setAreaGeografica(area);
         richiesta.setCodice(generaCodice());
         richiesta.setStato(StatoRichiesta.ATTIVA);
-        try {
-            richiestaAbitativaRepository.save(richiesta);
-            return true;
-        } catch (DataAccessException errore) {
-            LOG.error("Impossibile registrare la richiesta abitativa per il Guest {}",
-                    richiesta.getGuest().getIdUtente(), errore);
-            return false;
-        }
+        richiestaAbitativaRepository.save(richiesta);
+        return true;
     }
 
     private String generaCodice() {

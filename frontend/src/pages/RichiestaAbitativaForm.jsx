@@ -20,6 +20,7 @@ export default function RichiestaAbitativaForm() {
   const [caricamento, setCaricamento] = useState(true);
   const [invio, setInvio] = useState(false);
   const [errore, setErrore] = useState('');
+  const [erroriCampi, setErroriCampi] = useState({});
 
   const cittaDisponibili = useMemo(
     () => [...new Set(aree.map((area) => area.citta))],
@@ -57,13 +58,27 @@ export default function RichiestaAbitativaForm() {
   const gestisciInvio = async (evento) => {
     evento.preventDefault();
     setErrore('');
+    const errori = {};
     const area = zoneDisponibili.find((elemento) => elemento.zona === zona);
-    if (!area || !dataInizio || !dataFine) {
-      setErrore('Selezionare città e zona e inserire entrambe le date.');
-      return;
+    if (!citta) {
+      errori.citta = 'Selezionare una città.';
     }
-    if (dataFine <= dataInizio) {
-      setErrore('La data di fine deve essere successiva alla data di inizio.');
+    if (!zona || !area) {
+      errori.zona = 'Selezionare una zona o quartiere.';
+    }
+    if (!dataInizio) {
+      errori.dataInizio = 'Inserire la data di inizio.';
+    }
+    if (!dataFine) {
+      errori.dataFine = 'Inserire la data di fine.';
+    }
+    if (dataInizio && dataFine && dataFine <= dataInizio) {
+      errori.dataInizio = 'La data di fine deve essere successiva alla data di inizio.';
+      errori.dataFine = 'La data di fine deve essere successiva alla data di inizio.';
+    }
+    setErroriCampi(errori);
+    if (Object.keys(errori).length > 0) {
+      setErrore('Selezionare città e zona e inserire entrambe le date.');
       return;
     }
 
@@ -105,53 +120,75 @@ export default function RichiestaAbitativaForm() {
                 <label htmlFor="citta" className="form-label">Città</label>
                 <select
                   id="citta"
-                  className="form-select"
+                  className={`form-select${erroriCampi.citta ? ' is-invalid' : ''}`}
                   value={citta}
                   onChange={(evento) => {
                     setCitta(evento.target.value);
                     setZona('');
+                    setErroriCampi((precedenti) => ({ ...precedenti, citta: undefined, zona: undefined }));
                   }}
                   required
                 >
                   <option value="">Seleziona una città</option>
                   {cittaDisponibili.map((valore) => <option key={valore} value={valore}>{valore}</option>)}
                 </select>
+                {erroriCampi.citta && <div className="invalid-feedback">{erroriCampi.citta}</div>}
               </div>
               <div className="col-md-6">
                 <label htmlFor="zona" className="form-label">Zona o quartiere</label>
                 <select
                   id="zona"
-                  className="form-select"
+                  className={`form-select${erroriCampi.zona ? ' is-invalid' : ''}`}
                   value={zona}
-                  onChange={(evento) => setZona(evento.target.value)}
+                  onChange={(evento) => {
+                    setZona(evento.target.value);
+                    setErroriCampi((precedenti) => ({ ...precedenti, zona: undefined }));
+                  }}
                   disabled={!citta}
                   required
                 >
                   <option value="">Seleziona una zona</option>
                   {zoneDisponibili.map((area) => <option key={area.id} value={area.zona}>{area.zona}</option>)}
                 </select>
+                {erroriCampi.zona && <div className="invalid-feedback">{erroriCampi.zona}</div>}
               </div>
               <div className="col-md-6">
                 <label htmlFor="dataInizio" className="form-label">Data di inizio</label>
                 <input
                   id="dataInizio"
                   type="date"
-                  className="form-control"
+                  className={`form-control${erroriCampi.dataInizio ? ' is-invalid' : ''}`}
                   value={dataInizio}
-                  onChange={(evento) => setDataInizio(evento.target.value)}
+                  onChange={(evento) => {
+                    setDataInizio(evento.target.value);
+                    setErroriCampi((precedenti) => ({
+                      ...precedenti,
+                      dataInizio: undefined,
+                      dataFine: undefined,
+                    }));
+                  }}
                   required
                 />
+                {erroriCampi.dataInizio && <div className="invalid-feedback">{erroriCampi.dataInizio}</div>}
               </div>
               <div className="col-md-6">
                 <label htmlFor="dataFine" className="form-label">Data di fine</label>
                 <input
                   id="dataFine"
                   type="date"
-                  className="form-control"
+                  className={`form-control${erroriCampi.dataFine ? ' is-invalid' : ''}`}
                   value={dataFine}
-                  onChange={(evento) => setDataFine(evento.target.value)}
+                  onChange={(evento) => {
+                    setDataFine(evento.target.value);
+                    setErroriCampi((precedenti) => ({
+                      ...precedenti,
+                      dataInizio: undefined,
+                      dataFine: undefined,
+                    }));
+                  }}
                   required
                 />
+                {erroriCampi.dataFine && <div className="invalid-feedback">{erroriCampi.dataFine}</div>}
               </div>
             </div>
             <button type="submit" className="btn btn-dark me-2" disabled={invio}>
