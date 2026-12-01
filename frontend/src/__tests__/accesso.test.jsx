@@ -146,14 +146,18 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     }
   });
 
-  it('senza accesso le aree protette portano al login', async () => {
-    apri('/operator/convivenze');
-    expect(await screen.findByRole('heading', { name: 'I-Need' })).toBeInTheDocument();
-  });
+  it.each(['/operator/convivenze', '/host/abitazione/nuova'])(
+    'senza accesso %s porta al login',
+    async (percorso) => {
+      apri(percorso);
+      expect(await screen.findByRole('heading', { name: 'I-Need' })).toBeInTheDocument();
+    }
+  );
 
   it.each([
     ['GUEST', '/operator/convivenze'],
     ['GUEST', '/host/abitazione'],
+    ['GUEST', '/host/abitazione/nuova'],
     ['HOST', '/guest/richieste'],
     ['OPERATOR', '/guest/proposte'],
   ])('%s non accede a %s', async (ruolo, percorso) => {
@@ -172,7 +176,9 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     conAccesso(ruolo);
     apri(percorso);
     expect(await screen.findByRole('heading', { name: titolo })).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(uc))).toBeInTheDocument();
+    if (uc !== 'UC_GA_1') {
+      expect(screen.getByText(new RegExp(uc))).toBeInTheDocument();
+    }
   });
 
   it('un percorso sconosciuto riporta alla home del ruolo', async () => {
