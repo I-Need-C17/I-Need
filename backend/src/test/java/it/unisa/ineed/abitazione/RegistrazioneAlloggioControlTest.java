@@ -161,9 +161,8 @@ class RegistrazioneAlloggioControlTest {
 
     @Test
     void datiNonValidiSonoRifiutatiSenzaRegistrare() throws Exception {
-        when(alloggioService.verificaDatiAlloggio(
-                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of("Periodo di disponibilita non valido"));
+        when(alloggioService.registraAlloggio(any(Alloggio.class)))
+                .thenThrow(new IllegalArgumentException("Periodo di disponibilita non valido"));
 
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
@@ -171,7 +170,8 @@ class RegistrazioneAlloggioControlTest {
                         .content(richiestaValida()))
                 .andExpect(status().isBadRequest());
 
-        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
+        verify(alloggioService).registraAlloggio(any(Alloggio.class));
+        verify(alloggioService, never()).recuperaAlloggio(host);
     }
 
     @Test

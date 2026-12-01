@@ -12,6 +12,11 @@ vi.mock('../services/abitazioneService.js', () => ({
 }));
 
 const AREA = { idArea: 'AREA-MI-NAV', citta: 'Milano', zona: 'Navigli' };
+const AREE = [
+  AREA,
+  { idArea: 'AREA-MI-CS', citta: 'Milano', zona: 'Città Studi' },
+  { idArea: 'AREA-TO-CEN', citta: 'Torino', zona: 'Centro' },
+];
 const ALLOGGIO = {
   codice: 'AL-2027-0001',
   citta: AREA.citta,
@@ -27,7 +32,7 @@ function apriModulo() {
     <MemoryRouter initialEntries={['/host/abitazione/nuova']}>
       <Routes>
         <Route path="/host/abitazione/nuova" element={<AlloggioForm />} />
-        <Route path="/host/abitazione" element={<h1>La mia abitazione</h1>} />
+        <Route path="/host/abitazione" element={<AbitazioneView />} />
       </Routes>
     </MemoryRouter>
   );
@@ -35,8 +40,9 @@ function apriModulo() {
 
 async function compilaModulo({ indirizzo = ALLOGGIO.indirizzo, inizio = ALLOGGIO.dataInizioDisponibilita,
   fine = ALLOGGIO.dataFineDisponibilita } = {}) {
-  await screen.findByRole('option', { name: `${AREA.citta} - ${AREA.zona}` });
-  fireEvent.change(screen.getByLabelText(/citt/i), { target: { value: AREA.idArea } });
+  await screen.findByRole('option', { name: AREA.citta, exact: true });
+  fireEvent.change(screen.getByLabelText(/citt/i), { target: { value: AREA.citta } });
+  fireEvent.change(screen.getByLabelText(/zona o quartiere/i), { target: { value: AREA.idArea } });
   fireEvent.change(screen.getByLabelText(/indirizzo/i), { target: { value: indirizzo } });
   fireEvent.change(screen.getByLabelText(/tipologia di alloggio/i), {
     target: { value: ALLOGGIO.tipologia },
@@ -48,7 +54,7 @@ async function compilaModulo({ indirizzo = ALLOGGIO.indirizzo, inizio = ALLOGGIO
 describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    recuperaAree.mockResolvedValue({ data: [AREA] });
+    recuperaAree.mockResolvedValue({ data: AREE });
     recuperaAlloggio.mockResolvedValue({ status: 204, data: null });
   });
 
@@ -81,7 +87,28 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
 
     expect(await screen.findByText(/data di fine deve essere successiva/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/data di inizio disponibilit/i)).toHaveClass('is-invalid');
+    expect(screen.getByLabelText(/data di fine disponibilit/i)).toHaveClass('is-invalid');
     expect(registraAlloggio).not.toHaveBeenCalled();
+  });
+
+  it('presenta menu distinti per città e zona, filtrando le zone per città', async () => {
+    apriModulo();
+
+    const menuCitta = await screen.findByLabelText(/citt/i);
+    const menuZona = screen.getByLabelText(/zona o quartiere/i);
+    expect(menuCitta).toBeInTheDocument();
+    expect(menuZona).toBeInTheDocument();
+
+    fireEvent.change(menuCitta, { target: { value: 'Milano' } });
+    expect(screen.getByRole('option', { name: 'Navigli' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Città Studi' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Centro' })).not.toBeInTheDocument();
+
+    fireEvent.change(menuCitta, { target: { value: 'Torino' } });
+    expect(screen.getByRole('option', { name: 'Centro' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Navigli' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Città Studi' })).not.toBeInTheDocument();
   });
 
   it('TC_GA_1.5: comunica il fallimento tecnico e permette di riprovare', async () => {
@@ -103,13 +130,15 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     expect(registraAlloggio).not.toHaveBeenCalled();
   });
 
-  it('TC_GA_1.7: conferma la registrazione valida con il codice restituito', async () => {
+  it('TC_GA_1.7: registra, conferma e reindirizza a La mia abitazione', async () => {
     registraAlloggio.mockResolvedValue({ status: 201, data: ALLOGGIO });
     apriModulo();
     await compilaModulo();
     fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
 
-    expect(await screen.findByText(new RegExp(ALLOGGIO.codice))).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'La mia abitazione' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: ALLOGGIO.codice })).toBeInTheDocument();
+    expect(screen.getByText(/Abitazione inserita con successo/)).toBeInTheDocument();
     expect(registraAlloggio).toHaveBeenCalledWith({
       idArea: AREA.idArea,
       indirizzo: ALLOGGIO.indirizzo,
