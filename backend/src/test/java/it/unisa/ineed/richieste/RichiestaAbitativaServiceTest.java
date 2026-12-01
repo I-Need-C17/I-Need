@@ -131,6 +131,14 @@ class RichiestaAbitativaServiceTest {
     }
 
     @Test
+    void questionarioSenzaDomandeNonEConsideratoCompilato() {
+        when(domandaRepository.findByQuestionario(any(QuestionarioPreferenze.class))).thenReturn(List.of());
+        when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of());
+
+        assertThat(service.puoPresentareRichiesta(guest)).isFalse();
+    }
+
+    @Test
     void prioritaDeiBlocchiRichiestaPoiPropostaPoiConvivenza() {
         preparaGuestSenzaBlocchi();
         when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(true);
@@ -228,15 +236,18 @@ class RichiestaAbitativaServiceTest {
     }
 
     @Test
-    void TC_GR_1_6_erroreDiPersistenzaNonConfermaLaRegistrazione() {
+    void TC_GR_1_6_erroreDiPersistenzaPropagaLeccezioneSenzaConferma() {
         AreaGeografica area = area("Milano", "Navigli");
         preparaGuestSenzaBlocchi();
         preparaArea(area);
+        when(richiestaAbitativaRepository.findFirstByCodiceStartingWithOrderByCodiceDesc(anyString()))
+                .thenReturn(Optional.empty());
         when(richiestaAbitativaRepository.save(any(RichiestaAbitativa.class)))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
-        assertThat(service.registra(new RichiestaAbitativa(guest, area, INIZIO, FINE)))
-                .isFalse();
+        assertThatThrownBy(() -> service.creaRichiesta(guest, area, INIZIO, FINE))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+        verify(richiestaAbitativaRepository).save(any(RichiestaAbitativa.class));
     }
 
     @Test
