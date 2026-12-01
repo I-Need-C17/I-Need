@@ -277,3 +277,19 @@ def test_empty_string_testo_is_accepted(
     response = client_with_fake_embeddings.post("/api/v1/compatibility", json=payload)
     assert response.status_code == 200
     assert response.json()["score"] == 1.0
+
+
+def test_gender_equivalence_applies_only_to_d01(
+    client_with_fake_embeddings: TestClient,
+) -> None:
+    payload = {
+        "domande": [
+            {"idDomanda": "D-99", "testo": "Altra domanda", "opzioni": ["Fumatore", "Fumatrice"]},
+        ],
+        "risposteHost": [{"idDomanda": "D-99", "valore": "Fumatore"}],
+        "risposteGuest": [{"idDomanda": "D-99", "valore": "Fumatrice"}],
+    }
+    response = client_with_fake_embeddings.post("/api/v1/compatibility", json=payload)
+    assert response.status_code == 200
+    assert response.json()["structuredScore"] == 0.0
+    assert response.json()["score"] == 0.0

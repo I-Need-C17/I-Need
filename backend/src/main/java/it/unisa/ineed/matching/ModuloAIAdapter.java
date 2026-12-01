@@ -13,6 +13,8 @@ import org.springframework.web.client.RestClientException;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import it.unisa.ineed.matching.dto.CompatibilityRequestDto;
@@ -140,9 +142,20 @@ public class ModuloAIAdapter implements ModuloAIClient {
         if (responseBody == null || responseBody.isBlank()) {
             throw new ModuloAIException("Risposta vuota ricevuta dal Modulo AI");
         }
+        JsonNode root;
         CompatibilityResponseDto responseDto;
         try {
-            responseDto = objectMapper.readValue(responseBody, CompatibilityResponseDto.class);
+            root = objectMapper.reader()
+                    .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .readTree(responseBody);
+            if (root == null || !root.isObject()) {
+                throw new ModuloAIException("Risposta JSON non valida ricevuta dal Modulo AI");
+            }
+            JsonNode scoreNode = root.get("score");
+            if (scoreNode == null || !scoreNode.isNumber()) {
+                throw new ModuloAIException("Campo score mancante o non numerico nella risposta del Modulo AI");
+            }
+            responseDto = objectMapper.treeToValue(root, CompatibilityResponseDto.class);
         } catch (JsonProcessingException ex) {
             throw new ModuloAIException("Risposta JSON malformata ricevuta dal Modulo AI", ex);
         }

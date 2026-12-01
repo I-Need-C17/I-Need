@@ -79,6 +79,14 @@ class ModuloAIAdapterTest {
             server.respondWithJson(200, "{\"score\": -0.1}");
             assertThatThrownBy(() -> adapter.calcolaCompatibilita(domande, rh, rg))
                     .isInstanceOf(ModuloAIException.class);
+
+            server.respondWithJson(200, "{\"score\": \"0.85\"}");
+            assertThatThrownBy(() -> adapter.calcolaCompatibilita(domande, rh, rg))
+                    .isInstanceOf(ModuloAIException.class);
+
+            server.respondWithJson(200, "{\"score\": true}");
+            assertThatThrownBy(() -> adapter.calcolaCompatibilita(domande, rh, rg))
+                    .isInstanceOf(ModuloAIException.class);
         }
     }
 

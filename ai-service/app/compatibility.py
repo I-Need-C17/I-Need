@@ -13,13 +13,16 @@ from app.schemas import CompatibilityRequest, CompatibilityResponse, DomandaDTO,
 STRUCTURED_WEIGHT = 0.60
 SEMANTIC_WEIGHT = 0.40
 NORM_EPSILON = 1e-12
+GENDER_NORMALIZED_QUESTION_ID = "D-01"
 
 
-def normalize_closed_value(value: str) -> str:
-    """Normalizza testo, apostrofi e varianti maschile/femminile delle opzioni chiuse."""
+def normalize_closed_value(value: str, question_id: str | None = None) -> str:
+    """Normalizza testo, apostrofi e, per D-01, le varianti maschile/femminile."""
     cleaned = value.replace("\u2019", "'").replace("\u2018", "'")
     cleaned = " ".join(cleaned.split()).lower()
-    return re.sub(r"\bfumatrice\b", "fumatore", cleaned)
+    if question_id == GENDER_NORMALIZED_QUESTION_ID:
+        return re.sub(r"\bfumatrice\b", "fumatore", cleaned)
+    return cleaned
 
 
 def _clamp_unit(value: float) -> float:
@@ -49,7 +52,7 @@ def _validate_closed_answer(
 ) -> str | None:
     if not raw_value:
         return None
-    normalized = normalize_closed_value(raw_value)
+    normalized = normalize_closed_value(raw_value, question_id)
     if normalized not in canonical_options:
         raise ValueError(
             f"Risposta {party} '{raw_value}' non ammessa per la domanda {question_id}"
@@ -70,7 +73,9 @@ def _compute_structured_score(
             continue
 
         canonical_options = list(dict.fromkeys(
-            normalize_closed_value(opt) for opt in question.opzioni if opt.strip()
+            normalize_closed_value(opt, question.idDomanda)
+            for opt in question.opzioni
+            if opt.strip()
         ))
         if not canonical_options:
             raise ValueError(f"Nessuna opzione valida definita per la domanda {question.idDomanda}")
