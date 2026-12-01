@@ -2,6 +2,7 @@ package it.unisa.ineed.richieste;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -28,7 +29,9 @@ import it.unisa.ineed.config.GestoreEccezioniApi;
 import it.unisa.ineed.config.GestoreRisposteSicurezza;
 import it.unisa.ineed.config.SecurityConfig;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
+import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.Ruolo;
+import it.unisa.ineed.persistence.entity.StatoRichiesta;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 
 @WebMvcTest(PresentazioneRichiestaAbitativaControl.class)
@@ -107,12 +110,25 @@ class PresentazioneRichiestaAbitativaControlTest {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.verificaDati(any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(List.of());
-        when(richiestaAbitativaService.registra(any())).thenReturn(true);
+        doAnswer(invocation -> {
+            RichiestaAbitativa richiesta = invocation.getArgument(0);
+            richiesta.setCodice("RA-2027-0001");
+            richiesta.setAreaGeografica(area());
+            richiesta.setDataInizioPermanenza(LocalDate.of(2027, 2, 1));
+            richiesta.setDataFinePermanenza(LocalDate.of(2027, 6, 30));
+            richiesta.setStato(StatoRichiesta.ATTIVA);
+            return true;
+        }).when(richiestaAbitativaService).registra(any());
 
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
-                .andExpect(status().is2xxSuccessful());
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(jsonPath("$.codice").value("RA-2027-0001"))
+                .andExpect(jsonPath("$.area.id").value("AREA-MI-NAV"))
+                .andExpect(jsonPath("$.dataInizio").value("2027-02-01"))
+                .andExpect(jsonPath("$.dataFine").value("2027-06-30"))
+                .andExpect(jsonPath("$.stato").value("ATTIVA"));
         verify(richiestaAbitativaService).registra(
                 argThat(richiesta -> "U-GUEST-01".equals(richiesta.getGuest().getIdUtente())));
     }
