@@ -41,6 +41,7 @@ class RichiestaAbitativaRepository <<repository>> {
   + findByGuest(guest: UtenteRegistrato): List<RichiestaAbitativa>
   + findByStato(stato: StatoRichiesta): List<RichiestaAbitativa>
   + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoRichiesta): boolean
+  + findFirstByCodiceStartingWithOrderByCodiceDesc(prefisso: String): Optional<RichiestaAbitativa>
 }
 
 class RichiestaAbitativa <<entity>> {
