@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import jakarta.servlet.http.HttpServletRequest;
+import it.unisa.ineed.abitazione.AlloggioGiaRegistratoException;
 
 /**
  * Traduzione comune delle eccezioni dei Control in risposte JSON
@@ -44,6 +45,19 @@ public class GestoreEccezioniApi {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<RispostaErroreDTO> corpoNonLeggibile(HttpServletRequest request) {
         return risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RICHIESTA_NON_VALIDA, request);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<RispostaErroreDTO> datiAlloggioNonValidi(
+            IllegalArgumentException eccezione, HttpServletRequest request) {
+        String messaggio = eccezione.getMessage() == null ? MESSAGGIO_RICHIESTA_NON_VALIDA : eccezione.getMessage();
+        return risposta(HttpStatus.BAD_REQUEST, messaggio, request);
+    }
+
+    @ExceptionHandler(AlloggioGiaRegistratoException.class)
+    public ResponseEntity<RispostaErroreDTO> alloggioGiaRegistrato(
+            AlloggioGiaRegistratoException eccezione, HttpServletRequest request) {
+        return risposta(HttpStatus.CONFLICT, eccezione.getMessage(), request);
     }
 
     @ExceptionHandler(AuthenticationException.class)

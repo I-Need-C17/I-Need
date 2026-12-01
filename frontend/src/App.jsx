@@ -7,6 +7,8 @@ import { NAVIGAZIONE, RUOLI, SEZIONI, homeDelRuolo } from './navigazione.js';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SezioneInPreparazione from './pages/SezioneInPreparazione.jsx';
+import AbitazioneView from './pages/AbitazioneView.jsx';
+import AlloggioForm from './pages/AlloggioForm.jsx';
 
 /** Reindirizza alla home del ruolo, o al login se non c'è un accesso attivo. */
 function VersoHome() {
@@ -34,7 +36,13 @@ export default function App() {
               <Route
                 key={sezione.percorso}
                 path={sezione.percorso}
-                element={<SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />}
+                element={
+                  sezione.boundary === 'AbitazioneView'
+                    ? <AbitazioneView />
+                    : sezione.boundary === 'AlloggioForm'
+                      ? <AlloggioForm />
+                      : <SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />
+                }
               />
             ))}
           </Route>
