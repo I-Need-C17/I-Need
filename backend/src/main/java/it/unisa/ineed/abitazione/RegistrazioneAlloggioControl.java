@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
-import it.unisa.ineed.persistence.repository.AreaGeograficaRepository;
 import jakarta.validation.Valid;
 
 @RestController
@@ -24,12 +23,9 @@ import jakarta.validation.Valid;
 public class RegistrazioneAlloggioControl {
 
     private final AlloggioService alloggioService;
-    private final AreaGeograficaRepository areaGeograficaRepository;
 
-    public RegistrazioneAlloggioControl(AlloggioService alloggioService,
-            AreaGeograficaRepository areaGeograficaRepository) {
+    public RegistrazioneAlloggioControl(AlloggioService alloggioService) {
         this.alloggioService = Objects.requireNonNull(alloggioService);
-        this.areaGeograficaRepository = Objects.requireNonNull(areaGeograficaRepository);
     }
 
     @GetMapping("/aree")
@@ -51,8 +47,8 @@ public class RegistrazioneAlloggioControl {
     public ResponseEntity<AlloggioDTO> registraAlloggio(
             @Valid @RequestBody RichiestaAlloggioDTO richiesta,
             @AuthenticationPrincipal UtenteRegistrato host) {
-        AreaGeografica area = areaGeograficaRepository.findById(richiesta.idArea().trim())
-                .orElseThrow(() -> new IllegalArgumentException("Selezionare un'area geografica valida."));
+        AreaGeografica area = new AreaGeografica();
+        area.setIdArea(richiesta.idArea().trim());
 
         Alloggio alloggio = new Alloggio();
         alloggio.setHost(host);
@@ -62,7 +58,9 @@ public class RegistrazioneAlloggioControl {
         alloggio.setDataInizioDisponibilita(richiesta.dataInizioDisponibilita());
         alloggio.setDataFineDisponibilita(richiesta.dataFineDisponibilita());
 
-        alloggioService.registraAlloggio(alloggio);
+        if (!alloggioService.registraAlloggio(alloggio)) {
+            throw new IllegalStateException("Impossibile completare la registrazione dell'alloggio.");
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(AlloggioDTO.da(alloggio));
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -78,21 +79,33 @@ public class AlloggioService {
         if (host == null || host.getRuolo() != Ruolo.HOST) {
             throw new org.springframework.security.access.AccessDeniedException("Accesso consentito solo agli Host.");
         }
-        if (alloggioRepository.findByHost(host).isPresent()) {
-            throw new AlloggioGiaRegistratoException("L'Host possiede gia un alloggio registrato.");
-        }
         List<String> errori = verificaDatiAlloggio(a.getIndirizzo(), a.getTipologia(),
                 a.getAreaGeografica(), a.getDataInizioDisponibilita(), a.getDataFineDisponibilita());
         if (!errori.isEmpty()) {
             throw new IllegalArgumentException(String.join(" ", errori));
         }
 
-        a.setIndirizzo(a.getIndirizzo().trim());
-        a.setTipologia(a.getTipologia().trim());
-        a.setStato(StatoAlloggio.DISPONIBILE);
-        a.setCodice(generaCodice(a.getDataInizioDisponibilita().getYear()));
+        String idArea = a.getAreaGeografica().getIdArea();
+        if (idArea == null || idArea.isBlank()) {
+            throw new IllegalArgumentException("Selezionare un'area geografica valida.");
+        }
+
+        try {
+            if (host.getAlloggio() != null || alloggioRepository.findByHost(host).isPresent()) {
+                throw new AlloggioGiaRegistratoException("L'Host possiede gia un alloggio registrato.");
+            }
+            AreaGeografica area = areaGeograficaRepository.findById(idArea.trim())
+                    .orElseThrow(() -> new IllegalArgumentException("Selezionare un'area geografica valida."));
+            a.setAreaGeografica(area);
+            a.setIndirizzo(a.getIndirizzo().trim());
+            a.setTipologia(a.getTipologia().trim());
+            a.setStato(StatoAlloggio.DISPONIBILE);
+            a.setCodice(generaCodice(a.getDataInizioDisponibilita().getYear()));
+            alloggioRepository.save(a);
+        } catch (DataAccessException e) {
+            return Boolean.FALSE;
+        }
         host.setAlloggio(a);
-        alloggioRepository.save(a);
         return Boolean.TRUE;
     }
 
@@ -100,7 +113,7 @@ public class AlloggioService {
         if (host == null) {
             return null;
         }
-        return alloggioRepository.findByHost(host).orElse(null);
+        return alloggioRepository.findByHost(host).orElse(host.getAlloggio());
     }
 
     public Boolean coprePeriodo(Alloggio a, LocalDate inizio, LocalDate fine) {
