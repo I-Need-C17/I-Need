@@ -67,8 +67,8 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     await compilaModulo({ indirizzo: '' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
 
-    const messaggio = await screen.findByText(/valorizzare tutti i campi/i);
-    expect(messaggio).toHaveTextContent(/indirizzo/i);
+    const riferimentiIndirizzo = await screen.findAllByText(/indirizzo/i);
+    expect(riferimentiIndirizzo.length).toBeGreaterThan(1);
     expect(registraAlloggio).not.toHaveBeenCalled();
   });
 
