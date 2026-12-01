@@ -24,11 +24,9 @@ import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
 public class AlloggioService {
 
     private static final Set<String> TIPOLOGIE = Set.of(
-            "Stanza singola",
             "Stanza singola in appartamento condiviso",
-            "Stanza singola con bagno privato",
-            "Monolocale",
-            "Appartamento");
+            "Stanza doppia in appartamento condiviso",
+            "Appartamento intero");
 
     private final UtenteRegistratoRepository utenteRegistratoRepository;
     private final AlloggioRepository alloggioRepository;
@@ -100,7 +98,7 @@ public class AlloggioService {
             a.setIndirizzo(a.getIndirizzo().trim());
             a.setTipologia(a.getTipologia().trim());
             a.setStato(StatoAlloggio.DISPONIBILE);
-            a.setCodice(generaCodice(a.getDataInizioDisponibilita().getYear()));
+            a.setCodice(generaCodice(LocalDate.now().getYear()));
             alloggioRepository.save(a);
         } catch (DataAccessException e) {
             return Boolean.FALSE;

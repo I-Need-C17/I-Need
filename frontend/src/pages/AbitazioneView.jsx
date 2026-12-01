@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import { messaggioErrore } from '../services/apiClient.js';
 import { recuperaAlloggio } from '../services/abitazioneService.js';
 
 export default function AbitazioneView() {
-  const [alloggio, setAlloggio] = useState(undefined);
+  const location = useLocation();
+  const [alloggio, setAlloggio] = useState(location.state?.alloggio);
   const [errore, setErrore] = useState('');
+  const messaggioSuccesso = location.state?.messaggioSuccesso ?? '';
 
   useEffect(() => {
     recuperaAlloggio()
-      .then((risposta) => setAlloggio(risposta.status === 204 ? null : risposta.data))
-      .catch((e) => setErrore(messaggioErrore(e, 'Impossibile recuperare l\'abitazione.')));
-  }, []);
+      .then((risposta) => setAlloggio(
+        risposta.status === 204 ? location.state?.alloggio ?? null : risposta.data,
+      ))
+      .catch((e) => {
+        setAlloggio(location.state?.alloggio ?? null);
+        setErrore(messaggioErrore(e, 'Impossibile recuperare l\'abitazione.'));
+      });
+  }, [location.state]);
 
   if (alloggio === undefined) {
     return <h1 className="fw-bold mb-4">La mia abitazione</h1>;
@@ -21,6 +28,7 @@ export default function AbitazioneView() {
   return (
     <>
       <h1 className="fw-bold mb-4">La mia abitazione</h1>
+      <AreaMessaggi tipo="successo" testo={messaggioSuccesso} />
       <AreaMessaggi tipo="errore" testo={errore} />
       {!alloggio ? (
         <>
