@@ -266,24 +266,54 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta({ zona: '' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByText('Selezionare una zona o quartiere.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Zona o quartiere')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('');
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
     expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
     expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-06-30');
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['TC_GR_1.4', '2027-06-30', '2027-02-01'],
-    ['TC_GR_1.5', '2027-02-01', '2027-02-01'],
-  ])('%s conserva i dati ma rifiuta un periodo non valido', async (_frame, inizio, fine) => {
+  it('TC_GR_1.4 evidenzia entrambe le date, conserva i valori e consente la correzione e il reinvio', async () => {
     await apriNuovaRichiesta();
-    compilaRichiesta({ inizio, fine });
+    compilaRichiesta({ inizio: '2027-06-30', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByLabelText('Data di inizio')).toHaveValue(inizio);
-    expect(screen.getByLabelText('Data di fine')).toHaveValue(fine);
+    expect(await screen.findAllByText('La data di fine deve essere successiva alla data di inizio.'))
+      .toHaveLength(2);
+    expect(screen.getByLabelText('Città')).toHaveValue('Milano');
+    expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('Navigli');
+    expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-06-30');
+    expect(screen.getByLabelText('Data di inizio')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine')).toHaveClass('is-invalid');
+    expect(presentaRichiesta).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Data di inizio'), { target: { value: '2027-02-01' } });
+    fireEvent.change(screen.getByLabelText('Data di fine'), { target: { value: '2027-06-30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
+
+    expect(await screen.findByText(/Richiesta abitativa creata con successo/i)).toBeInTheDocument();
+    expect(presentaRichiesta).toHaveBeenCalledTimes(1);
+    expect(presentaRichiesta).toHaveBeenCalledWith({
+      areaId: 'AREA-MI-NAV',
+      dataInizio: '2027-02-01',
+      dataFine: '2027-06-30',
+    });
+  });
+
+  it('TC_GR_1.5 evidenzia entrambe le date quando coincidono e non invia la richiesta', async () => {
+    await apriNuovaRichiesta();
+    compilaRichiesta({ inizio: '2027-02-01', fine: '2027-02-01' });
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
+
+    expect(await screen.findAllByText('La data di fine deve essere successiva alla data di inizio.'))
+      .toHaveLength(2);
+    expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di inizio')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine')).toHaveClass('is-invalid');
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
