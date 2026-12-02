@@ -16,11 +16,13 @@ class RichiestaAbitativaService <<service>> {
   - propostaAbbinamentoRepository: PropostaAbbinamentoRepository
   - convivenzaRepository: ConvivenzaRepository
   - rispostaRepository: RispostaRepository
+  - domandaRepository: DomandaRepository
   --
   + elencaAree(): List<AreaGeografica>
   + puoPresentareRichiesta(guest: UtenteRegistrato): Boolean
   + motivoBloccoPresentazione(guest: UtenteRegistrato): String
   + creaRichiesta(guest: UtenteRegistrato, area: AreaGeografica, dataInizio: Data, dataFine: Data): RichiestaAbitativa
+  + creaRichiesta(guest: UtenteRegistrato, areaId: String, dataInizio: Data, dataFine: Data): RichiestaAbitativa
   + verificaDati(area: AreaGeografica, dataInizio: Data, dataFine: Data): List<String>
   + registra(r: RichiestaAbitativa): Boolean
   + recuperaRichieste(guest: UtenteRegistrato): List<RichiestaAbitativa>
@@ -206,6 +208,26 @@ class Convivenza <<entity>> {
   + setGuest(guest: UtenteRegistrato): void
   + getAlloggio(): Alloggio
   + setAlloggio(alloggio: Alloggio): void
+}
+
+class DomandaRepository <<repository>> {
+  + findByQuestionario(questionario: QuestionarioPreferenze): List<Domanda>
+}
+
+note right of DomandaRepository
+  extends JpaRepository<Domanda, String>
+end note
+
+RichiestaAbitativaService ..> DomandaRepository : <<use>>
+DomandaRepository ..> Domanda : <<use>>
+
+class Domanda <<entity>> {
+  - idDomanda: String
+  - testo: String
+}
+
+class QuestionarioPreferenze <<entity>> {
+  - idQuestionario: String
 }
 
 enum Ruolo {

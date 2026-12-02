@@ -44,7 +44,6 @@ class Alloggio <<entity>> {
   - dataFineDisponibilita: Data
   - stato: StatoAlloggio
   + getAreaGeografica(): AreaGeografica
-  + coprePeriodo(inizio: Data, fine: Data): Boolean
 }
 
 class PropostaAbbinamento <<entity>> {
