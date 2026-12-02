@@ -1,6 +1,7 @@
 package it.unisa.ineed.matching;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,12 +13,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.abitazione.AlloggioService;
@@ -76,6 +83,31 @@ class MatchingServiceTest {
                 convivenzaRepository,
                 alloggioService,
                 moduloAIClient);
+        impostaAutenticazione(utente("U-OP-01", Ruolo.OPERATOR));
+    }
+
+    @AfterEach
+    void pulisciSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void avviaRicercaHostRifiutaLAccessoSenzaAutenticazione() {
+        SecurityContextHolder.clearContext();
+
+        assertThatThrownBy(
+                () -> service.avviaRicercaHost(richiesta(area("AREA-MI-NAV", "Milano", "Navigli"))))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void avviaRicercaHostRifiutaRuoliDiversiDaOperator() {
+        UtenteRegistrato guest = utente("U-GUEST-AUTH", Ruolo.GUEST);
+        impostaAutenticazione(guest);
+
+        assertThatThrownBy(
+                () -> service.avviaRicercaHost(richiesta(area("AREA-MI-NAV", "Milano", "Navigli"))))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
@@ -378,6 +410,16 @@ class MatchingServiceTest {
         utente.setIdUtente(id);
         utente.setRuolo(ruolo);
         return utente;
+    }
+
+    private static void impostaAutenticazione(UtenteRegistrato utente) {
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        utente,
+                        "token",
+                        List.of(new SimpleGrantedAuthority("ROLE_" + utente.getRuolo().name()))));
+        SecurityContextHolder.setContext(securityContext);
     }
 
     private static Risposta risposta(UtenteRegistrato utente, Domanda domanda) {

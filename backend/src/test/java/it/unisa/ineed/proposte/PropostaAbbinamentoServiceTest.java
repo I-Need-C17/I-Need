@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +21,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -99,6 +105,48 @@ class PropostaAbbinamentoServiceTest {
         alloggio.setStato(StatoAlloggio.DISPONIBILE);
         alloggio.setDataInizioDisponibilita(INIZIO);
         alloggio.setDataFineDisponibilita(FINE);
+        impostaAutenticazione(operator);
+    }
+
+    @AfterEach
+    void pulisciSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void avviaPropostaRifiutaLAccessoSenzaAutenticazione() {
+        SecurityContextHolder.clearContext();
+
+        assertThatThrownBy(() -> service.avviaProposta(CODICE_RICHIESTA, ID_HOST, operator))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void avviaPropostaRifiutaUnRuoloDiversoDaOperator() {
+        impostaAutenticazione(utente("U-GUEST-AUTH", Ruolo.GUEST));
+
+        assertThatThrownBy(() -> service.avviaProposta(CODICE_RICHIESTA, ID_HOST, operator))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void registraPropostaRifiutaLAccessoSenzaAutenticazione() {
+        SecurityContextHolder.clearContext();
+        PropostaAbbinamento proposta = new PropostaAbbinamento(host, richiesta, operator);
+
+        assertThatThrownBy(() -> service.registraProposta(proposta))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void registraPropostaRifiutaUnRuoloDiversoDaOperator() {
+        impostaAutenticazione(utente("U-GUEST-AUTH", Ruolo.GUEST));
+        PropostaAbbinamento proposta = new PropostaAbbinamento(host, richiesta, operator);
+
+        assertThatThrownBy(() -> service.registraProposta(proposta))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
     }
 
     @Test
@@ -287,6 +335,9 @@ class PropostaAbbinamentoServiceTest {
     private void configuraHostERichiesta() {
         configuraRichiesta();
         when(utenteRegistratoRepository.findById(ID_HOST)).thenReturn(Optional.of(host));
+        lenient().when(utenteRegistratoRepository.findByIdForUpdate(ID_HOST)).thenReturn(Optional.of(host));
+        lenient().when(utenteRegistratoRepository.findByIdForUpdate(guest.getIdUtente()))
+                .thenReturn(Optional.of(guest));
         when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
     }
 
@@ -323,5 +374,15 @@ class PropostaAbbinamentoServiceTest {
         utente.setIdUtente(id);
         utente.setRuolo(ruolo);
         return utente;
+    }
+
+    private static void impostaAutenticazione(UtenteRegistrato utente) {
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        utente,
+                        "token",
+                        List.of(new SimpleGrantedAuthority("ROLE_" + utente.getRuolo().name()))));
+        SecurityContextHolder.setContext(securityContext);
     }
 }
