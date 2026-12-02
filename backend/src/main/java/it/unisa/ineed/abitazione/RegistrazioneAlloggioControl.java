@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unisa.ineed.persistence.entity.Alloggio;
-import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import jakarta.validation.Valid;
 
@@ -47,24 +46,12 @@ public class RegistrazioneAlloggioControl {
     public ResponseEntity<AlloggioDTO> registraAlloggio(
             @Valid @RequestBody RichiestaAlloggioDTO richiesta,
             @AuthenticationPrincipal UtenteRegistrato host) {
-        AreaGeografica area = new AreaGeografica();
-        area.setIdArea(richiesta.idArea().trim());
-
-        Alloggio alloggio = new Alloggio();
-        alloggio.setHost(host);
-        alloggio.setAreaGeografica(area);
-        alloggio.setIndirizzo(richiesta.indirizzo());
-        alloggio.setTipologia(richiesta.tipologia());
-        alloggio.setDataInizioDisponibilita(richiesta.dataInizioDisponibilita());
-        alloggio.setDataFineDisponibilita(richiesta.dataFineDisponibilita());
+        Alloggio alloggio = alloggioService.creaAlloggio(host, richiesta.idArea(), richiesta.indirizzo(),
+                richiesta.tipologia(), richiesta.dataInizioDisponibilita(), richiesta.dataFineDisponibilita());
 
         if (!alloggioService.registraAlloggio(alloggio)) {
             throw new IllegalStateException("Impossibile completare la registrazione dell'alloggio.");
         }
-        Alloggio registrato = alloggioService.recuperaAlloggio(host);
-        if (registrato == null) {
-            throw new IllegalStateException("Registrazione completata senza un alloggio recuperabile.");
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(AlloggioDTO.da(registrato));
+        return ResponseEntity.status(HttpStatus.CREATED).body(AlloggioDTO.da(alloggio));
     }
 }

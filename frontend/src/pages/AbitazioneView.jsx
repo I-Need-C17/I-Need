@@ -6,36 +6,34 @@ import { recuperaAlloggio } from '../services/abitazioneService.js';
 
 export default function AbitazioneView() {
   const location = useLocation();
-  const [alloggio, setAlloggio] = useState(location.state?.alloggio);
+  const [alloggio, setAlloggio] = useState(null);
+  const [caricamento, setCaricamento] = useState(true);
   const [errore, setErrore] = useState('');
   const messaggioSuccesso = location.state?.messaggioSuccesso ?? '';
 
   useEffect(() => {
+    setCaricamento(true);
+    setErrore('');
     recuperaAlloggio()
-      .then((risposta) => setAlloggio(
-        risposta.status === 204 ? location.state?.alloggio ?? null : risposta.data,
-      ))
+      .then((risposta) => setAlloggio(risposta.status === 204 ? null : risposta.data))
       .catch((e) => {
-        setAlloggio(location.state?.alloggio ?? null);
+        setAlloggio(null);
         setErrore(messaggioErrore(e, 'Impossibile recuperare l\'abitazione.'));
-      });
+      })
+      .finally(() => setCaricamento(false));
   }, [location.state]);
-
-  if (alloggio === undefined) {
-    return <h1 className="fw-bold mb-4">La mia abitazione</h1>;
-  }
 
   return (
     <>
       <h1 className="fw-bold mb-4">La mia abitazione</h1>
       <AreaMessaggi tipo="successo" testo={messaggioSuccesso} />
       <AreaMessaggi tipo="errore" testo={errore} />
-      {!alloggio ? (
+      {!caricamento && !errore && !alloggio ? (
         <>
-          <div className="p-4 bg-light border rounded-3 mb-3">Nessuna abitazione registrata.</div>
+          <div className="p-4 bg-light border rounded-3 mb-3">Non hai ancora inserito un’abitazione</div>
           <Link className="btn btn-primary" to="/host/abitazione/nuova">Inserisci abitazione</Link>
         </>
-      ) : (
+      ) : !caricamento && !errore && alloggio ? (
         <div className="card" data-uc="UC_GA_1" data-boundary="AbitazioneView">
           <div className="card-body">
             <h2 className="h5">{alloggio.codice}</h2>
@@ -48,7 +46,7 @@ export default function AbitazioneView() {
             <p className="mb-0">Stato: Disponibile</p>
           </div>
         </div>
-      )}
+      ) : null}
     </>
   );
 }

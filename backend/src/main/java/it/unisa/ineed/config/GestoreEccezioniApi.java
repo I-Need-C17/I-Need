@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import jakarta.servlet.http.HttpServletRequest;
 import it.unisa.ineed.abitazione.AlloggioGiaRegistratoException;
+import it.unisa.ineed.abitazione.DatiAlloggioNonValidiException;
 
 /**
  * Traduzione comune delle eccezioni dei Control in risposte JSON
@@ -35,11 +36,20 @@ public class GestoreEccezioniApi {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<RispostaErroreDTO> datiNonValidi(MethodArgumentNotValidException eccezione,
             HttpServletRequest request) {
-        String messaggio = eccezione.getBindingResult().getFieldErrors().stream()
+        var errori = eccezione.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
-                .findFirst()
-                .orElse(MESSAGGIO_RICHIESTA_NON_VALIDA);
+                .distinct()
+                .toList();
+        String messaggio = isRegistrazioneAlloggio(request)
+                ? String.join(" ", errori)
+                : errori.stream().findFirst().orElse(MESSAGGIO_RICHIESTA_NON_VALIDA);
         return risposta(HttpStatus.BAD_REQUEST, messaggio, request);
+    }
+
+    @ExceptionHandler(DatiAlloggioNonValidiException.class)
+    public ResponseEntity<RispostaErroreDTO> datiAlloggioNonValidi(
+            DatiAlloggioNonValidiException eccezione, HttpServletRequest request) {
+        return risposta(HttpStatus.BAD_REQUEST, eccezione.getMessage(), request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -88,5 +98,9 @@ public class GestoreEccezioniApi {
             HttpServletRequest request) {
         return ResponseEntity.status(stato)
                 .body(RispostaErroreDTO.di(stato.value(), stato.getReasonPhrase(), messaggio, request.getRequestURI()));
+    }
+
+    private static boolean isRegistrazioneAlloggio(HttpServletRequest request) {
+        return "/api/v1/abitazione".equals(request.getServletPath());
     }
 }
