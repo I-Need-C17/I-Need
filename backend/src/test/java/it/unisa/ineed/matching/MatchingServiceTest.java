@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -248,6 +249,63 @@ class MatchingServiceTest {
 
         assertThat(graduatoriaConUnSoloHost.keySet()).containsExactly(emanuele);
         assertThat(graduatoriaConUnSoloHost.values()).containsExactly(0.87);
+    }
+
+    @Test
+    void TC_GM_1_10_inviaAlClientTutteLeDomandeELeRisposteDelQuestionario() {
+        AreaGeografica area = area("AREA-MI-NAV", "Milano", "Navigli");
+        RichiestaAbitativa richiesta = richiesta(area);
+        UtenteRegistrato host = utente("U-HOST-01", Ruolo.HOST);
+        Alloggio alloggio = alloggio(host, area);
+        QuestionarioPreferenze questionario = new QuestionarioPreferenze();
+        questionario.setIdQuestionario("QP-01");
+        List<String> idDomande = List.of("D-01", "D-02", "D-03", "D-04", "D-05");
+        List<Domanda> domande = new ArrayList<>();
+        List<Risposta> risposteHost = new ArrayList<>();
+        List<Risposta> risposteGuest = new ArrayList<>();
+
+        for (int indice = 0; indice < idDomande.size(); indice++) {
+            String idDomanda = idDomande.get(indice);
+            Domanda domanda = new Domanda();
+            domanda.setIdDomanda(idDomanda);
+            domanda.setTesto("Domanda " + idDomanda);
+            domanda.setOpzioni(indice < 3 ? "[\"Risposta\"]" : "[]");
+            domanda.setQuestionario(questionario);
+            domande.add(domanda);
+
+            Risposta rispostaHostCorrente = risposta(host, domanda);
+            rispostaHostCorrente.setValore("Risposta host " + idDomanda);
+            risposteHost.add(rispostaHostCorrente);
+
+            Risposta rispostaGuestCorrente = risposta(richiesta.getGuest(), domanda);
+            rispostaGuestCorrente.setValore("Risposta guest " + idDomanda);
+            risposteGuest.add(rispostaGuestCorrente);
+        }
+        questionario.setDomande(domande);
+        host.setRisposte(risposteHost);
+        richiesta.getGuest().setRisposte(risposteGuest);
+
+        when(utenteRegistratoRepository.findByRuolo(Ruolo.HOST)).thenReturn(List.of(host));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
+        when(alloggioService.coprePeriodo(alloggio, INIZIO, FINE)).thenReturn(true);
+        lenient().when(questionarioPreferenzeRepository.findAll()).thenReturn(List.of(questionario));
+        lenient().when(questionarioPreferenzeRepository.findById("QP-01"))
+                .thenReturn(java.util.Optional.of(questionario));
+        lenient().when(domandaRepository.findByQuestionario(questionario)).thenReturn(domande);
+        lenient().when(domandaRepository.findAll()).thenReturn(domande);
+        when(rispostaRepository.findByConvivente(host)).thenReturn(risposteHost);
+        when(rispostaRepository.findByConvivente(richiesta.getGuest())).thenReturn(risposteGuest);
+        when(moduloAIClient.calcolaCompatibilita(
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyList()))
+                .thenReturn(0.87);
+
+        assertThat(service.avviaRicercaHost(richiesta)).containsEntry(host, 0.87);
+        verify(moduloAIClient).calcolaCompatibilita(
+                org.mockito.ArgumentMatchers.argThat(ricevute -> ricevute.equals(domande)),
+                org.mockito.ArgumentMatchers.argThat(ricevute -> ricevute.equals(risposteHost)),
+                org.mockito.ArgumentMatchers.argThat(ricevute -> ricevute.equals(risposteGuest)));
     }
 
     @Test
