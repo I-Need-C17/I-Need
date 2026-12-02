@@ -113,6 +113,18 @@ class PropostaAbbinamentoServiceTest {
     }
 
     @Test
+    void individuaHostRestituisceHostValidoEOttiene404SeAssente() {
+        when(utenteRegistratoRepository.findById(ID_HOST)).thenReturn(Optional.of(host));
+        when(utenteRegistratoRepository.findById("U-HOST-404")).thenReturn(Optional.empty());
+
+        assertThat(service.individuaHost(ID_HOST)).isSameAs(host);
+        assertThatThrownBy(() -> service.individuaHost("U-HOST-404"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                        .isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
     void getDettagliGeneraliEsponeSoloLeRisposteAlleDomandeChiuse() {
         host.setNome("Emanuele");
         host.setCognome("Russo");
@@ -161,6 +173,30 @@ class PropostaAbbinamentoServiceTest {
                         .isEqualTo(HttpStatus.CONFLICT))
                 .hasMessageContaining("Host");
         verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void TC_GM_1_1_avviaPropostaRifiutaUnaRichiestaNonAttiva() {
+        richiesta.setStato(StatoRichiesta.ANNULLATA);
+        configuraHostERichiesta();
+
+        assertThatThrownBy(() -> service.avviaProposta(CODICE_RICHIESTA, ID_HOST, operator))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                        .isEqualTo(HttpStatus.CONFLICT));
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void recuperaDettaglioRifiutaHostCheNonCopreIlPeriodoRichiesto() {
+        configuraHostERichiesta();
+        when(matchingService.corrisponde(area, area)).thenReturn(true);
+        when(alloggioService.coprePeriodo(alloggio, INIZIO, FINE)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.recuperaDettaglioHostIdoneo(CODICE_RICHIESTA, ID_HOST))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                        .isEqualTo(HttpStatus.CONFLICT));
     }
 
     @Test
@@ -226,6 +262,18 @@ class PropostaAbbinamentoServiceTest {
         assertThat(proposta.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
         assertThat(proposta.getEsitoHost()).isEqualTo(EsitoRisposta.IN_ATTESA);
         assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+    }
+
+    @Test
+    void TC_GM_1_7_avviaPropostaConverteIlFallimentoDelSalvataggioInErroreTecnico() {
+        configuraAvvioValido();
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        assertThatThrownBy(() -> service.avviaProposta(CODICE_RICHIESTA, ID_HOST, operator))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                        .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
     }
 
     private void configuraAvvioValido() {

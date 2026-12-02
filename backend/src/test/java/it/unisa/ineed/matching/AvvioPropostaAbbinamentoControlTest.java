@@ -205,6 +205,34 @@ class AvvioPropostaAbbinamentoControlTest {
     }
 
     @Test
+    void dettaglioHostInesistenteRestituisce404NelFormatoComune() throws Exception {
+        when(propostaAbbinamentoService.recuperaDettaglioHostIdoneo("RA-2027-0001", "U-HOST-404"))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Host non trovato"));
+
+        mockMvc.perform(get(PERCORSO + "/richieste/RA-2027-0001/host/U-HOST-404")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.stato").value(404))
+                .andExpect(jsonPath("$.errore").value("Not Found"))
+                .andExpect(jsonPath("$.messaggio").value("Host non trovato"))
+                .andExpect(jsonPath("$.percorso").value(
+                        PERCORSO + "/richieste/RA-2027-0001/host/U-HOST-404"));
+    }
+
+    @Test
+    void dettaglioHostNonIdoneoRestituisce409NelFormatoComune() throws Exception {
+        when(propostaAbbinamentoService.recuperaDettaglioHostIdoneo("RA-2027-0001", "U-HOST-02"))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Host non idoneo"));
+
+        mockMvc.perform(get(PERCORSO + "/richieste/RA-2027-0001/host/U-HOST-02")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.stato").value(409))
+                .andExpect(jsonPath("$.errore").value("Conflict"))
+                .andExpect(jsonPath("$.messaggio").value("Host non idoneo"));
+    }
+
+    @Test
     void erroreDelModuloAiRestituisce503() throws Exception {
         RichiestaAbitativa richiesta = richiesta(StatoRichiesta.ATTIVA);
         when(richiestaAbitativaService.recuperaRichiesta("RA-2027-0001")).thenReturn(richiesta);
@@ -237,6 +265,40 @@ class AvvioPropostaAbbinamentoControlTest {
                         .content(bodyProposta()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.messaggio").value("Guest non disponibile"));
+    }
+
+    @Test
+    void invioRifiutaRichiestaNonAttivaEHostInesistente() throws Exception {
+        when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", "U-HOST-01", operator))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Richiesta non attiva"));
+        when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", "U-HOST-404", operator))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Host non trovato"));
+        when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", "U-HOST-02", operator))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Host non idoneo"));
+
+        mockMvc.perform(post(PERCORSO + "/proposte")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyProposta()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.stato").value(409))
+                .andExpect(jsonPath("$.messaggio").value("Richiesta non attiva"));
+
+        mockMvc.perform(post(PERCORSO + "/proposte")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codiceRichiesta\":\"RA-2027-0001\",\"idHost\":\"U-HOST-404\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.stato").value(404))
+                .andExpect(jsonPath("$.messaggio").value("Host non trovato"));
+
+        mockMvc.perform(post(PERCORSO + "/proposte")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codiceRichiesta\":\"RA-2027-0001\",\"idHost\":\"U-HOST-02\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.stato").value(409))
+                .andExpect(jsonPath("$.messaggio").value("Host non idoneo"));
     }
 
     @Test

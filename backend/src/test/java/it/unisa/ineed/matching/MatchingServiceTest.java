@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.abitazione.AlloggioService;
 import it.unisa.ineed.persistence.entity.Alloggio;
@@ -121,6 +123,21 @@ class MatchingServiceTest {
     }
 
     @Test
+    void TC_GM_1_1_avviaRicercaHostRifiutaUnaRichiestaNonAttiva() {
+        RichiestaAbitativa richiesta = richiesta(area("AREA-MI-NAV", "Milano", "Navigli"));
+        richiesta.setStato(StatoRichiesta.ABBINATA);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.avviaRicercaHost(richiesta))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                        .isEqualTo(HttpStatus.CONFLICT));
+        verify(moduloAIClient, never()).calcolaCompatibilita(
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
     void verificaAssenzaImpegniGestisceHostGuestEPeriodoInvertito() {
         UtenteRegistrato host = utente("U-HOST-01", Ruolo.HOST);
         UtenteRegistrato guest = utente("U-GUEST-01", Ruolo.GUEST);
@@ -133,6 +150,31 @@ class MatchingServiceTest {
         assertThat(service.verificaAssenzaImpegni(host, INIZIO, FINE)).isTrue();
         assertThat(service.verificaAssenzaImpegni(guest, INIZIO, FINE)).isFalse();
         assertThat(service.verificaAssenzaImpegni(host, FINE, INIZIO)).isFalse();
+    }
+
+    @Test
+    void verificaAssenzaImpegniEscludeHostEGuestConConvivenzaAttiva() {
+        UtenteRegistrato host = utente("U-HOST-01", Ruolo.HOST);
+        UtenteRegistrato guest = utente("U-GUEST-01", Ruolo.GUEST);
+        when(propostaAbbinamentoRepository.existsByHostAndStato(host, StatoProposta.IN_ATTESA_RISPOSTA))
+                .thenReturn(false);
+        when(convivenzaRepository.existsByHostAndStato(host, StatoConvivenza.ATTIVA)).thenReturn(true);
+        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
+                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(false);
+        when(convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA)).thenReturn(true);
+
+        assertThat(service.verificaAssenzaImpegni(host, INIZIO, FINE)).isFalse();
+        assertThat(service.verificaAssenzaImpegni(guest, INIZIO, FINE)).isFalse();
+    }
+
+    @Test
+    void corrispondeRiconosceLaStessaAreaEEscludeUnaZonaDiversa() {
+        AreaGeografica areaRichiesta = area("AREA-MI-NAV", "Milano", "Navigli");
+        AreaGeografica areaAlloggio = area("AREA-MI-NAV", "Milano", "Navigli");
+        AreaGeografica altraArea = area("AREA-MI-ISO", "Milano", "Isola");
+
+        assertThat(service.corrisponde(areaRichiesta, areaAlloggio)).isTrue();
+        assertThat(service.corrisponde(areaRichiesta, altraArea)).isFalse();
     }
 
     @Test
@@ -200,6 +242,51 @@ class MatchingServiceTest {
 
         assertThat(graduatoria.keySet()).containsExactly(emanuele, paolo);
         assertThat(graduatoria.values()).containsExactly(0.87, 0.72);
+
+        lenient().when(alloggioService.coprePeriodo(alloggioPaolo, INIZIO, FINE)).thenReturn(false);
+        Map<UtenteRegistrato, Double> graduatoriaConUnSoloHost = serviceConStub.avviaRicercaHost(richiesta);
+
+        assertThat(graduatoriaConUnSoloHost.keySet()).containsExactly(emanuele);
+        assertThat(graduatoriaConUnSoloHost.values()).containsExactly(0.87);
+    }
+
+    @Test
+    void TC_GM_1_6_propagaErroreModuloAiPerUnHostIdoneo() {
+        AreaGeografica area = area("AREA-MI-NAV", "Milano", "Navigli");
+        RichiestaAbitativa richiesta = richiesta(area);
+        UtenteRegistrato host = utente("U-HOST-01", Ruolo.HOST);
+        Alloggio alloggio = alloggio(host, area);
+        QuestionarioPreferenze questionario = new QuestionarioPreferenze();
+        questionario.setIdQuestionario("QP-01");
+        Domanda domanda = new Domanda();
+        domanda.setIdDomanda("D-01");
+        domanda.setTesto("Abitudine al fumo");
+        domanda.setOpzioni("[\"Non fumatore\"]");
+        domanda.setQuestionario(questionario);
+        questionario.setDomande(List.of(domanda));
+        List<Risposta> risposteHost = List.of(risposta(host, domanda));
+        List<Risposta> risposteGuest = List.of(risposta(richiesta.getGuest(), domanda));
+        host.setRisposte(risposteHost);
+        richiesta.getGuest().setRisposte(risposteGuest);
+        when(utenteRegistratoRepository.findByRuolo(Ruolo.HOST)).thenReturn(List.of(host));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
+        when(alloggioService.coprePeriodo(alloggio, INIZIO, FINE)).thenReturn(true);
+        lenient().when(questionarioPreferenzeRepository.findAll()).thenReturn(List.of(questionario));
+        lenient().when(questionarioPreferenzeRepository.findById("QP-01"))
+                .thenReturn(java.util.Optional.of(questionario));
+        lenient().when(domandaRepository.findByQuestionario(questionario)).thenReturn(List.of(domanda));
+        lenient().when(domandaRepository.findAll()).thenReturn(List.of(domanda));
+        when(rispostaRepository.findByConvivente(host)).thenReturn(risposteHost);
+        when(rispostaRepository.findByConvivente(richiesta.getGuest())).thenReturn(risposteGuest);
+        when(moduloAIClient.calcolaCompatibilita(
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyList()))
+                .thenThrow(new ModuloAIException("Errore simulato del Modulo AI"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.avviaRicercaHost(richiesta))
+                .isInstanceOf(ModuloAIException.class)
+                .hasMessage("Errore simulato del Modulo AI");
     }
 
     private static RichiestaAbitativa richiesta(AreaGeografica area) {

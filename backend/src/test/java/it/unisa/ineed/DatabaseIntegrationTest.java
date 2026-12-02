@@ -136,6 +136,29 @@ class DatabaseIntegrationTest {
     }
 
     @Test
+    void registraPropostaPostgresPersisteLaPropostaConStatiIniziali() {
+        AreaGeografica area = creaArea("AREA-GM-02", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-02", "Emanuele", "Russo", "emanuele.gm2@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-02", "Marco", "Rossi", "marco.gm2@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-02", "Luigi", "Bianchi", "luigi.gm2@example.test", Ruolo.OPERATOR);
+        RichiestaAbitativa richiesta = creaRichiesta("RA-2027-0002", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        PropostaAbbinamento proposta = new PropostaAbbinamento(host, richiesta, operator);
+
+        assertThat(propostaAbbinamentoService.registraProposta(proposta)).isTrue();
+
+        PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+        assertThat(proposta.getCodice()).matches("PA-\\d{4}-\\d{4}");
+        assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+        assertThat(persistita.getEsitoHost()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(persistita.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
+    }
+
+    @Test
     void TC_GM_1_7_registraPropostaRitornaFalseSenzaRecordParzialeSuVincoloPostgres() {
         long propostePrima = propostaAbbinamentoRepository.count();
 
