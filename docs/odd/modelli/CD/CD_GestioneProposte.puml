@@ -306,38 +306,17 @@ enum StatoConvivenza {
 }
 
 note right of PropostaAbbinamentoService
-  avviaProposta(...) in unica transazione @Transactional verifica il ruolo OPERATOR,
-  recupera la richiesta tramite RichiestaAbitativaService.recuperaRichiesta(codiceRichiesta)
-  secondo il pattern Façade, verifica richiesta ATTIVA, Host valido e idoneità
-  server-side dell'Host rispetto alla richiesta (alloggio recuperato tramite
-  AlloggioService.recuperaAlloggio(host), area compatibile con MatchingService.corrisponde
-  e copertura periodo con AlloggioService.coprePeriodo), riesegue verificaDisponibilitaParti
-  distinguendo indisponibilità Host (IP2) e Guest (IP3), e invoca la routine privata interna
-  di persistenza (codice univoco PA-AAAA-NNNN con anno di registrazione e primo progressivo
-  libero 0001..9999, stato IN_ATTESA_RISPOSTA, esitoHost e esitoGuest IN_ATTESA, saveAndFlush,
-  lasciando la richiesta ATTIVA), restituendo l'entity persistita.
-  Il Control invoca solo avviaProposta(...) e non costruisce entity.
-  avviaProposta(...) e registraProposta(p) non si invocano a vicenda ma condividono
-  la stessa routine privata interna di persistenza: avviaProposta la esegue nella propria
-  unica transazione @Transactional, mentre registraProposta(p): Boolean la esegue in una
-  transazione isolata (Propagation.NOT_SUPPORTED + TransactionTemplate PROPAGATION_REQUIRES_NEW)
-  intercettando DataAccessException fuori dalla transazione per restituire false senza
-  effetti parziali né UnexpectedRollbackException.
-  getDettagliGenerali(host) sostituisce la tupla astratta (profilo, preferenze) con il DTO
-  applicativo DettaglioHostDTO: profilo Host, alloggio recuperato tramite AlloggioService e
-  sole risposte chiuse del questionario ordinate D-01, D-02, D-03 (escludendo D-04..D-05, TCS §2.5).
-  recuperaDettaglioHostIdoneo(codiceRichiesta, idHost) verifica ruolo OPERATOR, richiesta
-  esistente e ATTIVA (RichiestaAbitativaService.recuperaRichiesta), Host valido (individuaHost)
-  e idoneità strutturale dell'alloggio rispetto alla richiesta (AlloggioService.recuperaAlloggio,
-  MatchingService.corrisponde, AlloggioService.coprePeriodo), delegando poi a
-  getDettagliGenerali(host); non blocca su impegni sopravvenuti (verificati da
-  verificaDisponibilitaParti in avviaProposta, come richiesto da TC_GM_1.4 e TC_GM_1.5).
-  Perimetro condiviso con UC_GM_2 (#47): in #46 si implementano solo individuaHost,
-  getDettagliGenerali, recuperaDettaglioHostIdoneo, verificaDisponibilitaParti, avviaProposta
-  e registraProposta;
-  le operazioni di risposta/convivenza (recuperaProposteRicevute, individuaProposta,
-  componiDettaglio, verificaPuoRispondere, accetta, rifiuta, accettataDaEntrambi,
-  avviaConvivenza) e la chiusura della proposta competono a #47.
+  avviaProposta verifica ruolo OPERATOR, richiesta ATTIVA (tramite RichiestaAbitativaService),
+  idoneità strutturale dell'alloggio (AlloggioService, MatchingService) e disponibilità
+  delle parti, quindi crea e persiste atomicamente la proposta (codice PA-AAAA-NNNN,
+  stato IN_ATTESA_RISPOSTA, esiti IN_ATTESA) lasciando la richiesta ATTIVA.
+  registraProposta(p) mantiene firma e contratto Boolean, restituendo false in caso di
+  errore di persistenza senza effetti parziali e senza sovrapporre transazioni ad avviaProposta.
+  getDettagliGenerali(host) restituisce DettaglioHostDTO (profilo, alloggio tramite
+  AlloggioService e sole risposte chiuse del questionario in ordine di domanda).
+  recuperaDettaglioHostIdoneo verifica richiesta ATTIVA e idoneità strutturale dell'Host
+  prima di delegare a getDettagliGenerali; gli impegni sopravvenuti sono verificati all'invio.
+  Le operazioni da recuperaProposteRicevute ad avviaConvivenza appartengono a UC_GM_2.
 end note
 
 note right of AlloggioService

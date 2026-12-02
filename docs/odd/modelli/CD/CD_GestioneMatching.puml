@@ -313,20 +313,14 @@ enum StatoConvivenza {
 }
 
 note right of MatchingService
-  Controllo ruolo OPERATOR e precondizione ra.stato == ATTIVA su avviaRicercaHost
-  (altrimenti solleva eccezione esplicita senza produrre graduatoria né invocare ModuloAIClient).
-  avviaRicercaHost(ra) riceve la RichiestaAbitativa recuperata tramite
-  RichiestaAbitativaService.recuperaRichiesta(codice) secondo il pattern Façade.
-  Recupero alloggio e verifica copertura periodo passano da AlloggioService
-  (recuperaAlloggio, coprePeriodo) secondo il pattern Façade.
-  Se nessun Host è idoneo restituisce mappa vuota senza invocare ModuloAIClient.
-  corrisponde(areaRichiesta, areaAlloggio) confronta le aree (idArea, oppure citta e zona).
-  verificaAssenzaImpegni(u, dataInizio, dataFine) verifica assenza di proposte IN_ATTESA_RISPOSTA
-  e convivenze ATTIVA per l'utente u.
-  ordinaPerPunteggioDecrescente restituisce una LinkedHashMap ordinata in senso decrescente
-  con tie-break deterministico su idUtente.
-  Invia a ModuloAIClient tutte le domande del questionario (D-01..D-05, chiuse e testo libero)
-  e le relative risposte di Host e Guest.
+  avviaRicercaHost richiede ruolo OPERATOR e richiesta in stato ATTIVA;
+  se nessun Host è idoneo restituisce una mappa vuota senza invocare ModuloAIClient.
+  Recupero alloggio e verifica periodo passano da AlloggioService (Façade);
+  la richiesta è recuperata tramite RichiestaAbitativaService.
+  corrisponde confronta area della richiesta e dell'alloggio;
+  verificaAssenzaImpegni verifica assenza di proposte IN_ATTESA_RISPOSTA e convivenze ATTIVA;
+  ordinaPerPunteggioDecrescente mantiene ordine decrescente deterministico.
+  Invia a ModuloAIClient tutte le domande del questionario (chiuse e testo libero).
 end note
 
 note right of AlloggioService
