@@ -6,9 +6,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
@@ -29,11 +34,25 @@ public class AlloggioService {
 
     private final AlloggioRepository alloggioRepository;
     private final AreaGeograficaRepository areaGeograficaRepository;
+    private final TransactionTemplate transactionTemplate;
 
     public AlloggioService(AlloggioRepository alloggioRepository,
             AreaGeograficaRepository areaGeograficaRepository) {
+        this(alloggioRepository, areaGeograficaRepository, null);
+    }
+
+    @Autowired
+    public AlloggioService(AlloggioRepository alloggioRepository,
+            AreaGeograficaRepository areaGeograficaRepository,
+            PlatformTransactionManager transactionManager) {
         this.alloggioRepository = Objects.requireNonNull(alloggioRepository);
         this.areaGeograficaRepository = Objects.requireNonNull(areaGeograficaRepository);
+        if (transactionManager == null) {
+            this.transactionTemplate = null;
+        } else {
+            this.transactionTemplate = new TransactionTemplate(transactionManager);
+            this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        }
     }
 
     public List<AreaGeografica> recuperaAree() {
@@ -68,60 +87,41 @@ public class AlloggioService {
         return errori;
     }
 
+    @Transactional
     public Alloggio creaAlloggio(UtenteRegistrato host, String areaId, String indirizzo,
             String tipologia, LocalDate dataInizio, LocalDate dataFine) {
-        AreaGeografica area = null;
-        if (areaId != null && !areaId.isBlank()) {
-            area = areaGeograficaRepository.findById(areaId.trim()).orElse(null);
-        }
-
-        List<String> errori = verificaDatiAlloggio(indirizzo, tipologia, area, dataInizio, dataFine);
-        if (!errori.isEmpty()) {
-            throw new DatiAlloggioNonValidiException(errori);
-        }
-
         Alloggio alloggio = new Alloggio();
         alloggio.setHost(host);
-        alloggio.setAreaGeografica(area);
-        alloggio.setIndirizzo(indirizzo.trim());
-        alloggio.setTipologia(tipologia.trim());
+        if (areaId != null && !areaId.isBlank()) {
+            AreaGeografica area = new AreaGeografica();
+            area.setIdArea(areaId.trim());
+            alloggio.setAreaGeografica(area);
+        }
+        alloggio.setIndirizzo(indirizzo);
+        alloggio.setTipologia(tipologia);
         alloggio.setDataInizioDisponibilita(dataInizio);
         alloggio.setDataFineDisponibilita(dataFine);
-        return alloggio;
+        return persistiAlloggio(alloggio);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Boolean registraAlloggio(Alloggio a) {
         Objects.requireNonNull(a, "alloggio");
         UtenteRegistrato host = a.getHost();
-        if (host == null || host.getRuolo() != Ruolo.HOST) {
-            throw new org.springframework.security.access.AccessDeniedException("Accesso consentito solo agli Host.");
-        }
-        List<String> errori = verificaDatiAlloggio(a.getIndirizzo(), a.getTipologia(),
-                a.getAreaGeografica(), a.getDataInizioDisponibilita(), a.getDataFineDisponibilita());
-        if (!errori.isEmpty()) {
-            throw new DatiAlloggioNonValidiException(errori);
-        }
-
-        String idArea = a.getAreaGeografica().getIdArea();
+        Alloggio associazionePrecedente = host == null ? null : host.getAlloggio();
         try {
-            if (alloggioRepository.findByHost(host).isPresent()) {
-                throw new AlloggioGiaRegistratoException("L'Host possiede gia un alloggio registrato.");
+            if (transactionTemplate == null) {
+                persistiAlloggio(a);
+            } else {
+                transactionTemplate.execute(status -> persistiAlloggio(a));
             }
-            AreaGeografica area = areaGeograficaRepository.findById(idArea.trim())
-                    .orElseThrow(() -> new DatiAlloggioNonValidiException(
-                            List.of("Selezionare un'area geografica valida.")));
-            a.setAreaGeografica(area);
-            a.setIndirizzo(a.getIndirizzo().trim());
-            a.setTipologia(a.getTipologia().trim());
-            a.setStato(StatoAlloggio.DISPONIBILE);
-            a.setCodice(generaCodice(LocalDate.now().getYear()));
-            alloggioRepository.save(a);
+            return Boolean.TRUE;
         } catch (DataAccessException e) {
+            if (host != null) {
+                host.setAlloggio(associazionePrecedente);
+            }
             return Boolean.FALSE;
         }
-        host.setAlloggio(a);
-        return Boolean.TRUE;
     }
 
     public Alloggio recuperaAlloggio(UtenteRegistrato host) {
@@ -139,6 +139,37 @@ public class AlloggioService {
         }
         return !inizio.isBefore(a.getDataInizioDisponibilita())
                 && !fine.isAfter(a.getDataFineDisponibilita());
+    }
+
+    private Alloggio persistiAlloggio(Alloggio alloggio) {
+        UtenteRegistrato host = alloggio.getHost();
+        if (host == null || host.getRuolo() != Ruolo.HOST) {
+            throw new org.springframework.security.access.AccessDeniedException("Accesso consentito solo agli Host.");
+        }
+
+        List<String> errori = verificaDatiAlloggio(alloggio.getIndirizzo(), alloggio.getTipologia(),
+                alloggio.getAreaGeografica(), alloggio.getDataInizioDisponibilita(),
+                alloggio.getDataFineDisponibilita());
+        if (!errori.isEmpty()) {
+            throw new DatiAlloggioNonValidiException(errori);
+        }
+
+        if (alloggioRepository.findByHost(host).isPresent()) {
+            throw new AlloggioGiaRegistratoException("L'Host possiede gia un alloggio registrato.");
+        }
+
+        String idArea = alloggio.getAreaGeografica().getIdArea();
+        AreaGeografica area = areaGeograficaRepository.findById(idArea.trim())
+                .orElseThrow(() -> new DatiAlloggioNonValidiException(
+                        List.of("Selezionare un'area geografica valida.")));
+        alloggio.setAreaGeografica(area);
+        alloggio.setIndirizzo(alloggio.getIndirizzo().trim());
+        alloggio.setTipologia(alloggio.getTipologia().trim());
+        alloggio.setStato(StatoAlloggio.DISPONIBILE);
+        alloggio.setCodice(generaCodice(LocalDate.now().getYear()));
+        Alloggio salvato = alloggioRepository.saveAndFlush(alloggio);
+        host.setAlloggio(salvato);
+        return salvato;
     }
 
     private String generaCodice(int anno) {

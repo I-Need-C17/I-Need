@@ -49,9 +49,6 @@ public class RegistrazioneAlloggioControl {
         Alloggio alloggio = alloggioService.creaAlloggio(host, richiesta.idArea(), richiesta.indirizzo(),
                 richiesta.tipologia(), richiesta.dataInizioDisponibilita(), richiesta.dataFineDisponibilita());
 
-        if (!alloggioService.registraAlloggio(alloggio)) {
-            throw new IllegalStateException("Impossibile completare la registrazione dell'alloggio.");
-        }
         return ResponseEntity.status(HttpStatus.CREATED).body(AlloggioDTO.da(alloggio));
     }
 }
