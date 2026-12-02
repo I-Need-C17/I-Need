@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.servlet.http.HttpServletRequest;
 import it.unisa.ineed.abitazione.AlloggioGiaRegistratoException;
 import it.unisa.ineed.abitazione.DatiAlloggioNonValidiException;
+import it.unisa.ineed.matching.ModuloAIException;
 
 /**
  * Traduzione comune delle eccezioni dei Control in risposte JSON
@@ -76,11 +77,21 @@ public class GestoreEccezioniApi {
         return risposta(HttpStatus.FORBIDDEN, GestoreRisposteSicurezza.MESSAGGIO_ACCESSO_NEGATO, request);
     }
 
+    @ExceptionHandler(ModuloAIException.class)
+    public ResponseEntity<RispostaErroreDTO> erroreModuloAI(ModuloAIException eccezione,
+            HttpServletRequest request) {
+        return risposta(HttpStatus.SERVICE_UNAVAILABLE,
+                "Impossibile calcolare la compatibilità. Riprova più tardi.", request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<RispostaErroreDTO> errore(Exception eccezione, HttpServletRequest request) {
         if (eccezione instanceof ErrorResponse rispostaMvc) {
             HttpStatusCode stato = rispostaMvc.getStatusCode();
-            String messaggio = stato.is5xxServerError() ? MESSAGGIO_ERRORE_TECNICO : MESSAGGIO_RICHIESTA_NON_VALIDA;
+            String dettaglio = rispostaMvc.getBody().getDetail();
+            String messaggio = isMatching(request) && dettaglio != null && !dettaglio.isBlank()
+                    ? dettaglio
+                    : stato.is5xxServerError() ? MESSAGGIO_ERRORE_TECNICO : MESSAGGIO_RICHIESTA_NON_VALIDA;
             return risposta(HttpStatus.valueOf(stato.value()), messaggio, request);
         }
         LOG.error("Errore non gestito su {}", request.getRequestURI(), eccezione);
@@ -95,5 +106,9 @@ public class GestoreEccezioniApi {
 
     private static boolean isRegistrazioneAlloggio(HttpServletRequest request) {
         return "/api/v1/abitazione".equals(request.getServletPath());
+    }
+
+    private static boolean isMatching(HttpServletRequest request) {
+        return request.getServletPath().startsWith("/api/v1/matching");
     }
 }

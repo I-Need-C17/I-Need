@@ -241,7 +241,13 @@ public class RichiestaAbitativaService {
     }
 
     public List<RichiestaAbitativa> recuperaRichiesteAttive() {
-        return richiestaAbitativaRepository.findByStato(StatoRichiesta.ATTIVA);
+        return richiestaAbitativaRepository.findByStato(StatoRichiesta.ATTIVA).stream()
+                .sorted(Comparator.comparing(RichiestaAbitativa::getCodice))
+                .toList();
+    }
+
+    public RichiestaAbitativa recuperaRichiesta(String codice) {
+        return codice == null ? null : richiestaAbitativaRepository.findById(codice).orElse(null);
     }
 
     @Transactional

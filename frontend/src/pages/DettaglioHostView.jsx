@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import AreaMessaggi from '../components/AreaMessaggi.jsx';
+import Caricamento from '../components/Caricamento.jsx';
+import { messaggioErrore } from '../services/apiClient.js';
+import { inviaProposta, recuperaDettaglioHost } from '../services/matchingService.js';
+
+export default function DettaglioHostView() {
+  const { codice, idHost } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [dettaglio, setDettaglio] = useState(null);
+  const [caricamento, setCaricamento] = useState(true);
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState('');
+  const [conferma, setConferma] = useState('');
+  const graduatoria = location.state?.graduatoria;
+
+  useEffect(() => {
+    let attivo = true;
+    recuperaDettaglioHost(codice, idHost)
+      .then((risultato) => {
+        if (attivo) setDettaglio(risultato);
+      })
+      .catch((eccezione) => {
+        if (attivo) {
+          setErrore(messaggioErrore(eccezione, 'Impossibile caricare il dettaglio dell’Host.'));
+        }
+      })
+      .finally(() => {
+        if (attivo) setCaricamento(false);
+      });
+    return () => {
+      attivo = false;
+    };
+  }, [codice, idHost]);
+
+  async function gestisciInvio() {
+    setErrore('');
+    setInvio(true);
+    try {
+      const proposta = await inviaProposta(codice, idHost);
+      setConferma(`Proposta ${proposta.codice} inviata con successo. È in attesa delle risposte.`);
+    } catch (eccezione) {
+      setErrore(messaggioErrore(eccezione, 'Impossibile inviare la proposta. Riprova più tardi.'));
+    } finally {
+      setInvio(false);
+    }
+  }
+
+  return (
+    <>
+      <h1 className="fw-bold mb-4">Dettaglio Host</h1>
+      <AreaMessaggi tipo="errore" testo={errore} />
+      <AreaMessaggi tipo="successo" testo={conferma} />
+      {caricamento ? <Caricamento testo="Caricamento del profilo Host…" /> : dettaglio && (
+        <>
+          <section className="card mb-4">
+            <div className="card-body">
+              <h2 className="h5">{dettaglio.nome} {dettaglio.cognome}</h2>
+              <p className="mb-1">{dettaglio.email}</p>
+              <p className="mb-0">Data di nascita: {dettaglio.dataNascita}</p>
+            </div>
+          </section>
+          <section className="card mb-4">
+            <div className="card-body">
+              <h2 className="h5">Alloggio {dettaglio.alloggio.codice}</h2>
+              <p className="mb-1">{dettaglio.alloggio.tipologia}</p>
+              <p className="mb-1">{dettaglio.alloggio.indirizzo}</p>
+              <p className="mb-1">{dettaglio.alloggio.citta}, {dettaglio.alloggio.zona}</p>
+              <p className="mb-0">
+                Disponibile dal {dettaglio.alloggio.dataInizioDisponibilita} al{' '}
+                {dettaglio.alloggio.dataFineDisponibilita}
+              </p>
+            </div>
+          </section>
+          <section className="card mb-4">
+            <div className="card-body">
+              <h2 className="h5">Preferenze dell’Host</h2>
+              {dettaglio.preferenze.length === 0 ? (
+                <p className="mb-0 text-muted">Non sono disponibili preferenze a risposta chiusa.</p>
+              ) : (
+                <dl className="row mb-0">
+                  {dettaglio.preferenze.map((preferenza) => (
+                    <div className="row mb-2" key={preferenza.idDomanda}>
+                      <dt className="col-md-5">{preferenza.testo}</dt>
+                      <dd className="col-md-7 mb-0">{preferenza.valore}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          </section>
+          {!conferma && (
+            <button type="button" className="btn btn-primary me-2" disabled={invio} onClick={gestisciInvio}>
+              {invio ? 'Invio in corso…' : 'Invia proposta di abbinamento'}
+            </button>
+          )}
+        </>
+      )}
+      <div className="d-flex gap-2 mt-3">
+        {graduatoria ? (
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => navigate(`/operator/richieste/${encodeURIComponent(codice)}`, { state: { graduatoria } })}
+          >
+            Torna alla graduatoria
+          </button>
+        ) : (
+          <Link className="btn btn-outline-secondary" to={`/operator/richieste/${encodeURIComponent(codice)}`}>
+            Torna alla graduatoria
+          </Link>
+        )}
+        <Link className="btn btn-link" to="/operator/richieste">Torna alle richieste</Link>
+      </div>
+    </>
+  );
+}
