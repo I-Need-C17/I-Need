@@ -224,14 +224,14 @@ Verifica che la richiesta `{codice}` esista e sia in stato `ATTIVA`, individua g
 - **Successo:** `200 OK` con `GraduatoriaHostDTO`.
 - **Nessun Host idoneo (`HI1`, `HI2`):** `200 OK` con `hostIdonei: []`; `ModuloAIClient` **non viene invocato**. Il client segnala all'Operator l'assenza di Host idonei e inibisce la graduatoria e l'invio di proposte.
 
-### `GET /api/v1/matching/host/{idHost}`
+### `GET /api/v1/matching/richieste/{codice}/host/{idHost}`
 
-Restituisce profilo, alloggio e risposte chiuse alle preferenze dell'Host `{idHost}` selezionato dalla graduatoria.
+Restituisce profilo, alloggio e risposte chiuse alle preferenze dell'Host `{idHost}` associato alla richiesta attiva `{codice}`, previa verifica lato server dell'idoneità strutturale dell'Host rispetto alla richiesta.
 
 - **Autorizzazione:** Operator autenticato (`OPERATOR`).
-- **Fonte dati:** `PropostaAbbinamentoService.individuaHost(idHost)` e `PropostaAbbinamentoService.getDettagliGenerali(host)`.
+- **Fonte dati:** `PropostaAbbinamentoService.recuperaDettaglioHostIdoneo(codice, idHost)` (verifica richiesta `{codice}` esistente e `ATTIVA`, Host valido e idoneità strutturale di alloggio, area tramite `MatchingService.corrisponde` e periodo tramite `AlloggioService.coprePeriodo`, quindi delega a `getDettagliGenerali(host)`).
 - **Successo:** `200 OK` con `DettaglioHostDTO`.
-- **Nota di sicurezza sul flusso:** l'idoneità effettiva della coppia `(codiceRichiesta, idHost)` è sempre verificata lato server all'invio su `POST /api/v1/matching/proposte`.
+- **Nota di coerenza con TCS (`TC_GM_1.4`, `TC_GM_1.5`):** la `GET` impedisce l'accesso ai dati di Host non idonei per area/periodo o su richieste non attive (`409 Conflict`), mentre la verifica di disponibilità sopravvenuta (`verificaDisponibilitaParti` per proposte `IN_ATTESA_RISPOSTA` o convivenze `ATTIVA`) resta eseguita su `POST /api/v1/matching/proposte` così da preservare il flusso `IP2`/`IP3`.
 
 ### `POST /api/v1/matching/proposte`
 
@@ -261,13 +261,13 @@ Authorization: Bearer <token>
 
 | Stato | Significato | Condizione |
 |---|---|---|
-| `200 OK` | Lettura o ricerca completata | `GET /richieste`, `GET /richieste/{codice}/host-idonei` (anche con `hostIdonei` vuoto) o `GET /host/{idHost}` |
+| `200 OK` | Lettura o ricerca completata | `GET /richieste`, `GET /richieste/{codice}/host-idonei` (anche con `hostIdonei` vuoto) o `GET /richieste/{codice}/host/{idHost}` |
 | `201 Created` | Proposta registrata | `POST /proposte` completato con stato `IN_ATTESA_RISPOSTA` ed esiti `IN_ATTESA` |
 | `400 Bad Request` | Dati mancanti o non validi | Corpo mancante/non leggibile oppure `codiceRichiesta` / `idHost` vuoti. Corpo `RispostaErroreDTO` |
 | `401 Unauthorized` | Autenticazione assente o non valida | Nessun principal autenticato valido |
 | `403 Forbidden` | Ruolo non autorizzato | Utente autenticato senza ruolo `OPERATOR` |
 | `404 Not Found` | Risorsa non trovata | Richiesta abitativa `{codice}` inesistente oppure `{idHost}` inesistente / non associato a un utente con ruolo `HOST` |
-| `409 Conflict` | Conflitto di stato, idoneità o indisponibilità | Messaggi espliciti distinti in `RispostaErroreDTO.messaggio`: (1) richiesta non in stato `ATTIVA` (`SR2`, `TC_GM_1.1`); (2) Host non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP2`, `TC_GM_1.4`); (3) Guest non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP3`, `TC_GM_1.5`); (4) Host non idoneo per la richiesta selezionata (alloggio assente, area non corrispondente o periodo non coperto) |
+| `409 Conflict` | Conflitto di stato, idoneità o indisponibilità | Messaggi espliciti distinti in `RispostaErroreDTO.messaggio`: (1) richiesta non in stato `ATTIVA` (`SR2`, `TC_GM_1.1`, applicato a `GET /richieste/{codice}/host-idonei`, `GET /richieste/{codice}/host/{idHost}` e `POST /proposte`); (2) Host non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP2`, `TC_GM_1.4`, su `POST /proposte`); (3) Guest non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP3`, `TC_GM_1.5`, su `POST /proposte`); (4) Host non idoneo per la richiesta selezionata (alloggio assente, area non corrispondente o periodo non coperto, applicato a `GET /richieste/{codice}/host/{idHost}` e `POST /proposte`) |
 | `503 Service Unavailable` | Errore del Modulo AI | `ModuloAIException` su chiamata al servizio AI o risposta malformata (`MA2`, `TC_GM_1.6`): nessuna proposta registrata, messaggio che invita l'Operator a riprovare |
 | `500 Internal Server Error` | Errore tecnico | Errore di persistenza durante la registrazione della proposta (`ST2`, `TC_GM_1.7`): nessuna proposta registrata né modifica parziale, messaggio che invita a riprovare |
 
@@ -278,7 +278,7 @@ Authorization: Bearer <token>
 - **Prevalenza Façade SDD/ODD sul diagramma di analisi RAD:** il sequence diagram `docs/rad/modelli/SD/SD_UC_GM_1_AvvioPropostaAbbinamento.mmd` descrive l'analisi *Boundary–Control–Entity*; in implementazione prevale il pattern **Façade** (`DesignPattern.md` §2.1, `CD_GestioneRichiesteAbitative.puml`, `CD_GestioneMatching.puml`, `CD_GestioneProposte.puml`): `AvvioPropostaAbbinamentoControl` delega esclusivamente ai Service, non costruisce entity e non accede ai repository. `RichiestaAbitativaService.recuperaRichiesta(codice)` è l'unico punto di lettura per codice della richiesta abitativa (usato da `AvvioPropostaAbbinamentoControl` e da `PropostaAbbinamentoService.avviaProposta`, secondo il pattern Façade).
 - **Pattern Adapter:** `MatchingService` collabora esclusivamente con `ModuloAIClient`; il collegamento al microservizio `ai-service` avviene tramite `ModuloAIAdapter` secondo `docs/contratti/modulo-ai.md`, senza introdurre dipendenze dal formato JSON del Modulo AI nei Service o nei Control. In `avviaRicercaHost` vengono inviate al `ModuloAIClient` tutte le domande del questionario (`D-01..D-05`) e le risposte di Host e Guest.
 - **Garanzia transazionale:** `PropostaAbbinamentoService.avviaProposta(...)` (`@Transactional`) e `PropostaAbbinamentoService.registraProposta(p)` (`Propagation.NOT_SUPPORTED` con `TransactionTemplate(PROPAGATION_REQUIRES_NEW)`) **non si invocano a vicenda** ma condividono una routine privata interna di persistenza basata su `saveAndFlush`; in questo modo si evitano transazioni annidate e salvataggi isolati che possano sopravvivere al rollback dell'avvio, garantendo al contempo che `registraProposta(p)` restituisca `false` su errori SQL senza lasciare salvataggi parziali né sollevare `UnexpectedRollbackException`.
-- **Coordinamento con `UC_GM_2` (#47):** `PropostaAbbinamentoService` è condiviso con `UC_GM_2`; nell'ambito di `UC_GM_1` (#46) si implementano solo `individuaHost`, `getDettagliGenerali`, `verificaDisponibilitaParti`, `avviaProposta` e `registraProposta`. Il base path `/api/v1/matching` è disgiunto dagli endpoint di risposta/convivenza di `UC_GM_2`.
+- **Coordinamento con `UC_GM_2` (#47):** `PropostaAbbinamentoService` è condiviso con `UC_GM_2`; nell'ambito di `UC_GM_1` (#46) si implementano solo `individuaHost`, `getDettagliGenerali`, `recuperaDettaglioHostIdoneo`, `verificaDisponibilitaParti`, `avviaProposta` e `registraProposta`. Il base path `/api/v1/matching` è disgiunto dagli endpoint di risposta/convivenza di `UC_GM_2`.
 - **Rotte ed etichette UI (`frontend/src/navigazione.js`, `MU_OPERATOR_*`, `TC_GM_1.md`):**
   - `/operator/richieste` → `ElencoRichiesteAbitativeView` (elenco richieste attive con comando «Cerca Host idonei» / «Visualizza dettaglio»).
   - `/operator/richieste/:codice` → `GraduatoriaHostView` (informazioni sulla richiesta, graduatoria decrescente con punteggio visibile, «Visualizza dettaglio», «Invia proposta di abbinamento» e «Torna alle richieste»; in caso di assenza Host idonei, messaggio esplicito senza graduatoria né comando di invio).

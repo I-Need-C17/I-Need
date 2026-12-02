@@ -23,6 +23,7 @@ class PropostaAbbinamentoService <<service>> {
   --
   + individuaHost(idHost: String): UtenteRegistrato
   + getDettagliGenerali(host: UtenteRegistrato): DettaglioHostDTO
+  + recuperaDettaglioHostIdoneo(codiceRichiesta: String, idHost: String): DettaglioHostDTO
   + verificaDisponibilitaParti(host: UtenteRegistrato, guest: UtenteRegistrato, dataInizio: Data, dataFine: Data): Boolean
   + avviaProposta(codiceRichiesta: String, idHost: String, operator: UtenteRegistrato): PropostaAbbinamento
   + registraProposta(p: PropostaAbbinamento): Boolean
@@ -325,8 +326,15 @@ note right of PropostaAbbinamentoService
   getDettagliGenerali(host) sostituisce la tupla astratta (profilo, preferenze) con il DTO
   applicativo DettaglioHostDTO: profilo Host, alloggio recuperato tramite AlloggioService e
   sole risposte chiuse del questionario ordinate D-01, D-02, D-03 (escludendo D-04..D-05, TCS §2.5).
+  recuperaDettaglioHostIdoneo(codiceRichiesta, idHost) verifica ruolo OPERATOR, richiesta
+  esistente e ATTIVA (RichiestaAbitativaService.recuperaRichiesta), Host valido (individuaHost)
+  e idoneità strutturale dell'alloggio rispetto alla richiesta (AlloggioService.recuperaAlloggio,
+  MatchingService.corrisponde, AlloggioService.coprePeriodo), delegando poi a
+  getDettagliGenerali(host); non blocca su impegni sopravvenuti (verificati da
+  verificaDisponibilitaParti in avviaProposta, come richiesto da TC_GM_1.4 e TC_GM_1.5).
   Perimetro condiviso con UC_GM_2 (#47): in #46 si implementano solo individuaHost,
-  getDettagliGenerali, verificaDisponibilitaParti, avviaProposta e registraProposta;
+  getDettagliGenerali, recuperaDettaglioHostIdoneo, verificaDisponibilitaParti, avviaProposta
+  e registraProposta;
   le operazioni di risposta/convivenza (recuperaProposteRicevute, individuaProposta,
   componiDettaglio, verificaPuoRispondere, accetta, rifiuta, accettataDaEntrambi,
   avviaConvivenza) e la chiusura della proposta competono a #47.
