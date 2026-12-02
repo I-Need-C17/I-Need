@@ -11,21 +11,21 @@ legend
 endlegend
 
 class AlloggioService <<service>> {
-  - utenteRegistratoRepository: UtenteRegistratoRepository
   - alloggioRepository: AlloggioRepository
   - areaGeograficaRepository: AreaGeograficaRepository
   --
+  + recuperaAree(): List<AreaGeografica>
   + verificaDatiAlloggio(indirizzo: String, tipologia: String, area: AreaGeografica, dataInizio: Data, dataFine: Data): List<String>
+  + creaAlloggio(host: UtenteRegistrato, areaId: String, indirizzo: String, tipologia: String, dataInizio: Data, dataFine: Data): Alloggio
   + registraAlloggio(a: Alloggio): Boolean
   + recuperaAlloggio(host: UtenteRegistrato): Alloggio
   + coprePeriodo(a: Alloggio, inizio: Data, fine: Data): Boolean
 }
 
-class UtenteRegistratoRepository <<repository>> {
-  + save(e: UtenteRegistrato): UtenteRegistrato
-  + findById(id: String): Optional<UtenteRegistrato>
-  + findByEmail(email: String): Optional<UtenteRegistrato>
-  + findByRuolo(ruolo: Ruolo): List<UtenteRegistrato>
+class AlloggioRepository <<repository>> {
+  + save(e: Alloggio): Alloggio
+  + findById(id: String): Optional<Alloggio>
+  + findByHost(host: UtenteRegistrato): Optional<Alloggio>
 }
 
 class UtenteRegistrato <<entity>> {
@@ -58,12 +58,6 @@ class UtenteRegistrato <<entity>> {
   + setAlloggio(alloggio: Alloggio): void
   + getRisposte(): List<Risposta>
   + setRisposte(risposte: List<Risposta>): void
-}
-
-class AlloggioRepository <<repository>> {
-  + save(e: Alloggio): Alloggio
-  + findById(id: String): Optional<Alloggio>
-  + findByHost(host: UtenteRegistrato): Optional<Alloggio>
 }
 
 class Alloggio <<entity>> {
@@ -126,10 +120,6 @@ enum StatoAlloggio {
   DISPONIBILE
 }
 
-note right of UtenteRegistratoRepository
-  extends JpaRepository<UtenteRegistrato, String>
-end note
-
 note right of AlloggioRepository
   extends JpaRepository<Alloggio, String>
 end note
@@ -138,10 +128,17 @@ note right of AreaGeograficaRepository
   extends JpaRepository<AreaGeografica, String>
 end note
 
-UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
+note right of AlloggioService
+  creaAlloggio costruisce e registra l'alloggio nel Service
+  (area risolta da areaId, stato DISPONIBILE, codice AL-AAAA-NNNN)
+  e restituisce l'entità persistita; non sostituisce registraAlloggio(a),
+  che mantiene la firma e il contratto Boolean.
+  recuperaAlloggio usa solo AlloggioRepository.findByHost.
+  coprePeriodo: inizioDisp <= inizio e fine <= fineDisp, estremi inclusi.
+end note
+
 AlloggioRepository ..> Alloggio : <<use>>
 AreaGeograficaRepository ..> AreaGeografica : <<use>>
-AlloggioService ..> UtenteRegistratoRepository : <<use>>
 AlloggioService ..> AlloggioRepository : <<use>>
 AlloggioService ..> AreaGeograficaRepository : <<use>>
 UtenteRegistrato "1 host" -- "0..1" Alloggio : registra
