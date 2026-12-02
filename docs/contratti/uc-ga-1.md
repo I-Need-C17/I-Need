@@ -124,4 +124,4 @@ Authorization: Bearer <token>
 - Un errore di validazione o di persistenza non lascia registrazioni parziali né conferme ingannevoli.
 - L'annullamento della compilazione e la validazione lato client non producono chiamate `POST`.
 - Non è previsto un endpoint per modificare o annullare un alloggio già registrato.
-- Operazione condivisa con il matching: `AlloggioService.coprePeriodo(a, inizio, fine)`, vera se `dataInizioDisponibilita <= inizio` e `fine <= dataFineDisponibilita`, estremi inclusi, indipendentemente dallo stato. Firme di `registraAlloggio`, `recuperaAlloggio` e `coprePeriodo` invariate.
+- Operazione condivisa con il matching: `AlloggioService.coprePeriodo(a, inizio, fine)`, vera se `inizio <= fine`, `dataInizioDisponibilita <= inizio` e `fine <= dataFineDisponibilita`, estremi inclusi, indipendentemente dallo stato. Un intervallo richiesto invertito (`fine` prima di `inizio`) restituisce falso. Firme di `registraAlloggio`, `recuperaAlloggio` e `coprePeriodo` invariate.
