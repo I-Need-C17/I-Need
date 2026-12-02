@@ -235,7 +235,7 @@ class PropostaAbbinamentoServiceRispostaTest {
         assertThat(proposta.getStato()).isEqualTo(StatoProposta.ACCETTATA);
         verify(richiestaAbitativaService).segnaAbbinata(richiesta);
         ArgumentCaptor<Convivenza> convivenza = ArgumentCaptor.forClass(Convivenza.class);
-        verify(convivenzaRepository).save(convivenza.capture());
+        verify(convivenzaRepository).saveAndFlush(convivenza.capture());
         assertThat(convivenza.getValue().getStato()).isEqualTo(StatoConvivenza.ATTIVA);
         assertThat(convivenza.getValue().getProposta()).isSameAs(proposta);
         assertThat(convivenza.getValue().getHost()).isSameAs(host);
@@ -282,7 +282,7 @@ class PropostaAbbinamentoServiceRispostaTest {
         assertThat(dettaglio.dataInizio()).isEqualTo(INIZIO);
         assertThat(dettaglio.dataFine()).isEqualTo(FINE);
         assertThat(dettaglio.controparte().nome()).isEqualTo("Giulia");
-        assertThat(dettaglio.controparte().ruolo()).isEqualTo("Host");
+        assertThat(dettaglio.controparte().ruolo()).isEqualTo("HOST");
         assertThat(dettaglio.preferenze()).hasSize(3);
     }
 
