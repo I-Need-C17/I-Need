@@ -226,15 +226,16 @@ Verifica che la richiesta `{codice}` esista e sia in stato `ATTIVA`, individua g
 
 ### `GET /api/v1/matching/host/{idHost}`
 
-Restituisce profilo, alloggio e risposte chiuse alle preferenze dell'Host `{idHost}`.
+Restituisce profilo, alloggio e risposte chiuse alle preferenze dell'Host `{idHost}` selezionato dalla graduatoria.
 
 - **Autorizzazione:** Operator autenticato (`OPERATOR`).
 - **Fonte dati:** `PropostaAbbinamentoService.individuaHost(idHost)` e `PropostaAbbinamentoService.getDettagliGenerali(host)`.
 - **Successo:** `200 OK` con `DettaglioHostDTO`.
+- **Nota di sicurezza sul flusso:** l'idoneità effettiva della coppia `(codiceRichiesta, idHost)` è sempre verificata lato server all'invio su `POST /api/v1/matching/proposte`.
 
 ### `POST /api/v1/matching/proposte`
 
-Verifica nuovamente lo stato della richiesta (`ATTIVA`), la validità dell'Host e la disponibilità attuale di entrambe le parti (`verificaDisponibilitaParti`), quindi registra in modo atomico la nuova proposta di abbinamento.
+Verifica nuovamente lato server lo stato della richiesta (`ATTIVA`), la validità dell'Host, l'idoneità dell'alloggio dell'Host rispetto alla richiesta (presenza alloggio tramite `AlloggioService.recuperaAlloggio`, compatibilità geografica tramite `MatchingService.corrisponde` e copertura temporale tramite `AlloggioService.coprePeriodo`) e la disponibilità attuale di entrambe le parti (`verificaDisponibilitaParti`), quindi registra in modo atomico la nuova proposta di abbinamento.
 
 - **Autorizzazione:** Operator autenticato (`OPERATOR`).
 - **Body:** `RichiestaPropostaDTO`.
@@ -266,7 +267,7 @@ Authorization: Bearer <token>
 | `401 Unauthorized` | Autenticazione assente o non valida | Nessun principal autenticato valido |
 | `403 Forbidden` | Ruolo non autorizzato | Utente autenticato senza ruolo `OPERATOR` |
 | `404 Not Found` | Risorsa non trovata | Richiesta abitativa `{codice}` inesistente oppure `{idHost}` inesistente / non associato a un utente con ruolo `HOST` |
-| `409 Conflict` | Conflitto di stato o indisponibilità | Messaggi espliciti distinti in `RispostaErroreDTO.messaggio`: (1) richiesta non in stato `ATTIVA` (`SR2`, `TC_GM_1.1`); (2) Host non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP2`, `TC_GM_1.4`); (3) Guest non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP3`, `TC_GM_1.5`) |
+| `409 Conflict` | Conflitto di stato, idoneità o indisponibilità | Messaggi espliciti distinti in `RispostaErroreDTO.messaggio`: (1) richiesta non in stato `ATTIVA` (`SR2`, `TC_GM_1.1`); (2) Host non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP2`, `TC_GM_1.4`); (3) Guest non disponibile per proposta `IN_ATTESA_RISPOSTA` o convivenza `ATTIVA` (`IP3`, `TC_GM_1.5`); (4) Host non idoneo per la richiesta selezionata (alloggio assente, area non corrispondente o periodo non coperto) |
 | `503 Service Unavailable` | Errore del Modulo AI | `ModuloAIException` su chiamata al servizio AI o risposta malformata (`MA2`, `TC_GM_1.6`): nessuna proposta registrata, messaggio che invita l'Operator a riprovare |
 | `500 Internal Server Error` | Errore tecnico | Errore di persistenza durante la registrazione della proposta (`ST2`, `TC_GM_1.7`): nessuna proposta registrata né modifica parziale, messaggio che invita a riprovare |
 
@@ -276,7 +277,7 @@ Authorization: Bearer <token>
 
 - **Prevalenza Façade SDD/ODD sul diagramma di analisi RAD:** il sequence diagram `docs/rad/modelli/SD/SD_UC_GM_1_AvvioPropostaAbbinamento.mmd` descrive l'analisi *Boundary–Control–Entity*; in implementazione prevale il pattern **Façade** (`DesignPattern.md` §2.1, `CD_GestioneRichiesteAbitative.puml`, `CD_GestioneMatching.puml`, `CD_GestioneProposte.puml`): `AvvioPropostaAbbinamentoControl` delega esclusivamente ai Service, non costruisce entity e non accede ai repository. `RichiestaAbitativaService.recuperaRichiesta(codice)` è l'unico punto di lettura per codice della richiesta abitativa (usato da `AvvioPropostaAbbinamentoControl` e da `PropostaAbbinamentoService.avviaProposta`, secondo il pattern Façade).
 - **Pattern Adapter:** `MatchingService` collabora esclusivamente con `ModuloAIClient`; il collegamento al microservizio `ai-service` avviene tramite `ModuloAIAdapter` secondo `docs/contratti/modulo-ai.md`, senza introdurre dipendenze dal formato JSON del Modulo AI nei Service o nei Control. In `avviaRicercaHost` vengono inviate al `ModuloAIClient` tutte le domande del questionario (`D-01..D-05`) e le risposte di Host e Guest.
-- **Garanzia transazionale:** `PropostaAbbinamentoService.avviaProposta(...)` opera in un'unica transazione di scrittura `@Transactional` utilizzando `saveAndFlush`; `PropostaAbbinamentoService.registraProposta(p)` preserva firma e contratto `Boolean`, restituendo `false` su errori SQL senza lasciare salvataggi parziali né sollevare `UnexpectedRollbackException`.
+- **Garanzia transazionale:** `PropostaAbbinamentoService.avviaProposta(...)` (`@Transactional`) e `PropostaAbbinamentoService.registraProposta(p)` (`Propagation.NOT_SUPPORTED` con `TransactionTemplate(PROPAGATION_REQUIRES_NEW)`) **non si invocano a vicenda** ma condividono una routine privata interna di persistenza basata su `saveAndFlush`; in questo modo si evitano transazioni annidate e salvataggi isolati che possano sopravvivere al rollback dell'avvio, garantendo al contempo che `registraProposta(p)` restituisca `false` su errori SQL senza lasciare salvataggi parziali né sollevare `UnexpectedRollbackException`.
 - **Coordinamento con `UC_GM_2` (#47):** `PropostaAbbinamentoService` è condiviso con `UC_GM_2`; nell'ambito di `UC_GM_1` (#46) si implementano solo `individuaHost`, `getDettagliGenerali`, `verificaDisponibilitaParti`, `avviaProposta` e `registraProposta`. Il base path `/api/v1/matching` è disgiunto dagli endpoint di risposta/convivenza di `UC_GM_2`.
 - **Rotte ed etichette UI (`frontend/src/navigazione.js`, `MU_OPERATOR_*`, `TC_GM_1.md`):**
   - `/operator/richieste` → `ElencoRichiesteAbitativeView` (elenco richieste attive con comando «Cerca Host idonei» / «Visualizza dettaglio»).
