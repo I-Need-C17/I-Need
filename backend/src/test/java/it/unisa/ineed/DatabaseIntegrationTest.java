@@ -2,6 +2,8 @@ package it.unisa.ineed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 
 import java.time.LocalDate;
 import java.time.Year;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,6 +30,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.abitazione.AlloggioService;
@@ -92,7 +96,7 @@ class DatabaseIntegrationTest {
     @Autowired
     private PropostaAbbinamentoRepository propostaAbbinamentoRepository;
 
-    @Autowired
+    @MockitoSpyBean
     private ConvivenzaRepository convivenzaRepository;
 
     @Autowired
@@ -154,6 +158,42 @@ class DatabaseIntegrationTest {
         assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
         assertThat(richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow().getStato())
                 .isEqualTo(StatoRichiesta.ATTIVA);
+    }
+
+    @Test
+    void TC_GM_2_3_rollbackPostgresRipristinaPropostaRichiestaENessunaConvivenza() {
+        AreaGeografica area = creaArea("AREA-GM-ROLLBACK", "Milano", "Città Studi");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-ROLLBACK", "Giulia", "Bianchi", "giulia.rollback@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-ROLLBACK", "Luca", "Rossi", "luca.rollback@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-ROLLBACK", "Luigi", "Verdi", "luigi.rollback@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-ROLLBACK", host, area, "Via Giovanni Pacini 14",
+                "Stanza singola in appartamento condiviso", LocalDate.of(2027, 2, 1),
+                LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiesta = creaRichiesta(
+                "RA-2027-0098", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        PropostaAbbinamento proposta = creaProposta(
+                "PA-2027-0098", host, richiesta, operator, StatoProposta.IN_ATTESA_RISPOSTA,
+                EsitoRisposta.ACCETTATA, EsitoRisposta.IN_ATTESA);
+        autentica(guest);
+        doThrow(new DataAccessResourceFailureException("database non disponibile"))
+                .when(convivenzaRepository).save(any(Convivenza.class));
+
+        assertThat(propostaAbbinamentoService.accetta(proposta, guest)).isFalse();
+
+        PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+        assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+        assertThat(persistita.getEsitoHost()).isEqualTo(EsitoRisposta.ACCETTATA);
+        assertThat(persistita.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow().getStato())
+                .isEqualTo(StatoRichiesta.ATTIVA);
+        assertThat(convivenzaRepository.findByProposta(persistita)).isEmpty();
+        assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
+        assertThat(richiestaAbitativaRepository.count()).isEqualTo(1);
+        assertThat(convivenzaRepository.count()).isZero();
     }
 
     @Test
