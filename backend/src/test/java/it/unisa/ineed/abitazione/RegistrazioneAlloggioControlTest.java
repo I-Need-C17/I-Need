@@ -66,6 +66,17 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
+    void recuperaAlloggioHostRegistratoRestituisce200() throws Exception {
+        Alloggio alloggio = nuovoAlloggio();
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
+
+        mockMvc.perform(get("/api/v1/abitazione").header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codice").value("AL-2027-0001"))
+                .andExpect(jsonPath("$.idArea").value("AREA-MI-NAV"));
+    }
+
+    @Test
     void endpointsProtettiRifiutanoUtentiAnonimi() throws Exception {
         mockMvc.perform(get("/api/v1/abitazione/aree")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/abitazione")).andExpect(status().isUnauthorized());
@@ -79,6 +90,9 @@ class RegistrazioneAlloggioControlTest {
         mockMvc.perform(get("/api/v1/abitazione/aree")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -86,6 +100,9 @@ class RegistrazioneAlloggioControlTest {
                 .andExpect(status().isForbidden());
 
         verify(alloggioService, never()).recuperaAree();
+        verify(alloggioService, never()).recuperaAlloggio(any());
+        verify(alloggioService, never()).creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(), any());
         verify(alloggioService, never()).registraAlloggio(any());
     }
 
@@ -107,23 +124,11 @@ class RegistrazioneAlloggioControlTest {
 
     @Test
     void hostRegistraUnAlloggioERiceve201() throws Exception {
-        Alloggio alloggio = new Alloggio();
-        alloggio.setCodice("AL-2027-0001");
-        alloggio.setIndirizzo("Via Ripa di Porta Ticinese 25");
-        alloggio.setTipologia("Stanza singola in appartamento condiviso");
-        alloggio.setDataInizioDisponibilita(LocalDate.of(2027, 2, 1));
-        alloggio.setDataFineDisponibilita(LocalDate.of(2027, 6, 30));
-        alloggio.setStato(StatoAlloggio.DISPONIBILE);
-        AreaGeografica area = new AreaGeografica();
-        area.setIdArea("AREA-MI-NAV");
-        area.setCitta("Milano");
-        area.setZona("Navigli");
-        alloggio.setAreaGeografica(area);
-        when(alloggioService.verificaDatiAlloggio(
-                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of());
+        Alloggio alloggio = nuovoAlloggio();
+        when(alloggioService.creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(alloggio);
         when(alloggioService.registraAlloggio(any(Alloggio.class))).thenReturn(true);
-        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
 
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
@@ -136,7 +141,12 @@ class RegistrazioneAlloggioControlTest {
                 .andExpect(jsonPath("$.citta").value("Milano"))
                 .andExpect(jsonPath("$.zona").value("Navigli"));
 
+        verify(alloggioService).creaAlloggio(
+                host, "AREA-MI-NAV", "Via Ripa di Porta Ticinese 25",
+                "Stanza singola in appartamento condiviso",
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
         verify(alloggioService).registraAlloggio(any(Alloggio.class));
+        verify(alloggioService, never()).recuperaAlloggio(host);
     }
 
     @Test
@@ -156,29 +166,64 @@ class RegistrazioneAlloggioControlTest {
                         .content(richiestaSenzaIndirizzo))
                 .andExpect(status().isBadRequest());
 
+        verify(alloggioService, never()).creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(), any());
         verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
     @Test
-    void datiNonValidiSonoRifiutatiSenzaRegistrare() throws Exception {
-        when(alloggioService.registraAlloggio(any(Alloggio.class)))
-                .thenThrow(new IllegalArgumentException("Periodo di disponibilita non valido"));
+    void datiObbligatoriMancantiRestituisconoRispostaErroreDTO() throws Exception {
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idArea": "AREA-MI-NAV",
+                                  "indirizzo": " ",
+                                  "tipologia": "Stanza singola in appartamento condiviso",
+                                  "dataInizioDisponibilita": "2027-02-01",
+                                  "dataFineDisponibilita": "2027-06-30"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.stato").value(400))
+                .andExpect(jsonPath("$.errore").value("Bad Request"))
+                .andExpect(jsonPath("$.messaggio").isNotEmpty())
+                .andExpect(jsonPath("$.percorso").value("/api/v1/abitazione"))
+                .andExpect(jsonPath("$.istante").isNotEmpty());
+
+        verify(alloggioService, never()).creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(), any());
+        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
+    }
+
+    @Test
+    void datiNonValidiRestituisconoRispostaErroreDTOSenzaRegistrare() throws Exception {
+        when(alloggioService.creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new DatiAlloggioNonValidiException(List.of("Periodo di disponibilita non valido")));
 
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(richiestaValida()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.stato").value(400))
+                .andExpect(jsonPath("$.errore").value("Bad Request"))
+                .andExpect(jsonPath("$.messaggio").value("Periodo di disponibilita non valido"))
+                .andExpect(jsonPath("$.percorso").value("/api/v1/abitazione"))
+                .andExpect(jsonPath("$.istante").isNotEmpty());
 
-        verify(alloggioService).registraAlloggio(any(Alloggio.class));
-        verify(alloggioService, never()).recuperaAlloggio(host);
+        verify(alloggioService).creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class));
+        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
     @Test
     void hostConAlloggioGiaRegistratoRiceve409() throws Exception {
-        when(alloggioService.verificaDatiAlloggio(
-                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of());
+        when(alloggioService.creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(nuovoAlloggio());
         when(alloggioService.registraAlloggio(any(Alloggio.class)))
                 .thenThrow(new AlloggioGiaRegistratoException("Alloggio gia registrato"));
 
@@ -186,21 +231,43 @@ class RegistrazioneAlloggioControlTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(richiestaValida()))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.stato").value(409))
+                .andExpect(jsonPath("$.messaggio").isNotEmpty());
     }
 
     @Test
     void erroreTecnicoDuranteIlSalvataggioRiceve500() throws Exception {
-        when(alloggioService.verificaDatiAlloggio(
-                anyString(), anyString(), any(AreaGeografica.class), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of());
+        when(alloggioService.creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(nuovoAlloggio());
         when(alloggioService.registraAlloggio(any(Alloggio.class))).thenReturn(false);
 
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(richiestaValida()))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.stato").value(500))
+                .andExpect(jsonPath("$.messaggio").isNotEmpty());
+
+        verify(alloggioService, never()).recuperaAlloggio(host);
+    }
+
+    private static Alloggio nuovoAlloggio() {
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice("AL-2027-0001");
+        alloggio.setIndirizzo("Via Ripa di Porta Ticinese 25");
+        alloggio.setTipologia("Stanza singola in appartamento condiviso");
+        alloggio.setDataInizioDisponibilita(LocalDate.of(2027, 2, 1));
+        alloggio.setDataFineDisponibilita(LocalDate.of(2027, 6, 30));
+        alloggio.setStato(StatoAlloggio.DISPONIBILE);
+        AreaGeografica area = new AreaGeografica();
+        area.setIdArea("AREA-MI-NAV");
+        area.setCitta("Milano");
+        area.setZona("Navigli");
+        alloggio.setAreaGeografica(area);
+        return alloggio;
     }
 
     private static String richiestaValida() {

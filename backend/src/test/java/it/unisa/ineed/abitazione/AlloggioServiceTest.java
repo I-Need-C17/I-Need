@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,15 +23,17 @@ import it.unisa.ineed.persistence.entity.StatoAlloggio;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.persistence.repository.AlloggioRepository;
 import it.unisa.ineed.persistence.repository.AreaGeograficaRepository;
-import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
 
 class AlloggioServiceTest {
 
     private static final String TIPOLOGIA = "Stanza singola in appartamento condiviso";
+    private static final List<String> TIPOLOGIE = List.of(
+            TIPOLOGIA,
+            "Stanza doppia in appartamento condiviso",
+            "Appartamento intero");
     private static final LocalDate INIZIO = LocalDate.of(2027, 2, 1);
     private static final LocalDate FINE = LocalDate.of(2027, 6, 30);
 
-    private UtenteRegistratoRepository utenteRepository;
     private AlloggioRepository alloggioRepository;
     private AreaGeograficaRepository areaRepository;
     private AlloggioService service;
@@ -39,10 +42,9 @@ class AlloggioServiceTest {
 
     @BeforeEach
     void prepara() {
-        utenteRepository = mock(UtenteRegistratoRepository.class);
         alloggioRepository = mock(AlloggioRepository.class);
         areaRepository = mock(AreaGeograficaRepository.class);
-        service = new AlloggioService(utenteRepository, alloggioRepository, areaRepository);
+        service = new AlloggioService(alloggioRepository, areaRepository);
         area = new AreaGeografica();
         area.setIdArea("AREA-MI-NAV");
         area.setCitta("Milano");
@@ -50,12 +52,14 @@ class AlloggioServiceTest {
         host = new UtenteRegistrato();
         host.setIdUtente("U-HOST-01");
         host.setRuolo(Ruolo.HOST);
-        when(utenteRepository.findById(host.getIdUtente())).thenReturn(Optional.of(host));
     }
 
     @Test
     void TC_GA_1_1_rifiutaLaRegistrazioneSeLHostHaGiaUnAlloggio() {
-        host.setAlloggio(new Alloggio());
+        Alloggio esistente = new Alloggio();
+        esistente.setHost(host);
+        host.setAlloggio(esistente);
+        when(alloggioRepository.findByHost(host)).thenReturn(Optional.of(esistente));
         Alloggio nuovo = nuovoAlloggio();
         nuovo.setHost(host);
 
@@ -69,13 +73,51 @@ class AlloggioServiceTest {
     void TC_GA_1_2_3_4_verificaCampiRichiestiTipologiaEPeriodo() {
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, FINE)).isEmpty();
+        TIPOLOGIE.forEach(tipologia -> assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", tipologia, area, INIZIO, FINE)).isEmpty());
         assertThat(service.verificaDatiAlloggio("", TIPOLOGIA, area, INIZIO, FINE)).isNotEmpty();
+        assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", "", area, INIZIO, FINE)).isNotEmpty();
+        assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, null, INIZIO, FINE)).isNotEmpty();
+        assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, null, FINE)).isNotEmpty();
+        assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, null)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, FINE, INIZIO)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, INIZIO)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", "Tipologia non ammessa", area, INIZIO, FINE)).isNotEmpty();
+    }
+
+    @Test
+    void creaAlloggioUsaAreaEsistenteEAssociaHostEDatiRicevuti() {
+        when(areaRepository.findById(area.getIdArea())).thenReturn(Optional.of(area));
+
+        Alloggio creato = service.creaAlloggio(
+                host, area.getIdArea(), "Via Ripa di Porta Ticinese 25", TIPOLOGIA, INIZIO, FINE);
+
+        assertThat(creato.getHost()).isSameAs(host);
+        assertThat(creato.getAreaGeografica()).isSameAs(area);
+        assertThat(creato.getIndirizzo()).isEqualTo("Via Ripa di Porta Ticinese 25");
+        assertThat(creato.getTipologia()).isEqualTo(TIPOLOGIA);
+        assertThat(creato.getDataInizioDisponibilita()).isEqualTo(INIZIO);
+        assertThat(creato.getDataFineDisponibilita()).isEqualTo(FINE);
+        verify(areaRepository).findById(area.getIdArea());
+        verify(alloggioRepository, never()).save(any(Alloggio.class));
+    }
+
+    @Test
+    void creaAlloggioRifiutaAreaInesistenteSenzaSalvare() {
+        when(areaRepository.findById(area.getIdArea())).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.creaAlloggio(
+                        host, area.getIdArea(), "Via Ripa di Porta Ticinese 25", TIPOLOGIA, INIZIO, FINE))
+                .isInstanceOf(DatiAlloggioNonValidiException.class);
+
+        verify(alloggioRepository, never()).save(any(Alloggio.class));
     }
 
     @Test
@@ -94,13 +136,19 @@ class AlloggioServiceTest {
     @Test
     void TC_GA_1_7_registraAlloggioAssociatoAllHostEAllArea() {
         when(areaRepository.findById(area.getIdArea())).thenReturn(Optional.of(area));
-        when(alloggioRepository.findById(any())).thenReturn(Optional.empty());
+        int anno = Year.now().getValue();
+        String codiceEsistente = "AL-" + anno + "-0001";
+        when(alloggioRepository.findById(any())).thenAnswer(invocazione ->
+                codiceEsistente.equals(invocazione.getArgument(0))
+                        ? Optional.of(new Alloggio())
+                        : Optional.empty());
         when(alloggioRepository.save(any(Alloggio.class))).thenAnswer(invocazione -> invocazione.getArgument(0));
         Alloggio alloggio = nuovoAlloggio();
         alloggio.setHost(host);
 
         assertThat(service.registraAlloggio(alloggio)).isTrue();
-        assertThat(alloggio.getCodice()).matches("AL-\\d{4}-\\d{4}");
+        assertThat(alloggio.getCodice()).isEqualTo("AL-" + anno + "-0002")
+                .matches("AL-\\d{4}-\\d{4}");
         assertThat(alloggio.getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
         assertThat(alloggio.getHost()).isSameAs(host);
         assertThat(alloggio.getAreaGeografica()).isSameAs(area);
@@ -119,9 +167,19 @@ class AlloggioServiceTest {
     @Test
     void recuperaAlloggioRestituisceQuelloAssociatoAllHost() {
         Alloggio alloggio = nuovoAlloggio();
-        host.setAlloggio(alloggio);
+        when(alloggioRepository.findByHost(host)).thenReturn(Optional.of(alloggio));
 
         assertThat(service.recuperaAlloggio(host)).isSameAs(alloggio);
+        verify(alloggioRepository).findByHost(host);
+    }
+
+    @Test
+    void recuperaAlloggioNonUsaIlDatoAssociatoAllHostQuandoIlRepositoryNonTrovaRecord() {
+        host.setAlloggio(nuovoAlloggio());
+        when(alloggioRepository.findByHost(host)).thenReturn(Optional.empty());
+
+        assertThat(service.recuperaAlloggio(host)).isNull();
+        verify(alloggioRepository).findByHost(host);
     }
 
     @Test
@@ -129,8 +187,11 @@ class AlloggioServiceTest {
         Alloggio alloggio = nuovoAlloggio();
 
         assertThat(service.coprePeriodo(alloggio, INIZIO, FINE)).isTrue();
+        assertThat(service.coprePeriodo(alloggio, INIZIO, INIZIO)).isTrue();
+        assertThat(service.coprePeriodo(alloggio, FINE, FINE)).isTrue();
         assertThat(service.coprePeriodo(alloggio, INIZIO.minusDays(1), FINE)).isFalse();
         assertThat(service.coprePeriodo(alloggio, INIZIO, FINE.plusDays(1))).isFalse();
+        assertThat(service.coprePeriodo(alloggio, FINE, INIZIO)).isFalse();
     }
 
     private Alloggio nuovoAlloggio() {

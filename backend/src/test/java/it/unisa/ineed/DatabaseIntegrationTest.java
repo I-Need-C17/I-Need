@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import it.unisa.ineed.abitazione.AlloggioService;
 import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.Convivenza;
@@ -81,6 +82,9 @@ class DatabaseIntegrationTest {
 
     @Autowired
     private RichiestaAbitativaService richiestaAbitativaService;
+
+    @Autowired
+    private AlloggioService alloggioService;
 
     @BeforeEach
     void cleanDatabase() {
@@ -307,6 +311,41 @@ class DatabaseIntegrationTest {
                 .isEqualTo("ALL-3");
 
         assertThat(alloggioRepository.findByHost(hostSenzaAlloggio)).isEmpty();
+    }
+
+    @Test
+    void alloggioServicePersistsAndRecoversRegistrationWithNextFreeCode() {
+        int anno = Year.now().getValue();
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato altroHost = creaUtente(
+                "HOST-GA-EXISTING", "Marta", "Verdi", "marta.ga@example.test", Ruolo.HOST);
+        UtenteRegistrato host = creaUtente(
+                "HOST-GA-NEW", "Emanuele", "Russo", "emanuele.ga@example.test", Ruolo.HOST);
+        creaAlloggio("AL-" + anno + "-0001", altroHost, area, "Via Tortona 10",
+                "Stanza singola in appartamento condiviso",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
+        LocalDate inizio = LocalDate.now().plusMonths(2);
+        LocalDate fine = inizio.plusMonths(4);
+
+        Alloggio creato = alloggioService.creaAlloggio(
+                host, area.getIdArea(), "Via Ripa di Porta Ticinese 25",
+                "Stanza singola in appartamento condiviso", inizio, fine);
+
+        assertThat(alloggioService.registraAlloggio(creato)).isTrue();
+        assertThat(creato.getCodice()).isEqualTo("AL-" + anno + "-0002");
+        assertThat(creato.getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
+        assertThat(alloggioRepository.findByHost(host))
+                .isPresent()
+                .get()
+                .extracting(Alloggio::getCodice)
+                .isEqualTo(creato.getCodice());
+
+        Alloggio recuperato = alloggioService.recuperaAlloggio(host);
+        assertThat(recuperato.getAreaGeografica().getIdArea()).isEqualTo(area.getIdArea());
+        assertThat(recuperato.getIndirizzo()).isEqualTo("Via Ripa di Porta Ticinese 25");
+        assertThat(recuperato.getTipologia()).isEqualTo("Stanza singola in appartamento condiviso");
+        assertThat(recuperato.getDataInizioDisponibilita()).isEqualTo(inizio);
+        assertThat(recuperato.getDataFineDisponibilita()).isEqualTo(fine);
     }
 
     @Test

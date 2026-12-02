@@ -68,6 +68,23 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     expect(screen.queryByRole('link', { name: /inserisci abitazione/i })).not.toBeInTheDocument();
   });
 
+  it('non mostra dati alternativi quando il backend restituisce 204', async () => {
+    render(
+      <MemoryRouter
+        initialEntries={[{
+          pathname: '/host/abitazione',
+          state: { alloggio: ALLOGGIO },
+        }]}
+      >
+        <AbitazioneView />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Non hai ancora inserito un’abitazione')).toBeInTheDocument();
+    expect(screen.queryByText(ALLOGGIO.codice)).not.toBeInTheDocument();
+    expect(screen.queryByText(ALLOGGIO.indirizzo)).not.toBeInTheDocument();
+  });
+
   it('TC_GA_1.2: segnala l’indirizzo mancante senza inviare la registrazione', async () => {
     apriModulo();
     await compilaModulo({ indirizzo: '' });
@@ -78,12 +95,44 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     expect(registraAlloggio).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['TC_GA_1.3', '2027-06-30', '2027-02-01'],
-    ['TC_GA_1.4', '2027-02-01', '2027-02-01'],
-  ])('%s: rifiuta un periodo non valido senza inviare la registrazione', async (_tc, inizio, fine) => {
+  it('TC_GA_1.3: corregge le date, rimuove l’errore e invia di nuovo', async () => {
+    recuperaAlloggio.mockResolvedValue({ status: 200, data: ALLOGGIO });
+    registraAlloggio.mockResolvedValue({ status: 201, data: ALLOGGIO });
     apriModulo();
-    await compilaModulo({ inizio, fine });
+    await compilaModulo({ inizio: '2027-06-30', fine: '2027-02-01' });
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
+
+    expect(await screen.findByText(/data di fine deve essere successiva/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/data di inizio disponibilit/i)).toHaveClass('is-invalid');
+    expect(screen.getByLabelText(/data di fine disponibilit/i)).toHaveClass('is-invalid');
+    expect(registraAlloggio).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/data di inizio disponibilit/i), {
+      target: { value: '2027-02-01' },
+    });
+    fireEvent.change(screen.getByLabelText(/data di fine disponibilit/i), {
+      target: { value: '2027-06-30' },
+    });
+
+    expect(screen.queryByText(/data di fine deve essere successiva/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/data di inizio disponibilit/i)).not.toHaveClass('is-invalid');
+    expect(screen.getByLabelText(/data di fine disponibilit/i)).not.toHaveClass('is-invalid');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
+    expect(await screen.findByRole('heading', { name: ALLOGGIO.codice })).toBeInTheDocument();
+    expect(recuperaAlloggio).toHaveBeenCalledTimes(1);
+    expect(registraAlloggio).toHaveBeenCalledWith({
+      idArea: AREA.idArea,
+      indirizzo: ALLOGGIO.indirizzo,
+      tipologia: ALLOGGIO.tipologia,
+      dataInizioDisponibilita: ALLOGGIO.dataInizioDisponibilita,
+      dataFineDisponibilita: ALLOGGIO.dataFineDisponibilita,
+    });
+  });
+
+  it('TC_GA_1.4: rifiuta date uguali senza inviare la registrazione', async () => {
+    apriModulo();
+    await compilaModulo({ inizio: '2027-02-01', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
 
     expect(await screen.findByText(/data di fine deve essere successiva/i)).toBeInTheDocument();
@@ -132,6 +181,7 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
 
   it('TC_GA_1.7: registra, conferma e reindirizza a La mia abitazione', async () => {
     registraAlloggio.mockResolvedValue({ status: 201, data: ALLOGGIO });
+    recuperaAlloggio.mockResolvedValue({ status: 200, data: ALLOGGIO });
     apriModulo();
     await compilaModulo();
     fireEvent.click(screen.getByRole('button', { name: 'Conferma inserimento' }));
@@ -139,6 +189,7 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     expect(await screen.findByRole('heading', { name: 'La mia abitazione' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: ALLOGGIO.codice })).toBeInTheDocument();
     expect(screen.getByText(/Abitazione inserita con successo/)).toBeInTheDocument();
+    expect(recuperaAlloggio).toHaveBeenCalledTimes(1);
     expect(registraAlloggio).toHaveBeenCalledWith({
       idArea: AREA.idArea,
       indirizzo: ALLOGGIO.indirizzo,
