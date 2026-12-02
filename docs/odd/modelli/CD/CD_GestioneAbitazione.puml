@@ -134,7 +134,7 @@ note right of AlloggioService
   e restituisce l'entità persistita; non sostituisce registraAlloggio(a),
   che mantiene la firma e il contratto Boolean.
   recuperaAlloggio usa solo AlloggioRepository.findByHost.
-  coprePeriodo: inizioDisp <= inizio e fine <= fineDisp, estremi inclusi.
+  coprePeriodo: vera se inizio <= fine, inizioDisp <= inizio e fine <= fineDisp, estremi inclusi.
 end note
 
 AlloggioRepository ..> Alloggio : <<use>>
