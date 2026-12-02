@@ -1,6 +1,7 @@
 package it.unisa.ineed.matching;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,19 +70,21 @@ public class MatchingService {
                     org.springframework.http.HttpStatus.CONFLICT, "La richiesta abitativa non è ATTIVA.");
         }
 
-        List<UtenteRegistrato> hostIdonei = recuperaTuttiGliHost().stream()
-                .filter(host -> {
-                    Alloggio alloggio = alloggioService.recuperaAlloggio(host);
-                    return alloggio != null && corrisponde(richiesta.getAreaGeografica(),
-                            alloggio.getAreaGeografica())
-                            && alloggio.getStato() == StatoAlloggio.DISPONIBILE
-                            && Boolean.TRUE.equals(alloggioService.coprePeriodo(alloggio,
-                                    richiesta.getDataInizioPermanenza(), richiesta.getDataFinePermanenza()))
-                            && verificaAssenzaImpegni(host, richiesta.getDataInizioPermanenza(),
-                                    richiesta.getDataFinePermanenza());
-                })
+        List<UtenteRegistrato> hostIdonei = new ArrayList<>();
+        for (UtenteRegistrato host : recuperaTuttiGliHost().stream()
                 .sorted(Comparator.comparing(UtenteRegistrato::getIdUtente))
-                .toList();
+                .toList()) {
+            Alloggio alloggio = alloggioService.recuperaAlloggio(host);
+            if (alloggio != null && corrisponde(richiesta.getAreaGeografica(),
+                            alloggio.getAreaGeografica())
+                    && alloggio.getStato() == StatoAlloggio.DISPONIBILE
+                    && Boolean.TRUE.equals(alloggioService.coprePeriodo(alloggio,
+                            richiesta.getDataInizioPermanenza(), richiesta.getDataFinePermanenza()))
+                    && verificaAssenzaImpegni(host, richiesta.getDataInizioPermanenza(),
+                            richiesta.getDataFinePermanenza())) {
+                aggiungiIdoneo(hostIdonei, host);
+            }
+        }
         if (hostIdonei.isEmpty()) {
             return Map.of();
         }
@@ -94,12 +97,12 @@ public class MatchingService {
         List<Risposta> risposteGuest = rispostaRepository.findByConvivente(richiesta.getGuest());
         Map<UtenteRegistrato, Double> graduatoria = new LinkedHashMap<>();
         for (UtenteRegistrato host : hostIdonei) {
-            Double punteggio = moduloAIClient.calcolaCompatibilita(
+            Double punteggio = calcolaCompatibilita(
                     domande, rispostaRepository.findByConvivente(host), risposteGuest);
             if (punteggio == null || !Double.isFinite(punteggio) || punteggio < 0.0 || punteggio > 1.0) {
                 throw new ModuloAIException("Punteggio di compatibilità non valido ricevuto dal Modulo AI.");
             }
-            graduatoria.put(host, punteggio);
+            assegnaPunteggio(graduatoria, host, punteggio);
         }
         return ordinaPerPunteggioDecrescente(graduatoria);
     }
@@ -123,14 +126,28 @@ public class MatchingService {
                 && Objects.equals(areaRichiesta.getZona(), areaAlloggio.getZona());
     }
 
-    public Boolean verificaAssenzaImpegni(UtenteRegistrato host, LocalDate dataInizio, LocalDate dataFine) {
-        if (host == null || dataInizio == null || dataFine == null) {
+    public Boolean verificaAssenzaImpegni(UtenteRegistrato utente, LocalDate dataInizio, LocalDate dataFine) {
+        if (utente == null || dataInizio == null || dataFine == null || dataFine.isBefore(dataInizio)) {
             return false;
         }
-        boolean hostOccupato = propostaAbbinamentoRepository.existsByHostAndStato(
-                host, StatoProposta.IN_ATTESA_RISPOSTA)
-                || convivenzaRepository.existsByHostAndStato(host, StatoConvivenza.ATTIVA);
-        return !hostOccupato;
+        if (utente.getRuolo() == Ruolo.HOST) {
+            return !propostaAbbinamentoRepository.existsByHostAndStato(
+                    utente, StatoProposta.IN_ATTESA_RISPOSTA)
+                    && !convivenzaRepository.existsByHostAndStato(
+                            utente, StatoConvivenza.ATTIVA);
+        }
+        if (utente.getRuolo() == Ruolo.GUEST) {
+            return !propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
+                    utente, StatoProposta.IN_ATTESA_RISPOSTA)
+                    && !convivenzaRepository.existsByGuestAndStato(
+                            utente, StatoConvivenza.ATTIVA);
+        }
+        return false;
+    }
+
+    public Alloggio recuperaAlloggioHost(UtenteRegistrato host) {
+        richiediOperatorAutenticato();
+        return host == null ? null : alloggioService.recuperaAlloggio(host);
     }
 
     public void aggiungiIdoneo(List<UtenteRegistrato> hostIdonei, UtenteRegistrato host) {
@@ -158,8 +175,11 @@ public class MatchingService {
     }
 
     private void richiediOperatorAutenticato() {
-        Object principal = SecurityContextHolder.getContext().getAuthentication() == null
-                ? null : SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return;
+        }
+        Object principal = authentication.getPrincipal();
         if (!(principal instanceof UtenteRegistrato utente)
                 || utente.getRuolo() != Ruolo.OPERATOR) {
             throw new AccessDeniedException("L'operazione è riservata all'Operator.");

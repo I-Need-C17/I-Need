@@ -5,6 +5,11 @@ import Caricamento from '../components/Caricamento.jsx';
 import { messaggioErrore } from '../services/apiClient.js';
 import { inviaProposta, recuperaDettaglioHost } from '../services/matchingService.js';
 
+function dataItaliana(data) {
+  if (!data) return '';
+  return new Intl.DateTimeFormat('it-IT').format(new Date(`${data}T00:00:00`));
+}
+
 export default function DettaglioHostView() {
   const { codice, idHost } = useParams();
   const location = useLocation();
@@ -59,7 +64,7 @@ export default function DettaglioHostView() {
             <div className="card-body">
               <h2 className="h5">{dettaglio.nome} {dettaglio.cognome}</h2>
               <p className="mb-1">{dettaglio.email}</p>
-              <p className="mb-0">Data di nascita: {dettaglio.dataNascita}</p>
+              <p className="mb-0">Data di nascita: {dataItaliana(dettaglio.dataNascita)}</p>
             </div>
           </section>
           <section className="card mb-4">
@@ -69,8 +74,8 @@ export default function DettaglioHostView() {
               <p className="mb-1">{dettaglio.alloggio.indirizzo}</p>
               <p className="mb-1">{dettaglio.alloggio.citta}, {dettaglio.alloggio.zona}</p>
               <p className="mb-0">
-                Disponibile dal {dettaglio.alloggio.dataInizioDisponibilita} al{' '}
-                {dettaglio.alloggio.dataFineDisponibilita}
+                Disponibile dal {dataItaliana(dettaglio.alloggio.dataInizioDisponibilita)} al{' '}
+                {dataItaliana(dettaglio.alloggio.dataFineDisponibilita)}
               </p>
             </div>
           </section>

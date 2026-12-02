@@ -19,6 +19,10 @@ public record HostGraduatoriaDTO(
         Double punteggio) {
 
     public static HostGraduatoriaDTO da(UtenteRegistrato host, Alloggio alloggio, Double punteggio) {
+        if (alloggio == null) {
+            return new HostGraduatoriaDTO(host.getIdUtente(), host.getNome(), host.getCognome(),
+                    null, null, null, null, null, null, null, punteggio);
+        }
         return new HostGraduatoriaDTO(host.getIdUtente(), host.getNome(), host.getCognome(),
                 alloggio.getCodice(), alloggio.getAreaGeografica().getCitta(),
                 alloggio.getAreaGeografica().getZona(), alloggio.getIndirizzo(),

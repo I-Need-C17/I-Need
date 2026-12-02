@@ -57,7 +57,8 @@ public class AvvioPropostaAbbinamentoControl {
         }
         var hostIdonei = matchingService.avviaRicercaHost(richiesta);
         List<HostGraduatoriaDTO> graduatoria = hostIdonei.entrySet().stream()
-                .map(entry -> HostGraduatoriaDTO.da(entry.getKey(), entry.getKey().getAlloggio(), entry.getValue()))
+                .map(entry -> HostGraduatoriaDTO.da(entry.getKey(),
+                        matchingService.recuperaAlloggioHost(entry.getKey()), entry.getValue()))
                 .toList();
         return new GraduatoriaHostDTO(RichiestaAttivaOperatorDTO.da(richiesta), graduatoria);
     }

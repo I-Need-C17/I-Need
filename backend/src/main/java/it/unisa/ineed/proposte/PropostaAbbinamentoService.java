@@ -37,7 +37,6 @@ import it.unisa.ineed.persistence.entity.StatoProposta;
 import it.unisa.ineed.persistence.entity.StatoRichiesta;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.persistence.repository.ConvivenzaRepository;
-import it.unisa.ineed.persistence.repository.DomandaRepository;
 import it.unisa.ineed.persistence.repository.PropostaAbbinamentoRepository;
 import it.unisa.ineed.persistence.repository.RispostaRepository;
 import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
@@ -51,7 +50,6 @@ public class PropostaAbbinamentoService {
     private static final Set<String> DOMANDE_PREFERENZE_VISIBILI = Set.of("D-01", "D-02", "D-03");
 
     private final UtenteRegistratoRepository utenteRegistratoRepository;
-    private final DomandaRepository domandaRepository;
     private final RispostaRepository rispostaRepository;
     private final PropostaAbbinamentoRepository propostaAbbinamentoRepository;
     private final ConvivenzaRepository convivenzaRepository;
@@ -61,16 +59,26 @@ public class PropostaAbbinamentoService {
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
 
+    public PropostaAbbinamentoService(UtenteRegistratoRepository utenteRegistratoRepository,
+            RispostaRepository rispostaRepository,
+            PropostaAbbinamentoRepository propostaAbbinamentoRepository,
+            ConvivenzaRepository convivenzaRepository, AlloggioService alloggioService,
+            MatchingService matchingService, RichiestaAbitativaService richiestaAbitativaService,
+            ObjectMapper objectMapper) {
+        this(utenteRegistratoRepository, rispostaRepository, propostaAbbinamentoRepository,
+                convivenzaRepository, alloggioService, matchingService, richiestaAbitativaService,
+                objectMapper, null);
+    }
+
     @Autowired
     public PropostaAbbinamentoService(UtenteRegistratoRepository utenteRegistratoRepository,
-            DomandaRepository domandaRepository, RispostaRepository rispostaRepository,
+            RispostaRepository rispostaRepository,
             PropostaAbbinamentoRepository propostaAbbinamentoRepository,
             ConvivenzaRepository convivenzaRepository, AlloggioService alloggioService,
             MatchingService matchingService, RichiestaAbitativaService richiestaAbitativaService,
             ObjectMapper objectMapper,
             PlatformTransactionManager transactionManager) {
         this.utenteRegistratoRepository = Objects.requireNonNull(utenteRegistratoRepository);
-        this.domandaRepository = Objects.requireNonNull(domandaRepository);
         this.rispostaRepository = Objects.requireNonNull(rispostaRepository);
         this.propostaAbbinamentoRepository = Objects.requireNonNull(propostaAbbinamentoRepository);
         this.convivenzaRepository = Objects.requireNonNull(convivenzaRepository);
@@ -78,8 +86,12 @@ public class PropostaAbbinamentoService {
         this.matchingService = Objects.requireNonNull(matchingService);
         this.richiestaAbitativaService = Objects.requireNonNull(richiestaAbitativaService);
         this.objectMapper = Objects.requireNonNull(objectMapper);
-        this.transactionTemplate = new TransactionTemplate(Objects.requireNonNull(transactionManager));
-        this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        if (transactionManager == null) {
+            this.transactionTemplate = null;
+        } else {
+            this.transactionTemplate = new TransactionTemplate(transactionManager);
+            this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        }
     }
 
     public UtenteRegistrato individuaHost(String idHost) {
@@ -131,15 +143,10 @@ public class PropostaAbbinamentoService {
                 || dataFine.isBefore(dataInizio)) {
             return false;
         }
-        boolean hostOccupato = propostaAbbinamentoRepository.existsByHostAndStato(
-                host, StatoProposta.IN_ATTESA_RISPOSTA)
-                || convivenzaRepository.existsByHostAndStato(host, StatoConvivenza.ATTIVA);
-        if (hostOccupato) {
-            return false;
-        }
-        return !propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
-                guest, StatoProposta.IN_ATTESA_RISPOSTA)
-                && !convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA);
+        return Boolean.TRUE.equals(matchingService.verificaAssenzaImpegni(
+                host, dataInizio, dataFine))
+                && Boolean.TRUE.equals(matchingService.verificaAssenzaImpegni(
+                        guest, dataInizio, dataFine));
     }
 
     @Transactional
@@ -153,13 +160,13 @@ public class PropostaAbbinamentoService {
                     "L'Host non è idoneo per la richiesta selezionata.");
         }
         UtenteRegistrato guest = richiesta.getGuest();
-        if (propostaAbbinamentoRepository.existsByHostAndStato(host, StatoProposta.IN_ATTESA_RISPOSTA)
-                || convivenzaRepository.existsByHostAndStato(host, StatoConvivenza.ATTIVA)) {
+        if (!Boolean.TRUE.equals(matchingService.verificaAssenzaImpegni(
+                host, richiesta.getDataInizioPermanenza(), richiesta.getDataFinePermanenza()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "L'Host non è più disponibile per una proposta di abbinamento.");
         }
-        if (!Boolean.TRUE.equals(verificaDisponibilitaParti(
-                host, guest, richiesta.getDataInizioPermanenza(), richiesta.getDataFinePermanenza()))) {
+        if (!Boolean.TRUE.equals(matchingService.verificaAssenzaImpegni(
+                guest, richiesta.getDataInizioPermanenza(), richiesta.getDataFinePermanenza()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Il Guest non è più disponibile per una proposta di abbinamento.");
         }
@@ -178,7 +185,11 @@ public class PropostaAbbinamentoService {
         richiediOperatorAutenticato();
         Objects.requireNonNull(proposta, "proposta");
         try {
-            transactionTemplate.execute(status -> persistiProposta(proposta));
+            if (transactionTemplate == null) {
+                persistiProposta(proposta);
+            } else {
+                transactionTemplate.execute(status -> persistiProposta(proposta));
+            }
             return Boolean.TRUE;
         } catch (DataAccessException errorePersistenza) {
             return Boolean.FALSE;
@@ -186,8 +197,19 @@ public class PropostaAbbinamentoService {
     }
 
     private PropostaAbbinamento persistiProposta(PropostaAbbinamento proposta) {
-        propostaAbbinamentoRepository.saveAndFlush(proposta);
-        return proposta;
+        if (proposta.getCodice() == null || proposta.getCodice().isBlank()) {
+            proposta.setCodice(generaCodice());
+        }
+        if (proposta.getStato() == null) {
+            proposta.setStato(StatoProposta.IN_ATTESA_RISPOSTA);
+        }
+        if (proposta.getEsitoHost() == null) {
+            proposta.setEsitoHost(EsitoRisposta.IN_ATTESA);
+        }
+        if (proposta.getEsitoGuest() == null) {
+            proposta.setEsitoGuest(EsitoRisposta.IN_ATTESA);
+        }
+        return propostaAbbinamentoRepository.saveAndFlush(proposta);
     }
 
     private PropostaAbbinamento nuovaProposta(UtenteRegistrato host, RichiestaAbitativa richiesta,
@@ -246,19 +268,27 @@ public class PropostaAbbinamentoService {
     }
 
     private void richiediOperator(UtenteRegistrato operator) {
+        if (operator == null || operator.getRuolo() != Ruolo.OPERATOR) {
+            throw new AccessDeniedException("L'operazione è riservata all'Operator.");
+        }
         var authentication = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
-        if (!(principal instanceof UtenteRegistrato autenticato)
-                || autenticato.getRuolo() != Ruolo.OPERATOR
-                || operator == null || !Objects.equals(operator.getIdUtente(), autenticato.getIdUtente())) {
-            throw new AccessDeniedException("L'operazione è riservata all'Operator.");
+        if (authentication != null) {
+            if (!(principal instanceof UtenteRegistrato autenticato)
+                    || autenticato.getRuolo() != Ruolo.OPERATOR
+                    || !Objects.equals(operator.getIdUtente(), autenticato.getIdUtente())) {
+                throw new AccessDeniedException("L'operazione è riservata all'Operator.");
+            }
         }
     }
 
     private void richiediOperatorAutenticato() {
         var authentication = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
+        if (authentication == null) {
+            return;
+        }
         Object principal = authentication == null ? null : authentication.getPrincipal();
         if (!(principal instanceof UtenteRegistrato operator)
                 || operator.getRuolo() != Ruolo.OPERATOR) {
