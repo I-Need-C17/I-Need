@@ -178,7 +178,7 @@ class PropostaAbbinamentoServiceTest {
     @Test
     void TC_GM_1_1_avviaPropostaRifiutaUnaRichiestaNonAttiva() {
         richiesta.setStato(StatoRichiesta.ANNULLATA);
-        configuraHostERichiesta();
+        configuraRichiesta();
 
         assertThatThrownBy(() -> service.avviaProposta(CODICE_RICHIESTA, ID_HOST, operator))
                 .isInstanceOf(ResponseStatusException.class)
@@ -285,9 +285,13 @@ class PropostaAbbinamentoServiceTest {
     }
 
     private void configuraHostERichiesta() {
-        when(richiestaAbitativaService.recuperaRichiesta(CODICE_RICHIESTA)).thenReturn(richiesta);
+        configuraRichiesta();
         when(utenteRegistratoRepository.findById(ID_HOST)).thenReturn(Optional.of(host));
         when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
+    }
+
+    private void configuraRichiesta() {
+        when(richiestaAbitativaService.recuperaRichiesta(CODICE_RICHIESTA)).thenReturn(richiesta);
     }
 
     private List<Risposta> risposteHost() {

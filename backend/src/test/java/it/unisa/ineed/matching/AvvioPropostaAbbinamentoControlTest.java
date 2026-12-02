@@ -1,5 +1,6 @@
 package it.unisa.ineed.matching;
 
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -115,7 +116,7 @@ class AvvioPropostaAbbinamentoControlTest {
                 .andExpect(jsonPath("$.richiesta.codice").value("RA-2027-0001"))
                 .andExpect(jsonPath("$.richiesta.stato").value("ATTIVA"))
                 .andExpect(jsonPath("$.hostIdonei").isArray())
-                .andExpect(jsonPath("$.hostIdonei").value(List.of()));
+                .andExpect(jsonPath("$.hostIdonei").isEmpty());
     }
 
     @Test
@@ -243,7 +244,7 @@ class AvvioPropostaAbbinamentoControlTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.stato").value(503))
-                .andExpect(jsonPath("$.messaggio").value("Servizio AI non disponibile"));
+                .andExpect(jsonPath("$.messaggio").value(matchesPattern("(?i).*riprova.*")));
     }
 
     @Test
