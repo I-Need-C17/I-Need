@@ -10,6 +10,7 @@ import {
   recuperaRichieste,
   verificaPresentabilita,
 } from '../services/richiesteAbitativeService.js';
+import { recuperaRichiesteAttive } from '../services/matchingService.js';
 import { leggiToken, salvaSessione } from '../services/sessione.js';
 
 vi.mock('../services/autenticazioneService.js', () => ({
@@ -23,6 +24,13 @@ vi.mock('../services/richiesteAbitativeService.js', () => ({
   presentaRichiesta: vi.fn(),
   recuperaRichieste: vi.fn(),
   verificaPresentabilita: vi.fn(),
+}));
+
+vi.mock('../services/matchingService.js', () => ({
+  recuperaRichiesteAttive: vi.fn(),
+  cercaHostIdonei: vi.fn(),
+  recuperaDettaglioHost: vi.fn(),
+  inviaProposta: vi.fn(),
 }));
 
 const ACCOUNT = {
@@ -57,6 +65,7 @@ function preparaServiziRichieste() {
   });
   recuperaRichieste.mockResolvedValue([]);
   verificaPresentabilita.mockResolvedValue({ consentita: true, motivo: null });
+  recuperaRichiesteAttive.mockResolvedValue([]);
 }
 
 async function apriNuovaRichiesta() {
@@ -214,7 +223,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
   it.each([
     ['GUEST', '/guest/richieste', 'Le mie richieste abitative', null],
     ['HOST', '/host/abitazione', 'La mia abitazione', 'UC_GA_1'],
-    ['OPERATOR', '/operator/richieste', 'Richieste abitative', 'UC_GM_1'],
+    ['OPERATOR', '/operator/richieste', 'Richieste abitative attive', null],
     ['HOST', '/host/proposte/PA-2027-0006', 'Dettaglio proposta di abbinamento', 'UC_GM_2'],
     ['OPERATOR', '/operator/convivenze', 'Convivenze', 'UC_GC_1'],
   ])('%s raggiunge il punto di integrazione %s', async (ruolo, percorso, titolo, uc) => {

@@ -40,6 +40,7 @@ import it.unisa.ineed.persistence.repository.QuestionarioPreferenzeRepository;
 import it.unisa.ineed.persistence.repository.RichiestaAbitativaRepository;
 import it.unisa.ineed.persistence.repository.RispostaRepository;
 import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
+import it.unisa.ineed.proposte.PropostaAbbinamentoService;
 import it.unisa.ineed.richieste.RichiestaAbitativaService;
 
 /**
@@ -86,6 +87,9 @@ class DatabaseIntegrationTest {
     @Autowired
     private AlloggioService alloggioService;
 
+    @Autowired
+    private PropostaAbbinamentoService propostaAbbinamentoService;
+
     @BeforeEach
     void cleanDatabase() {
         convivenzaRepository.deleteAllInBatch();
@@ -103,6 +107,41 @@ class DatabaseIntegrationTest {
     void databaseConnectionIsHealthy() {
         Integer result = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
         assertThat(result).isEqualTo(1);
+    }
+
+    @Test
+    void TC_GM_1_9_persistenzaPostgresCreaPropostaSenzaCambiareStatoRichiesta() {
+        AreaGeografica area = creaArea("AREA-GM-01", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-01", "Emanuele", "Russo", "emanuele.gm@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-01", "Marco", "Rossi", "marco.gm@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-01", "Luigi", "Bianchi", "luigi.gm@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-01", host, area, "Via Ripa 25", "Stanza singola",
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiesta = creaRichiesta("RA-2027-0001", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+
+        PropostaAbbinamento proposta = propostaAbbinamentoService.avviaProposta(
+                richiesta.getCodice(), host.getIdUtente(), operator);
+        PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+
+        assertThat(proposta.getCodice()).matches("PA-\\d{4}-\\d{4}");
+        assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+        assertThat(proposta.getEsitoHost()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow().getStato())
+                .isEqualTo(StatoRichiesta.ATTIVA);
+    }
+
+    @Test
+    void TC_GM_1_7_registraPropostaRitornaFalseSenzaRecordParzialeSuVincoloPostgres() {
+        long propostePrima = propostaAbbinamentoRepository.count();
+
+        assertThat(propostaAbbinamentoService.registraProposta(new PropostaAbbinamento())).isFalse();
+
+        assertThat(propostaAbbinamentoRepository.count()).isEqualTo(propostePrima);
     }
 
     @Test
