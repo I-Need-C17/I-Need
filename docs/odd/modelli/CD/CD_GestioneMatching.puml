@@ -12,9 +12,6 @@ endlegend
 
 class MatchingService <<service>> {
   - utenteRegistratoRepository: UtenteRegistratoRepository
-  - alloggioRepository: AlloggioRepository
-  - areaGeograficaRepository: AreaGeograficaRepository
-  - richiestaAbitativaRepository: RichiestaAbitativaRepository
   - questionarioPreferenzeRepository: QuestionarioPreferenzeRepository
   - domandaRepository: DomandaRepository
   - rispostaRepository: RispostaRepository
@@ -39,13 +36,6 @@ interface ModuloAIClient <<client HTTP/JSON>> {
   + calcolaCompatibilita(elencoDomande: List<Domanda>, risposteHost: List<Risposta>, risposteGuest: List<Risposta>): Double
 }
 
-class AreaGeograficaRepository <<repository>> {
-  + save(e: AreaGeografica): AreaGeografica
-  + findById(id: String): Optional<AreaGeografica>
-  + findAll(): List<AreaGeografica>
-  + findByCittaAndZona(citta: String, zona: String): Optional<AreaGeografica>
-}
-
 class AreaGeografica <<entity>> {
   - idArea: String
   - citta: String
@@ -58,14 +48,6 @@ class AreaGeografica <<entity>> {
   + setCitta(citta: String): void
   + getZona(): String
   + setZona(zona: String): void
-}
-
-class RichiestaAbitativaRepository <<repository>> {
-  + save(e: RichiestaAbitativa): RichiestaAbitativa
-  + findById(id: String): Optional<RichiestaAbitativa>
-  + findByGuest(guest: UtenteRegistrato): List<RichiestaAbitativa>
-  + findByStato(stato: StatoRichiesta): List<RichiestaAbitativa>
-  + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoRichiesta): boolean
 }
 
 class RichiestaAbitativa <<entity>> {
@@ -90,12 +72,6 @@ class RichiestaAbitativa <<entity>> {
   + setGuest(guest: UtenteRegistrato): void
   + getAreaGeografica(): AreaGeografica
   + setAreaGeografica(areaGeografica: AreaGeografica): void
-}
-
-class AlloggioRepository <<repository>> {
-  + save(e: Alloggio): Alloggio
-  + findById(id: String): Optional<Alloggio>
-  + findByHost(host: UtenteRegistrato): Optional<Alloggio>
 }
 
 class Alloggio <<entity>> {
@@ -336,20 +312,19 @@ enum StatoConvivenza {
   CONCLUSA
 }
 
+note right of MatchingService
+  avviaRicercaHost richiede ruolo OPERATOR e richiesta in stato ATTIVA;
+  se nessun Host è idoneo restituisce una mappa vuota senza invocare ModuloAIClient.
+  Recupero alloggio e verifica periodo passano da AlloggioService (Façade);
+  la richiesta è recuperata tramite RichiestaAbitativaService.
+  corrisponde confronta area della richiesta e dell'alloggio;
+  verificaAssenzaImpegni verifica assenza di proposte IN_ATTESA_RISPOSTA e convivenze ATTIVA;
+  ordinaPerPunteggioDecrescente mantiene ordine decrescente deterministico.
+  Invia a ModuloAIClient tutte le domande del questionario (chiuse e testo libero).
+end note
+
 note right of AlloggioService
   compartimenti soppressi – struttura completa in «Gestione abitazione»
-end note
-
-note right of AreaGeograficaRepository
-  extends JpaRepository<AreaGeografica, String>
-end note
-
-note right of RichiestaAbitativaRepository
-  extends JpaRepository<RichiestaAbitativa, String>
-end note
-
-note right of AlloggioRepository
-  extends JpaRepository<Alloggio, String>
 end note
 
 note right of UtenteRegistratoRepository
@@ -378,18 +353,12 @@ end note
 
 MatchingService ..> AlloggioService : <<use>>
 MatchingService ..> ModuloAIClient : <<use>>
-AreaGeograficaRepository ..> AreaGeografica : <<use>>
-RichiestaAbitativaRepository ..> RichiestaAbitativa : <<use>>
-AlloggioRepository ..> Alloggio : <<use>>
 UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
 PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
 RispostaRepository ..> Risposta : <<use>>
 DomandaRepository ..> Domanda : <<use>>
 QuestionarioPreferenzeRepository ..> QuestionarioPreferenze : <<use>>
-MatchingService ..> AreaGeograficaRepository : <<use>>
-MatchingService ..> RichiestaAbitativaRepository : <<use>>
-MatchingService ..> AlloggioRepository : <<use>>
 MatchingService ..> UtenteRegistratoRepository : <<use>>
 MatchingService ..> PropostaAbbinamentoRepository : <<use>>
 MatchingService ..> ConvivenzaRepository : <<use>>

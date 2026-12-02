@@ -27,6 +27,7 @@ class RichiestaAbitativaService <<service>> {
   + registra(r: RichiestaAbitativa): Boolean
   + recuperaRichieste(guest: UtenteRegistrato): List<RichiestaAbitativa>
   + recuperaRichiesteAttive(): List<RichiestaAbitativa>
+  + recuperaRichiesta(codice: String): RichiestaAbitativa
   + segnaAbbinata(r: RichiestaAbitativa): void
   + segnaAnnullata(r: RichiestaAbitativa): void
 }
@@ -310,6 +311,9 @@ note right of RichiestaAbitativaService
   convivenza ATTIVA; null se non vi sono blocchi.
   creaRichiesta costruisce e registra la richiesta nel Service,
   restituendo l'entità persistita; non sostituisce registra(r).
+  recuperaRichiesta(codice) recupera la richiesta per codice (o null se assente)
+  tramite RichiestaAbitativaRepository, esposta ai sottosistemi collaboratori
+  (UC_GM_1) secondo il pattern Façade.
 end note
 
 @enduml
