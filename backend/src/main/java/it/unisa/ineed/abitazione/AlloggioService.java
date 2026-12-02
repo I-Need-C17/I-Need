@@ -132,7 +132,7 @@ public class AlloggioService {
     }
 
     public Boolean coprePeriodo(Alloggio a, LocalDate inizio, LocalDate fine) {
-        if (a == null || inizio == null || fine == null
+        if (a == null || inizio == null || fine == null || fine.isBefore(inizio)
                 || a.getDataInizioDisponibilita() == null
                 || a.getDataFineDisponibilita() == null) {
             return Boolean.FALSE;
