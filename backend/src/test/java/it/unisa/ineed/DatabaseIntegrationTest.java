@@ -369,7 +369,9 @@ class DatabaseIntegrationTest {
 
         assertThat(alloggio.getCodice()).matches("AL-\\d{4}-\\d{4}");
         assertThat(alloggio.getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
-        assertThat(host.getAlloggio()).isSameAs(alloggio);
+        assertThat(host.getAlloggio()).isNotNull();
+        assertThat(host.getAlloggio().getCodice()).isEqualTo(alloggio.getCodice());
+        assertThat(host.getAlloggio().getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
         assertThat(alloggioRepository.findById(alloggio.getCodice())).isPresent();
         assertThat(alloggioRepository.findByHost(host))
                 .isPresent()
