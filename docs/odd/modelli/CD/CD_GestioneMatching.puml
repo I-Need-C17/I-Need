@@ -12,8 +12,6 @@ endlegend
 
 class MatchingService <<service>> {
   - utenteRegistratoRepository: UtenteRegistratoRepository
-  - alloggioRepository: AlloggioRepository
-  - areaGeograficaRepository: AreaGeograficaRepository
   - richiestaAbitativaRepository: RichiestaAbitativaRepository
   - questionarioPreferenzeRepository: QuestionarioPreferenzeRepository
   - domandaRepository: DomandaRepository
@@ -23,6 +21,7 @@ class MatchingService <<service>> {
   - alloggioService: AlloggioService
   - moduloAIClient: ModuloAIClient
   --
+  + recuperaRichiesta(codiceRichiesta: String): RichiestaAbitativa
   + avviaRicercaHost(ra: RichiestaAbitativa): Map<UtenteRegistrato, Double>
   + recuperaTuttiGliHost(): List<UtenteRegistrato>
   + corrisponde(areaRichiesta: AreaGeografica, areaAlloggio: AreaGeografica): Boolean
@@ -37,13 +36,6 @@ class AlloggioService <<service>>
 
 interface ModuloAIClient <<client HTTP/JSON>> {
   + calcolaCompatibilita(elencoDomande: List<Domanda>, risposteHost: List<Risposta>, risposteGuest: List<Risposta>): Double
-}
-
-class AreaGeograficaRepository <<repository>> {
-  + save(e: AreaGeografica): AreaGeografica
-  + findById(id: String): Optional<AreaGeografica>
-  + findAll(): List<AreaGeografica>
-  + findByCittaAndZona(citta: String, zona: String): Optional<AreaGeografica>
 }
 
 class AreaGeografica <<entity>> {
@@ -90,12 +82,6 @@ class RichiestaAbitativa <<entity>> {
   + setGuest(guest: UtenteRegistrato): void
   + getAreaGeografica(): AreaGeografica
   + setAreaGeografica(areaGeografica: AreaGeografica): void
-}
-
-class AlloggioRepository <<repository>> {
-  + save(e: Alloggio): Alloggio
-  + findById(id: String): Optional<Alloggio>
-  + findByHost(host: UtenteRegistrato): Optional<Alloggio>
 }
 
 class Alloggio <<entity>> {
@@ -336,20 +322,27 @@ enum StatoConvivenza {
   CONCLUSA
 }
 
+note right of MatchingService
+  Controllo ruolo OPERATOR e precondizione ra.stato == ATTIVA su avviaRicercaHost
+  (altrimenti solleva eccezione esplicita senza produrre graduatoria né invocare ModuloAIClient).
+  Recupero alloggio e verifica copertura periodo passano da AlloggioService
+  (recuperaAlloggio, coprePeriodo) secondo il pattern Façade.
+  Se nessun Host è idoneo restituisce mappa vuota senza invocare ModuloAIClient.
+  corrisponde(areaRichiesta, areaAlloggio) confronta le aree (idArea, oppure citta e zona).
+  verificaAssenzaImpegni(u, dataInizio, dataFine) verifica assenza di proposte IN_ATTESA_RISPOSTA
+  e convivenze ATTIVA per l'utente u.
+  ordinaPerPunteggioDecrescente restituisce una LinkedHashMap ordinata in senso decrescente
+  con tie-break deterministico su idUtente.
+  Invia a ModuloAIClient tutte le domande del questionario (D-01..D-05, chiuse e testo libero)
+  e le relative risposte di Host e Guest.
+end note
+
 note right of AlloggioService
   compartimenti soppressi – struttura completa in «Gestione abitazione»
 end note
 
-note right of AreaGeograficaRepository
-  extends JpaRepository<AreaGeografica, String>
-end note
-
 note right of RichiestaAbitativaRepository
   extends JpaRepository<RichiestaAbitativa, String>
-end note
-
-note right of AlloggioRepository
-  extends JpaRepository<Alloggio, String>
 end note
 
 note right of UtenteRegistratoRepository
@@ -378,18 +371,14 @@ end note
 
 MatchingService ..> AlloggioService : <<use>>
 MatchingService ..> ModuloAIClient : <<use>>
-AreaGeograficaRepository ..> AreaGeografica : <<use>>
 RichiestaAbitativaRepository ..> RichiestaAbitativa : <<use>>
-AlloggioRepository ..> Alloggio : <<use>>
 UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
 PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
 RispostaRepository ..> Risposta : <<use>>
 DomandaRepository ..> Domanda : <<use>>
 QuestionarioPreferenzeRepository ..> QuestionarioPreferenze : <<use>>
-MatchingService ..> AreaGeograficaRepository : <<use>>
 MatchingService ..> RichiestaAbitativaRepository : <<use>>
-MatchingService ..> AlloggioRepository : <<use>>
 MatchingService ..> UtenteRegistratoRepository : <<use>>
 MatchingService ..> PropostaAbbinamentoRepository : <<use>>
 MatchingService ..> ConvivenzaRepository : <<use>>

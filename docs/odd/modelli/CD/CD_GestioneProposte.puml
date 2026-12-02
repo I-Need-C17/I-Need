@@ -12,19 +12,20 @@ endlegend
 
 class PropostaAbbinamentoService <<service>> {
   - utenteRegistratoRepository: UtenteRegistratoRepository
-  - alloggioRepository: AlloggioRepository
   - richiestaAbitativaRepository: RichiestaAbitativaRepository
   - questionarioPreferenzeRepository: QuestionarioPreferenzeRepository
   - domandaRepository: DomandaRepository
   - rispostaRepository: RispostaRepository
   - propostaAbbinamentoRepository: PropostaAbbinamentoRepository
   - convivenzaRepository: ConvivenzaRepository
+  - alloggioService: AlloggioService
   - matchingService: MatchingService
   - richiestaAbitativaService: RichiestaAbitativaService
   --
   + individuaHost(idHost: String): UtenteRegistrato
-  + getDettagliGenerali(host: UtenteRegistrato): (profilo, preferenze)
+  + getDettagliGenerali(host: UtenteRegistrato): DettaglioHostDTO
   + verificaDisponibilitaParti(host: UtenteRegistrato, guest: UtenteRegistrato, dataInizio: Data, dataFine: Data): Boolean
+  + avviaProposta(codiceRichiesta: String, idHost: String, operator: UtenteRegistrato): PropostaAbbinamento
   + registraProposta(p: PropostaAbbinamento): Boolean
   + recuperaProposteRicevute(c: UtenteRegistrato): List<PropostaAbbinamento>
   + individuaProposta(c: UtenteRegistrato, idProposta: String): PropostaAbbinamento
@@ -35,6 +36,8 @@ class PropostaAbbinamentoService <<service>> {
   + accettataDaEntrambi(p: PropostaAbbinamento): Boolean
   + avviaConvivenza(p: PropostaAbbinamento): Convivenza
 }
+
+class AlloggioService <<service>>
 
 class MatchingService <<service>>
 
@@ -70,12 +73,6 @@ class RichiestaAbitativa <<entity>> {
   + setGuest(guest: UtenteRegistrato): void
   + getAreaGeografica(): AreaGeografica
   + setAreaGeografica(areaGeografica: AreaGeografica): void
-}
-
-class AlloggioRepository <<repository>> {
-  + save(e: Alloggio): Alloggio
-  + findById(id: String): Optional<Alloggio>
-  + findByHost(host: UtenteRegistrato): Optional<Alloggio>
 }
 
 class Alloggio <<entity>> {
@@ -316,6 +313,31 @@ enum StatoConvivenza {
   CONCLUSA
 }
 
+note right of PropostaAbbinamentoService
+  avviaProposta(...) in unica transazione @Transactional verifica il ruolo OPERATOR,
+  richiesta ATTIVA, Host valido, riesegue verificaDisponibilitaParti distinguendo
+  indisponibilità Host (IP2) e Guest (IP3), genera codice univoco PA-AAAA-NNNN
+  (anno di registrazione + primo progressivo libero 0001..9999), crea e persiste con
+  saveAndFlush la PropostaAbbinamento (stato IN_ATTESA_RISPOSTA, esitoHost e esitoGuest
+  IN_ATTESA) lasciando la richiesta ATTIVA, e restituisce l'entity persistita.
+  Il Control invoca solo avviaProposta(...) e non costruisce entity.
+  registraProposta(p): Boolean conserva firma e contratto Boolean: su errore di persistenza
+  (ST2) restituisce false senza effetti parziali né UnexpectedRollbackException
+  (eseguendo la persistenza con flush in transazione isolata, riusando la logica interna).
+  getDettagliGenerali(host) sostituisce la tupla astratta (profilo, preferenze) con il DTO
+  applicativo DettaglioHostDTO: profilo Host, alloggio recuperato tramite AlloggioService e
+  sole risposte chiuse del questionario ordinate D-01, D-02, D-03 (escludendo D-04..D-05, TCS §2.5).
+  Perimetro condiviso con UC_GM_2 (#47): in #46 si implementano solo individuaHost,
+  getDettagliGenerali, verificaDisponibilitaParti, avviaProposta e registraProposta;
+  le operazioni di risposta/convivenza (recuperaProposteRicevute, individuaProposta,
+  componiDettaglio, verificaPuoRispondere, accetta, rifiuta, accettataDaEntrambi,
+  avviaConvivenza) e la chiusura della proposta competono a #47.
+end note
+
+note right of AlloggioService
+  compartimenti soppressi – struttura completa in «Gestione abitazione»
+end note
+
 note right of MatchingService
   compartimenti soppressi – struttura completa in «Gestione matching»
 end note
@@ -326,10 +348,6 @@ end note
 
 note right of RichiestaAbitativaRepository
   extends JpaRepository<RichiestaAbitativa, String>
-end note
-
-note right of AlloggioRepository
-  extends JpaRepository<Alloggio, String>
 end note
 
 note right of UtenteRegistratoRepository
@@ -356,10 +374,10 @@ note right of QuestionarioPreferenzeRepository
   extends JpaRepository<QuestionarioPreferenze, String>
 end note
 
+PropostaAbbinamentoService ..> AlloggioService : <<use>>
 PropostaAbbinamentoService ..> MatchingService : <<use>>
 PropostaAbbinamentoService ..> RichiestaAbitativaService : <<use>>
 RichiestaAbitativaRepository ..> RichiestaAbitativa : <<use>>
-AlloggioRepository ..> Alloggio : <<use>>
 UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
 PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
@@ -367,7 +385,6 @@ RispostaRepository ..> Risposta : <<use>>
 DomandaRepository ..> Domanda : <<use>>
 QuestionarioPreferenzeRepository ..> QuestionarioPreferenze : <<use>>
 PropostaAbbinamentoService ..> RichiestaAbitativaRepository : <<use>>
-PropostaAbbinamentoService ..> AlloggioRepository : <<use>>
 PropostaAbbinamentoService ..> UtenteRegistratoRepository : <<use>>
 PropostaAbbinamentoService ..> PropostaAbbinamentoRepository : <<use>>
 PropostaAbbinamentoService ..> ConvivenzaRepository : <<use>>

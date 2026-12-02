@@ -17,8 +17,6 @@ class UtenteRegistrato <<entity>> {
   + setRuolo(ruolo: Ruolo): void
   + getAlloggio(): Alloggio
   + getRisposte(): List<Risposta>
-  + getDettagliGenerali(): (profilo, preferenze)
-  + verificaAssenzaImpegni(dataInizio: Data, dataFine: Data): Boolean
 }
 
 class QuestionarioPreferenze <<entity>> {
@@ -82,7 +80,6 @@ class Convivenza <<entity>> {
 class AreaGeografica <<entity>> {
   - citta: String
   - zona: String
-  + corrisponde(a: AreaGeografica): Boolean
 }
 
 enum Ruolo {
