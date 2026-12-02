@@ -117,14 +117,7 @@ public class PropostaAbbinamentoService {
         if (alloggio == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "L'Host non è idoneo per la richiesta selezionata.");
         }
-        List<PreferenzaHostDTO> preferenze = rispostaRepository.findByConvivente(host).stream()
-                .filter(risposta -> risposta != null && risposta.getDomanda() != null
-                        && DOMANDE_PREFERENZE_VISIBILI.contains(risposta.getDomanda().getIdDomanda())
-                        && rispostaChiusa(risposta.getDomanda()))
-                .sorted(Comparator.comparing(risposta -> risposta.getDomanda().getIdDomanda()))
-                .map(risposta -> new PreferenzaHostDTO(risposta.getDomanda().getIdDomanda(),
-                        risposta.getDomanda().getTesto(), risposta.getValore()))
-                .toList();
+        List<PreferenzaHostDTO> preferenze = preferenzeVisibili(host);
         return new DettaglioHostDTO(host.getIdUtente(), host.getNome(), host.getCognome(),
                 host.getEmail(), host.getDataNascita(), AlloggioSintesiDTO.da(alloggio), preferenze);
     }
@@ -281,14 +274,7 @@ public class PropostaAbbinamentoService {
         if (alloggio == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "L'alloggio della proposta non è disponibile.");
         }
-        List<PreferenzaHostDTO> preferenze = rispostaRepository.findByConvivente(controparte).stream()
-                .filter(risposta -> risposta != null && risposta.getDomanda() != null
-                        && DOMANDE_PREFERENZE_VISIBILI.contains(risposta.getDomanda().getIdDomanda())
-                        && rispostaChiusa(risposta.getDomanda()))
-                .sorted(Comparator.comparing(risposta -> risposta.getDomanda().getIdDomanda()))
-                .map(risposta -> new PreferenzaHostDTO(risposta.getDomanda().getIdDomanda(),
-                        risposta.getDomanda().getTesto(), risposta.getValore()))
-                .toList();
+        List<PreferenzaHostDTO> preferenze = preferenzeVisibili(controparte);
         ControparteDTO datiControparte = new ControparteDTO(controparte.getIdUtente(),
                 controparte.getNome(), controparte.getCognome(), controparte.getEmail(),
                 controparte.getDataNascita(), controparte.getRuolo().name());
@@ -317,7 +303,9 @@ public class PropostaAbbinamentoService {
             return Boolean.FALSE;
         }
         try {
-            PropostaAbbinamento persistita = bloccaProposta(proposta.getCodice());
+            PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Proposta non trovata."));
             if (!verificaPuoRispondere(persistita, convivente)) {
                 return Boolean.FALSE;
             }
@@ -332,7 +320,7 @@ public class PropostaAbbinamentoService {
             }
             persistita.setStato(StatoProposta.ACCETTATA);
             RichiestaAbitativa richiesta = persistita.getRichiesta();
-            richiesta.setStato(StatoRichiesta.ABBINATA);
+            richiestaAbitativaService.segnaAbbinata(richiesta);
             propostaAbbinamentoRepository.saveAndFlush(persistita);
             avviaConvivenza(persistita);
             return Boolean.TRUE;
@@ -350,7 +338,9 @@ public class PropostaAbbinamentoService {
                     "La proposta non consente nuove risposte.");
         }
         try {
-            PropostaAbbinamento persistita = bloccaProposta(proposta.getCodice());
+            PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Proposta non trovata."));
             if (!verificaPuoRispondere(persistita, convivente)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "La proposta non consente nuove risposte.");
@@ -361,7 +351,6 @@ public class PropostaAbbinamentoService {
                 persistita.setEsitoGuest(EsitoRisposta.RIFIUTATA);
             }
             persistita.setStato(StatoProposta.RIFIUTATA);
-            persistita.getRichiesta().setStato(StatoRichiesta.ATTIVA);
             propostaAbbinamentoRepository.saveAndFlush(persistita);
         } catch (DataAccessException errorePersistenza) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
@@ -400,9 +389,15 @@ public class PropostaAbbinamentoService {
         return convivenzaRepository.saveAndFlush(convivenza);
     }
 
-    private PropostaAbbinamento bloccaProposta(String codice) {
-        return propostaAbbinamentoRepository.findByIdForUpdate(codice)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposta non trovata."));
+    private List<PreferenzaHostDTO> preferenzeVisibili(UtenteRegistrato convivente) {
+        return rispostaRepository.findByConvivente(convivente).stream()
+                .filter(risposta -> risposta != null && risposta.getDomanda() != null
+                        && DOMANDE_PREFERENZE_VISIBILI.contains(risposta.getDomanda().getIdDomanda())
+                        && rispostaChiusa(risposta.getDomanda()))
+                .sorted(Comparator.comparing(risposta -> risposta.getDomanda().getIdDomanda()))
+                .map(risposta -> new PreferenzaHostDTO(risposta.getDomanda().getIdDomanda(),
+                        risposta.getDomanda().getTesto(), risposta.getValore()))
+                .toList();
     }
 
     private boolean eDestinatario(PropostaAbbinamento proposta, UtenteRegistrato convivente) {
