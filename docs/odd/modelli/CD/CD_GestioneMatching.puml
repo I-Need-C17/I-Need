@@ -12,7 +12,6 @@ endlegend
 
 class MatchingService <<service>> {
   - utenteRegistratoRepository: UtenteRegistratoRepository
-  - richiestaAbitativaRepository: RichiestaAbitativaRepository
   - questionarioPreferenzeRepository: QuestionarioPreferenzeRepository
   - domandaRepository: DomandaRepository
   - rispostaRepository: RispostaRepository
@@ -21,7 +20,6 @@ class MatchingService <<service>> {
   - alloggioService: AlloggioService
   - moduloAIClient: ModuloAIClient
   --
-  + recuperaRichiesta(codiceRichiesta: String): RichiestaAbitativa
   + avviaRicercaHost(ra: RichiestaAbitativa): Map<UtenteRegistrato, Double>
   + recuperaTuttiGliHost(): List<UtenteRegistrato>
   + corrisponde(areaRichiesta: AreaGeografica, areaAlloggio: AreaGeografica): Boolean
@@ -50,14 +48,6 @@ class AreaGeografica <<entity>> {
   + setCitta(citta: String): void
   + getZona(): String
   + setZona(zona: String): void
-}
-
-class RichiestaAbitativaRepository <<repository>> {
-  + save(e: RichiestaAbitativa): RichiestaAbitativa
-  + findById(id: String): Optional<RichiestaAbitativa>
-  + findByGuest(guest: UtenteRegistrato): List<RichiestaAbitativa>
-  + findByStato(stato: StatoRichiesta): List<RichiestaAbitativa>
-  + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoRichiesta): boolean
 }
 
 class RichiestaAbitativa <<entity>> {
@@ -325,6 +315,8 @@ enum StatoConvivenza {
 note right of MatchingService
   Controllo ruolo OPERATOR e precondizione ra.stato == ATTIVA su avviaRicercaHost
   (altrimenti solleva eccezione esplicita senza produrre graduatoria né invocare ModuloAIClient).
+  avviaRicercaHost(ra) riceve la RichiestaAbitativa recuperata tramite
+  RichiestaAbitativaService.recuperaRichiesta(codice) secondo il pattern Façade.
   Recupero alloggio e verifica copertura periodo passano da AlloggioService
   (recuperaAlloggio, coprePeriodo) secondo il pattern Façade.
   Se nessun Host è idoneo restituisce mappa vuota senza invocare ModuloAIClient.
@@ -339,10 +331,6 @@ end note
 
 note right of AlloggioService
   compartimenti soppressi – struttura completa in «Gestione abitazione»
-end note
-
-note right of RichiestaAbitativaRepository
-  extends JpaRepository<RichiestaAbitativa, String>
 end note
 
 note right of UtenteRegistratoRepository
@@ -371,14 +359,12 @@ end note
 
 MatchingService ..> AlloggioService : <<use>>
 MatchingService ..> ModuloAIClient : <<use>>
-RichiestaAbitativaRepository ..> RichiestaAbitativa : <<use>>
 UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
 PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
 RispostaRepository ..> Risposta : <<use>>
 DomandaRepository ..> Domanda : <<use>>
 QuestionarioPreferenzeRepository ..> QuestionarioPreferenze : <<use>>
-MatchingService ..> RichiestaAbitativaRepository : <<use>>
 MatchingService ..> UtenteRegistratoRepository : <<use>>
 MatchingService ..> PropostaAbbinamentoRepository : <<use>>
 MatchingService ..> ConvivenzaRepository : <<use>>

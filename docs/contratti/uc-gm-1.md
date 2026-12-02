@@ -220,7 +220,7 @@ Restituisce l'elenco delle richieste abitative in stato `ATTIVA`.
 Verifica che la richiesta `{codice}` esista e sia in stato `ATTIVA`, individua gli Host idonei (area corrispondente, periodo dell'alloggio coperto tramite `AlloggioService.coprePeriodo`, assenza di proposte `IN_ATTESA_RISPOSTA` e convivenze `ATTIVA`), calcola il punteggio di compatibilità tramite `ModuloAIClient` e restituisce la graduatoria ordinata in senso decrescente.
 
 - **Autorizzazione:** Operator autenticato (`OPERATOR`).
-- **Fonte dati:** `MatchingService.recuperaRichiesta(codice)` e `MatchingService.avviaRicercaHost(richiesta)`.
+- **Fonte dati:** `RichiestaAbitativaService.recuperaRichiesta(codice)` e `MatchingService.avviaRicercaHost(richiesta)`.
 - **Successo:** `200 OK` con `GraduatoriaHostDTO`.
 - **Nessun Host idoneo (`HI1`, `HI2`):** `200 OK` con `hostIdonei: []`; `ModuloAIClient` **non viene invocato**. Il client segnala all'Operator l'assenza di Host idonei e inibisce la graduatoria e l'invio di proposte.
 
@@ -274,7 +274,7 @@ Authorization: Bearer <token>
 
 ## Vincoli architetturali, coordinamento e UI
 
-- **Prevalenza Façade SDD/ODD sul diagramma di analisi RAD:** il sequence diagram `docs/rad/modelli/SD/SD_UC_GM_1_AvvioPropostaAbbinamento.mmd` descrive l'analisi *Boundary–Control–Entity*; in implementazione prevale il pattern **Façade** (`DesignPattern.md` §2.1, `CD_GestioneMatching.puml`, `CD_GestioneProposte.puml`): `AvvioPropostaAbbinamentoControl` delega esclusivamente ai Service, non costruisce entity e non accede ai repository.
+- **Prevalenza Façade SDD/ODD sul diagramma di analisi RAD:** il sequence diagram `docs/rad/modelli/SD/SD_UC_GM_1_AvvioPropostaAbbinamento.mmd` descrive l'analisi *Boundary–Control–Entity*; in implementazione prevale il pattern **Façade** (`DesignPattern.md` §2.1, `CD_GestioneRichiesteAbitative.puml`, `CD_GestioneMatching.puml`, `CD_GestioneProposte.puml`): `AvvioPropostaAbbinamentoControl` delega esclusivamente ai Service, non costruisce entity e non accede ai repository. `RichiestaAbitativaService.recuperaRichiesta(codice)` è l'unico punto di lettura per codice della richiesta abitativa (usato da `AvvioPropostaAbbinamentoControl` e da `PropostaAbbinamentoService.avviaProposta`, secondo il pattern Façade).
 - **Pattern Adapter:** `MatchingService` collabora esclusivamente con `ModuloAIClient`; il collegamento al microservizio `ai-service` avviene tramite `ModuloAIAdapter` secondo `docs/contratti/modulo-ai.md`, senza introdurre dipendenze dal formato JSON del Modulo AI nei Service o nei Control. In `avviaRicercaHost` vengono inviate al `ModuloAIClient` tutte le domande del questionario (`D-01..D-05`) e le risposte di Host e Guest.
 - **Garanzia transazionale:** `PropostaAbbinamentoService.avviaProposta(...)` opera in un'unica transazione di scrittura `@Transactional` utilizzando `saveAndFlush`; `PropostaAbbinamentoService.registraProposta(p)` preserva firma e contratto `Boolean`, restituendo `false` su errori SQL senza lasciare salvataggi parziali né sollevare `UnexpectedRollbackException`.
 - **Coordinamento con `UC_GM_2` (#47):** `PropostaAbbinamentoService` è condiviso con `UC_GM_2`; nell'ambito di `UC_GM_1` (#46) si implementano solo `individuaHost`, `getDettagliGenerali`, `verificaDisponibilitaParti`, `avviaProposta` e `registraProposta`. Il base path `/api/v1/matching` è disgiunto dagli endpoint di risposta/convivenza di `UC_GM_2`.

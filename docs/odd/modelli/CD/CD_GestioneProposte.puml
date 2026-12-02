@@ -12,7 +12,6 @@ endlegend
 
 class PropostaAbbinamentoService <<service>> {
   - utenteRegistratoRepository: UtenteRegistratoRepository
-  - richiestaAbitativaRepository: RichiestaAbitativaRepository
   - questionarioPreferenzeRepository: QuestionarioPreferenzeRepository
   - domandaRepository: DomandaRepository
   - rispostaRepository: RispostaRepository
@@ -42,14 +41,6 @@ class AlloggioService <<service>>
 class MatchingService <<service>>
 
 class RichiestaAbitativaService <<service>>
-
-class RichiestaAbitativaRepository <<repository>> {
-  + save(e: RichiestaAbitativa): RichiestaAbitativa
-  + findById(id: String): Optional<RichiestaAbitativa>
-  + findByGuest(guest: UtenteRegistrato): List<RichiestaAbitativa>
-  + findByStato(stato: StatoRichiesta): List<RichiestaAbitativa>
-  + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoRichiesta): boolean
-}
 
 class RichiestaAbitativa <<entity>> {
   - codice: String
@@ -315,11 +306,12 @@ enum StatoConvivenza {
 
 note right of PropostaAbbinamentoService
   avviaProposta(...) in unica transazione @Transactional verifica il ruolo OPERATOR,
-  richiesta ATTIVA, Host valido, riesegue verificaDisponibilitaParti distinguendo
-  indisponibilità Host (IP2) e Guest (IP3), genera codice univoco PA-AAAA-NNNN
-  (anno di registrazione + primo progressivo libero 0001..9999), crea e persiste con
-  saveAndFlush la PropostaAbbinamento (stato IN_ATTESA_RISPOSTA, esitoHost e esitoGuest
-  IN_ATTESA) lasciando la richiesta ATTIVA, e restituisce l'entity persistita.
+  recupera la richiesta tramite RichiestaAbitativaService.recuperaRichiesta(codiceRichiesta)
+  secondo il pattern Façade, verifica richiesta ATTIVA e Host valido, riesegue
+  verificaDisponibilitaParti distinguendo indisponibilità Host (IP2) e Guest (IP3), genera
+  codice univoco PA-AAAA-NNNN (anno di registrazione + primo progressivo libero 0001..9999),
+  crea e persiste con saveAndFlush la PropostaAbbinamento (stato IN_ATTESA_RISPOSTA,
+  esitoHost e esitoGuest IN_ATTESA) lasciando la richiesta ATTIVA, e restituisce l'entity persistita.
   Il Control invoca solo avviaProposta(...) e non costruisce entity.
   registraProposta(p): Boolean conserva firma e contratto Boolean: su errore di persistenza
   (ST2) restituisce false senza effetti parziali né UnexpectedRollbackException
@@ -344,10 +336,6 @@ end note
 
 note right of RichiestaAbitativaService
   compartimenti soppressi – struttura completa in «Gestione richieste abitative»
-end note
-
-note right of RichiestaAbitativaRepository
-  extends JpaRepository<RichiestaAbitativa, String>
 end note
 
 note right of UtenteRegistratoRepository
@@ -377,14 +365,12 @@ end note
 PropostaAbbinamentoService ..> AlloggioService : <<use>>
 PropostaAbbinamentoService ..> MatchingService : <<use>>
 PropostaAbbinamentoService ..> RichiestaAbitativaService : <<use>>
-RichiestaAbitativaRepository ..> RichiestaAbitativa : <<use>>
 UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
 PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
 RispostaRepository ..> Risposta : <<use>>
 DomandaRepository ..> Domanda : <<use>>
 QuestionarioPreferenzeRepository ..> QuestionarioPreferenze : <<use>>
-PropostaAbbinamentoService ..> RichiestaAbitativaRepository : <<use>>
 PropostaAbbinamentoService ..> UtenteRegistratoRepository : <<use>>
 PropostaAbbinamentoService ..> PropostaAbbinamentoRepository : <<use>>
 PropostaAbbinamentoService ..> ConvivenzaRepository : <<use>>
