@@ -92,6 +92,12 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
 
     const riferimentiIndirizzo = await screen.findAllByText(/indirizzo/i);
     expect(riferimentiIndirizzo.length).toBeGreaterThan(1);
+    expect(screen.getByLabelText(/indirizzo/i)).toHaveClass('is-invalid');
+    expect(screen.getByLabelText(/citt/i)).toHaveValue(AREA.citta);
+    expect(screen.getByLabelText(/zona o quartiere/i)).toHaveValue(AREA.idArea);
+    expect(screen.getByLabelText(/tipologia di alloggio/i)).toHaveValue(ALLOGGIO.tipologia);
+    expect(screen.getByLabelText(/data di inizio disponibilit/i)).toHaveValue(ALLOGGIO.dataInizioDisponibilita);
+    expect(screen.getByLabelText(/data di fine disponibilit/i)).toHaveValue(ALLOGGIO.dataFineDisponibilita);
     expect(registraAlloggio).not.toHaveBeenCalled();
   });
 
@@ -138,6 +144,12 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     expect(await screen.findByText(/data di fine deve essere successiva/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/data di inizio disponibilit/i)).toHaveClass('is-invalid');
     expect(screen.getByLabelText(/data di fine disponibilit/i)).toHaveClass('is-invalid');
+    expect(screen.getByLabelText(/citt/i)).toHaveValue(AREA.citta);
+    expect(screen.getByLabelText(/zona o quartiere/i)).toHaveValue(AREA.idArea);
+    expect(screen.getByLabelText(/indirizzo/i)).toHaveValue(ALLOGGIO.indirizzo);
+    expect(screen.getByLabelText(/tipologia di alloggio/i)).toHaveValue(ALLOGGIO.tipologia);
+    expect(screen.getByLabelText(/data di inizio disponibilit/i)).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText(/data di fine disponibilit/i)).toHaveValue('2027-02-01');
     expect(registraAlloggio).not.toHaveBeenCalled();
   });
 
@@ -176,6 +188,7 @@ describe('Registrazione alloggio (UC_GA_1, TC_GA_1.1–TC_GA_1.7)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
 
     expect(await screen.findByRole('heading', { name: 'La mia abitazione' })).toBeInTheDocument();
+    expect(await screen.findByText('Non hai ancora inserito un’abitazione')).toBeInTheDocument();
     expect(registraAlloggio).not.toHaveBeenCalled();
   });
 

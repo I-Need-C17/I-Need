@@ -66,7 +66,7 @@ class AlloggioServiceTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.registraAlloggio(nuovo))
                 .isInstanceOf(AlloggioGiaRegistratoException.class);
 
-        verify(alloggioRepository, never()).save(any(Alloggio.class));
+        verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
     }
 
     @Test
@@ -95,18 +95,39 @@ class AlloggioServiceTest {
     @Test
     void creaAlloggioUsaAreaEsistenteEAssociaHostEDatiRicevuti() {
         when(areaRepository.findById(area.getIdArea())).thenReturn(Optional.of(area));
+        when(alloggioRepository.findById(any())).thenReturn(Optional.empty());
+        when(alloggioRepository.saveAndFlush(any(Alloggio.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
 
         Alloggio creato = service.creaAlloggio(
                 host, area.getIdArea(), "Via Ripa di Porta Ticinese 25", TIPOLOGIA, INIZIO, FINE);
 
+        assertThat(creato.getCodice()).matches("AL-\\d{4}-\\d{4}");
+        assertThat(creato.getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
         assertThat(creato.getHost()).isSameAs(host);
         assertThat(creato.getAreaGeografica()).isSameAs(area);
         assertThat(creato.getIndirizzo()).isEqualTo("Via Ripa di Porta Ticinese 25");
         assertThat(creato.getTipologia()).isEqualTo(TIPOLOGIA);
         assertThat(creato.getDataInizioDisponibilita()).isEqualTo(INIZIO);
         assertThat(creato.getDataFineDisponibilita()).isEqualTo(FINE);
+        assertThat(host.getAlloggio()).isSameAs(creato);
         verify(areaRepository).findById(area.getIdArea());
-        verify(alloggioRepository, never()).save(any(Alloggio.class));
+        verify(alloggioRepository).saveAndFlush(creato);
+    }
+
+    @Test
+    void creaAlloggioPropagaIlFallimentoDiPersistenzaSenzaAssociareHost() {
+        when(areaRepository.findById(area.getIdArea())).thenReturn(Optional.of(area));
+        when(alloggioRepository.findById(any())).thenReturn(Optional.empty());
+        when(alloggioRepository.saveAndFlush(any(Alloggio.class)))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.creaAlloggio(
+                        host, area.getIdArea(), "Via Ripa di Porta Ticinese 25", TIPOLOGIA, INIZIO, FINE))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+
+        assertThat(host.getAlloggio()).isNull();
+        verify(alloggioRepository).saveAndFlush(any(Alloggio.class));
     }
 
     @Test
@@ -117,20 +138,21 @@ class AlloggioServiceTest {
                         host, area.getIdArea(), "Via Ripa di Porta Ticinese 25", TIPOLOGIA, INIZIO, FINE))
                 .isInstanceOf(DatiAlloggioNonValidiException.class);
 
-        verify(alloggioRepository, never()).save(any(Alloggio.class));
+        verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
     }
 
     @Test
     void TC_GA_1_5_restituisceFalseSenzaAssociareUnAlloggioSeIlSalvataggioFallisce() {
         when(areaRepository.findById(area.getIdArea())).thenReturn(Optional.of(area));
         when(alloggioRepository.findById(any())).thenReturn(Optional.empty());
-        when(alloggioRepository.save(any(Alloggio.class)))
+        when(alloggioRepository.saveAndFlush(any(Alloggio.class)))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
         Alloggio alloggio = nuovoAlloggio();
         alloggio.setHost(host);
 
         assertThat(service.registraAlloggio(alloggio)).isFalse();
         assertThat(host.getAlloggio()).isNull();
+        verify(alloggioRepository).saveAndFlush(alloggio);
     }
 
     @Test
@@ -142,7 +164,8 @@ class AlloggioServiceTest {
                 codiceEsistente.equals(invocazione.getArgument(0))
                         ? Optional.of(new Alloggio())
                         : Optional.empty());
-        when(alloggioRepository.save(any(Alloggio.class))).thenAnswer(invocazione -> invocazione.getArgument(0));
+        when(alloggioRepository.saveAndFlush(any(Alloggio.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
         Alloggio alloggio = nuovoAlloggio();
         alloggio.setHost(host);
 

@@ -331,9 +331,13 @@ class DatabaseIntegrationTest {
                 host, area.getIdArea(), "Via Ripa di Porta Ticinese 25",
                 "Stanza singola in appartamento condiviso", inizio, fine);
 
-        assertThat(alloggioService.registraAlloggio(creato)).isTrue();
         assertThat(creato.getCodice()).isEqualTo("AL-" + anno + "-0002");
         assertThat(creato.getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
+        assertThat(alloggioRepository.findById(creato.getCodice()))
+                .isPresent()
+                .get()
+                .extracting(Alloggio::getCodice)
+                .isEqualTo(creato.getCodice());
         assertThat(alloggioRepository.findByHost(host))
                 .isPresent()
                 .get()
@@ -346,6 +350,52 @@ class DatabaseIntegrationTest {
         assertThat(recuperato.getTipologia()).isEqualTo("Stanza singola in appartamento condiviso");
         assertThat(recuperato.getDataInizioDisponibilita()).isEqualTo(inizio);
         assertThat(recuperato.getDataFineDisponibilita()).isEqualTo(fine);
+    }
+
+    @Test
+    void registraAlloggioPersistsAndAssociatesHost() {
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente(
+                "HOST-GA-REGISTRATION", "Emanuele", "Russo", "emanuele.registration@example.test", Ruolo.HOST);
+        Alloggio alloggio = new Alloggio();
+        alloggio.setHost(host);
+        alloggio.setAreaGeografica(area);
+        alloggio.setIndirizzo("Via Ripa di Porta Ticinese 25");
+        alloggio.setTipologia("Stanza singola in appartamento condiviso");
+        alloggio.setDataInizioDisponibilita(LocalDate.of(2027, 2, 1));
+        alloggio.setDataFineDisponibilita(LocalDate.of(2027, 6, 30));
+
+        assertThat(alloggioService.registraAlloggio(alloggio)).isTrue();
+
+        assertThat(alloggio.getCodice()).matches("AL-\\d{4}-\\d{4}");
+        assertThat(alloggio.getStato()).isEqualTo(StatoAlloggio.DISPONIBILE);
+        assertThat(host.getAlloggio()).isSameAs(alloggio);
+        assertThat(alloggioRepository.findById(alloggio.getCodice())).isPresent();
+        assertThat(alloggioRepository.findByHost(host))
+                .isPresent()
+                .get()
+                .extracting(Alloggio::getCodice)
+                .isEqualTo(alloggio.getCodice());
+    }
+
+    @Test
+    void registraAlloggioRestituisceFalseSuViolazioneVincoloDbSenzaPersistenzaNeAssociazione() {
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato hostNonPersistito = new UtenteRegistrato();
+        hostNonPersistito.setIdUtente("HOST-GA-MISSING");
+        hostNonPersistito.setRuolo(Ruolo.HOST);
+        Alloggio alloggio = new Alloggio();
+        alloggio.setHost(hostNonPersistito);
+        alloggio.setAreaGeografica(area);
+        alloggio.setIndirizzo("Via Ripa di Porta Ticinese 25");
+        alloggio.setTipologia("Stanza singola in appartamento condiviso");
+        alloggio.setDataInizioDisponibilita(LocalDate.of(2027, 2, 1));
+        alloggio.setDataFineDisponibilita(LocalDate.of(2027, 6, 30));
+
+        assertThat(alloggioService.registraAlloggio(alloggio)).isFalse();
+
+        assertThat(hostNonPersistito.getAlloggio()).isNull();
+        assertThat(alloggioRepository.findAll()).isEmpty();
     }
 
     @Test

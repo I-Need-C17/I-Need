@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -100,10 +101,8 @@ class RegistrazioneAlloggioControlTest {
                 .andExpect(status().isForbidden());
 
         verify(alloggioService, never()).recuperaAree();
-        verify(alloggioService, never()).recuperaAlloggio(any());
         verify(alloggioService, never()).creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(), any());
-        verify(alloggioService, never()).registraAlloggio(any());
     }
 
     @Test
@@ -128,7 +127,6 @@ class RegistrazioneAlloggioControlTest {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(alloggio);
-        when(alloggioService.registraAlloggio(any(Alloggio.class))).thenReturn(true);
 
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
@@ -145,8 +143,6 @@ class RegistrazioneAlloggioControlTest {
                 host, "AREA-MI-NAV", "Via Ripa di Porta Ticinese 25",
                 "Stanza singola in appartamento condiviso",
                 LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
-        verify(alloggioService).registraAlloggio(any(Alloggio.class));
-        verify(alloggioService, never()).recuperaAlloggio(host);
     }
 
     @Test
@@ -168,7 +164,6 @@ class RegistrazioneAlloggioControlTest {
 
         verify(alloggioService, never()).creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(), any());
-        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
     @Test
@@ -194,7 +189,6 @@ class RegistrazioneAlloggioControlTest {
 
         verify(alloggioService, never()).creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(), any());
-        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
     @Test
@@ -216,15 +210,12 @@ class RegistrazioneAlloggioControlTest {
 
         verify(alloggioService).creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class));
-        verify(alloggioService, never()).registraAlloggio(any(Alloggio.class));
     }
 
     @Test
     void hostConAlloggioGiaRegistratoRiceve409() throws Exception {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(nuovoAlloggio());
-        when(alloggioService.registraAlloggio(any(Alloggio.class)))
                 .thenThrow(new AlloggioGiaRegistratoException("Alloggio gia registrato"));
 
         mockMvc.perform(post("/api/v1/abitazione")
@@ -240,8 +231,7 @@ class RegistrazioneAlloggioControlTest {
     void erroreTecnicoDuranteIlSalvataggioRiceve500() throws Exception {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(nuovoAlloggio());
-        when(alloggioService.registraAlloggio(any(Alloggio.class))).thenReturn(false);
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
@@ -251,7 +241,6 @@ class RegistrazioneAlloggioControlTest {
                 .andExpect(jsonPath("$.stato").value(500))
                 .andExpect(jsonPath("$.messaggio").isNotEmpty());
 
-        verify(alloggioService, never()).recuperaAlloggio(host);
     }
 
     private static Alloggio nuovoAlloggio() {
