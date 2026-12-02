@@ -1,12 +1,16 @@
 package it.unisa.ineed.richieste;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import it.unisa.ineed.persistence.entity.AreaGeografica;
+import it.unisa.ineed.persistence.entity.Domanda;
+import it.unisa.ineed.persistence.entity.QuestionarioPreferenze;
 import it.unisa.ineed.persistence.entity.Risposta;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.Ruolo;
@@ -26,6 +32,7 @@ import it.unisa.ineed.persistence.entity.StatoRichiesta;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.persistence.repository.AreaGeograficaRepository;
 import it.unisa.ineed.persistence.repository.ConvivenzaRepository;
+import it.unisa.ineed.persistence.repository.DomandaRepository;
 import it.unisa.ineed.persistence.repository.PropostaAbbinamentoRepository;
 import it.unisa.ineed.persistence.repository.RichiestaAbitativaRepository;
 import it.unisa.ineed.persistence.repository.RispostaRepository;
@@ -46,6 +53,8 @@ class RichiestaAbitativaServiceTest {
     private ConvivenzaRepository convivenzaRepository;
     @Mock
     private RispostaRepository rispostaRepository;
+    @Mock
+    private DomandaRepository domandaRepository;
 
     private RichiestaAbitativaService service;
     private UtenteRegistrato guest;
@@ -57,7 +66,8 @@ class RichiestaAbitativaServiceTest {
                 richiestaAbitativaRepository,
                 propostaAbbinamentoRepository,
                 convivenzaRepository,
-                rispostaRepository);
+                rispostaRepository,
+                domandaRepository);
         guest = new UtenteRegistrato();
         guest.setIdUtente("U-GUEST-01");
         guest.setRuolo(Ruolo.GUEST);
@@ -89,14 +99,63 @@ class RichiestaAbitativaServiceTest {
 
     @Test
     void questionarioNonCompilatoBloccaEdHaPrioritaSulleAltreCondizioni() {
+        List<Domanda> domande = configuraDomandeQuestionario();
+        when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(true);
         when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of());
 
         String motivoQuestionario = service.motivoBloccoPresentazione(guest);
-        when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of(new Risposta()));
+        when(rispostaRepository.findByConvivente(guest)).thenReturn(risposte(domande));
 
         assertThat(motivoQuestionario).isNotBlank();
-        assertThat(service.motivoBloccoPresentazione(guest)).isNotEqualTo(motivoQuestionario);
+        assertThat(service.motivoBloccoPresentazione(guest))
+                .isNotBlank()
+                .isNotEqualTo(motivoQuestionario)
+                .containsIgnoringCase("richiesta");
+        assertThat(service.puoPresentareRichiesta(guest)).isFalse();
+    }
+
+    @Test
+    void questionarioParzialeBloccaMaTutteLeRisposteConsentonoLaPresentazione() {
+        List<Domanda> domande = configuraDomandeQuestionario();
+        when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of(risposta(domande.get(0))));
+
+        assertThat(service.puoPresentareRichiesta(guest)).isFalse();
+
+        when(rispostaRepository.findByConvivente(guest)).thenReturn(risposte(domande));
+
         assertThat(service.puoPresentareRichiesta(guest)).isTrue();
+        assertThat(service.motivoBloccoPresentazione(guest)).isNull();
+    }
+
+    @Test
+    void questionarioSenzaDomandeNonEConsideratoCompilato() {
+        Domanda domandaConRisposta = new Domanda();
+        domandaConRisposta.setIdDomanda("D-01");
+        when(domandaRepository.findByQuestionario(any(QuestionarioPreferenze.class))).thenReturn(List.of());
+        when(rispostaRepository.findByConvivente(guest))
+                .thenReturn(List.of(risposta(domandaConRisposta)));
+
+        assertThat(service.puoPresentareRichiesta(guest)).isFalse();
+    }
+
+    @Test
+    void prioritaDeiBlocchiRichiestaPoiPropostaPoiConvivenza() {
+        preparaGuestSenzaBlocchi();
+        when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(true);
+        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
+                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(true);
+        when(convivenzaRepository.existsByGuestAndStato(guest, StatoConvivenza.ATTIVA)).thenReturn(true);
+
+        String motivoRichiesta = service.motivoBloccoPresentazione(guest);
+        when(richiestaAbitativaRepository.existsByGuestAndStato(guest, StatoRichiesta.ATTIVA)).thenReturn(false);
+        String motivoProposta = service.motivoBloccoPresentazione(guest);
+        when(propostaAbbinamentoRepository.existsByRichiestaGuestAndStato(
+                guest, StatoProposta.IN_ATTESA_RISPOSTA)).thenReturn(false);
+        String motivoConvivenza = service.motivoBloccoPresentazione(guest);
+
+        assertThat(motivoRichiesta).isNotBlank().isNotEqualTo(motivoProposta);
+        assertThat(motivoProposta).isNotBlank().isNotEqualTo(motivoConvivenza);
+        assertThat(motivoConvivenza).isNotBlank();
     }
 
     @Test
@@ -118,16 +177,24 @@ class RichiestaAbitativaServiceTest {
     @Test
     void verificaDatiRifiutaZonaMancanteEDateInvertiteEOguali() {
         AreaGeografica senzaZona = area("Milano", "");
+        senzaZona.setIdArea("AREA-MI-EMPTY");
 
         assertThat(service.verificaDati(senzaZona, INIZIO, FINE)).isNotEmpty();
-        assertThat(service.verificaDati(area("Milano", "Navigli"), FINE, INIZIO)).isNotEmpty();
-        assertThat(service.verificaDati(area("Milano", "Navigli"), INIZIO, INIZIO)).isNotEmpty();
+        AreaGeografica valida = area("Milano", "Navigli");
+        preparaArea(valida);
+
+        assertThat(service.verificaDati(valida, FINE, INIZIO))
+                .anyMatch(messaggio -> messaggio.toLowerCase()
+                        .contains("la data di fine deve essere successiva alla data di inizio"));
+        assertThat(service.verificaDati(valida, INIZIO, INIZIO))
+                .anyMatch(messaggio -> messaggio.toLowerCase()
+                        .contains("la data di fine deve essere successiva alla data di inizio"));
     }
 
     @Test
     void verificaDatiAccettaAreaCompletaEPeriodoCoerente() {
         AreaGeografica area = area("Milano", "Navigli");
-        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(java.util.Optional.of(area));
+        preparaArea(area);
 
         assertThat(service.verificaDati(area, INIZIO, FINE)).isEmpty();
     }
@@ -136,30 +203,66 @@ class RichiestaAbitativaServiceTest {
     void TC_GR_1_8_registraUnaRichiestaAttiva() {
         AreaGeografica area = area("Milano", "Navigli");
         preparaGuestSenzaBlocchi();
-        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(java.util.Optional.of(area));
+        preparaArea(area);
+        when(richiestaAbitativaRepository.findFirstByCodiceStartingWithOrderByCodiceDesc(anyString()))
+                .thenReturn(Optional.empty());
         when(richiestaAbitativaRepository.save(any(RichiestaAbitativa.class)))
                 .thenAnswer(invocazione -> invocazione.getArgument(0));
-        RichiestaAbitativa richiesta = new RichiestaAbitativa(guest, area, INIZIO, FINE);
 
-        assertThat(service.registra(richiesta)).isTrue();
+        RichiestaAbitativa richiesta = service.creaRichiesta(guest, area, INIZIO, FINE);
 
         ArgumentCaptor<RichiestaAbitativa> captor = ArgumentCaptor.forClass(RichiestaAbitativa.class);
         verify(richiestaAbitativaRepository).save(captor.capture());
+        assertThat(richiesta).isSameAs(captor.getValue());
         assertThat(captor.getValue().getGuest()).isSameAs(guest);
+        assertThat(captor.getValue().getAreaGeografica()).isSameAs(area);
+        assertThat(captor.getValue().getDataInizioPermanenza()).isEqualTo(INIZIO);
+        assertThat(captor.getValue().getDataFinePermanenza()).isEqualTo(FINE);
         assertThat(captor.getValue().getStato()).isEqualTo(StatoRichiesta.ATTIVA);
         assertThat(captor.getValue().getCodice()).matches("RA-\\d{4}-\\d{4}");
     }
 
     @Test
-    void TC_GR_1_6_erroreDiPersistenzaNonConfermaLaRegistrazione() {
+    void creaRichiestaPropagaIlFallimentoTecnicoDellaPersistenza() {
         AreaGeografica area = area("Milano", "Navigli");
         preparaGuestSenzaBlocchi();
-        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(java.util.Optional.of(area));
+        preparaArea(area);
+        when(richiestaAbitativaRepository.findFirstByCodiceStartingWithOrderByCodiceDesc(anyString()))
+                .thenReturn(Optional.empty());
         when(richiestaAbitativaRepository.save(any(RichiestaAbitativa.class)))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
 
-        assertThat(service.registra(new RichiestaAbitativa(guest, area, INIZIO, FINE)))
-                .isFalse();
+        assertThatThrownBy(() -> service.creaRichiesta(guest, area, INIZIO, FINE))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+    }
+
+    @Test
+    void TC_GR_1_6_erroreDiPersistenzaPropagaLeccezioneSenzaConferma() {
+        AreaGeografica area = area("Milano", "Navigli");
+        preparaGuestSenzaBlocchi();
+        preparaArea(area);
+        when(richiestaAbitativaRepository.findFirstByCodiceStartingWithOrderByCodiceDesc(anyString()))
+                .thenReturn(Optional.empty());
+        when(richiestaAbitativaRepository.save(any(RichiestaAbitativa.class)))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        assertThatThrownBy(() -> service.creaRichiesta(guest, area, INIZIO, FINE))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+        verify(richiestaAbitativaRepository).save(any(RichiestaAbitativa.class));
+    }
+
+    @Test
+    void registraRestituisceFalseQuandoLaPersistenzaGeneraDataAccessException() {
+        AreaGeografica area = area("Milano", "Navigli");
+        preparaGuestSenzaBlocchi();
+        preparaArea(area);
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(
+                guest, area, INIZIO, FINE);
+        when(richiestaAbitativaRepository.save(richiesta))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        assertThat(service.registra(richiesta)).isFalse();
+        verify(richiestaAbitativaRepository).save(richiesta);
     }
 
     @Test
@@ -198,7 +301,37 @@ class RichiestaAbitativaServiceTest {
     }
 
     private void preparaGuestSenzaBlocchi() {
-        when(rispostaRepository.findByConvivente(guest)).thenReturn(List.of(new Risposta()));
+        List<Domanda> domande = configuraDomandeQuestionario();
+        when(rispostaRepository.findByConvivente(guest)).thenReturn(risposte(domande));
+    }
+
+    private List<Domanda> configuraDomandeQuestionario() {
+        QuestionarioPreferenze questionario = new QuestionarioPreferenze();
+        questionario.setIdQuestionario("QP-01");
+        List<Domanda> domande = new ArrayList<>();
+        for (int indice = 1; indice <= 5; indice++) {
+            Domanda domanda = new Domanda();
+            domanda.setIdDomanda("D-0" + indice);
+            domanda.setQuestionario(questionario);
+            domande.add(domanda);
+        }
+        when(domandaRepository.findByQuestionario(any(QuestionarioPreferenze.class))).thenReturn(domande);
+        return domande;
+    }
+
+    private List<Risposta> risposte(List<Domanda> domande) {
+        return domande.stream().map(this::risposta).toList();
+    }
+
+    private Risposta risposta(Domanda domanda) {
+        Risposta risposta = new Risposta();
+        risposta.setConvivente(guest);
+        risposta.setDomanda(domanda);
+        return risposta;
+    }
+
+    private void preparaArea(AreaGeografica area) {
+        when(areaGeograficaRepository.findById(area.getIdArea())).thenReturn(Optional.of(area));
     }
 
     private static AreaGeografica area(String citta, String zona) {

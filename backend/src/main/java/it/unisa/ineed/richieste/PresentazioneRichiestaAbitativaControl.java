@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.richieste.dto.AreaDTO;
@@ -58,25 +57,15 @@ public class PresentazioneRichiestaAbitativaControl {
     public ResponseEntity<RichiestaAbitativaResponse> presenta(
             @AuthenticationPrincipal UtenteRegistrato guest,
             @Valid @RequestBody RichiestaAbitativaRequest payload) {
-        if (!Boolean.TRUE.equals(richiestaAbitativaService.puoPresentareRichiesta(guest))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Non è possibile presentare una nuova richiesta.");
+        try {
+            RichiestaAbitativa richiesta = richiestaAbitativaService.creaRichiesta(
+                    guest, payload.areaId(), payload.dataInizio(), payload.dataFine());
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(RichiestaAbitativaResponse.da(richiesta));
+        } catch (IllegalArgumentException errore) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errore.getMessage());
+        } catch (BloccoPresentazioneException errore) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, errore.getMessage());
         }
-
-        AreaGeografica areaSelezionata = new AreaGeografica();
-        areaSelezionata.setIdArea(payload.areaId());
-        List<String> campiErrati = richiestaAbitativaService.verificaDati(
-                areaSelezionata, payload.dataInizio(), payload.dataFine());
-        if (!campiErrati.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.join(" ", campiErrati));
-        }
-
-        RichiestaAbitativa richiesta = new RichiestaAbitativa(
-                guest, areaSelezionata, payload.dataInizio(), payload.dataFine());
-        if (!Boolean.TRUE.equals(richiestaAbitativaService.registra(richiesta))) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Impossibile registrare la richiesta abitativa.");
-        }
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(RichiestaAbitativaResponse.da(richiesta));
     }
 }

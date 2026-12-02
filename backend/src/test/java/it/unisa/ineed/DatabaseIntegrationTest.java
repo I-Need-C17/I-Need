@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ import it.unisa.ineed.persistence.repository.QuestionarioPreferenzeRepository;
 import it.unisa.ineed.persistence.repository.RichiestaAbitativaRepository;
 import it.unisa.ineed.persistence.repository.RispostaRepository;
 import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
+import it.unisa.ineed.richieste.RichiestaAbitativaService;
 
 /**
  * Test di integrazione con PostgreSQL 15 (Test Plan §6.3, Fase 1),
@@ -76,6 +78,9 @@ class DatabaseIntegrationTest {
 
     @Autowired
     private ConvivenzaRepository convivenzaRepository;
+
+    @Autowired
+    private RichiestaAbitativaService richiestaAbitativaService;
 
     @BeforeEach
     void cleanDatabase() {
@@ -221,6 +226,52 @@ class DatabaseIntegrationTest {
                 .isEqualTo("AREA-MI-CS");
 
         assertThat(areaGeograficaRepository.findByCittaAndZona("Milano", "Brera")).isEmpty();
+    }
+
+    @Test
+    void creaRichiestaUsaIlProgressivoMassimoPersistitoPerAnno() {
+        int anno = Year.now().getValue();
+        AreaGeografica area = creaArea("AREA-MI-NAV", "Milano", "Navigli");
+        UtenteRegistrato guest = creaUtente(
+                "GUEST-UC-GR-1", "Marco", "Rossi", "marco.rossi@example.test", Ruolo.GUEST);
+        creaRichiesta(
+                "RA-" + anno + "-0007",
+                guest,
+                area,
+                StatoRichiesta.ABBINATA,
+                LocalDate.now().plusMonths(2),
+                LocalDate.now().plusMonths(4));
+
+        QuestionarioPreferenze questionario = new QuestionarioPreferenze();
+        questionario.setIdQuestionario("QP-01");
+        questionarioPreferenzeRepository.saveAndFlush(questionario);
+        for (int indice = 1; indice <= 5; indice++) {
+            Domanda domanda = new Domanda();
+            domanda.setIdDomanda("D-GR-" + indice);
+            domanda.setTesto("Domanda di test " + indice);
+            domanda.setOpzioni("[]");
+            domanda.setQuestionario(questionario);
+            domandaRepository.saveAndFlush(domanda);
+
+            Risposta risposta = new Risposta();
+            risposta.setIdRisposta("R-GR-" + indice);
+            risposta.setValore("Risposta " + indice);
+            risposta.setConvivente(guest);
+            risposta.setDomanda(domanda);
+            rispostaRepository.saveAndFlush(risposta);
+        }
+
+        LocalDate inizio = LocalDate.now().plusMonths(2);
+        LocalDate fine = LocalDate.now().plusMonths(4);
+        RichiestaAbitativa creata = richiestaAbitativaService.creaRichiesta(guest, area, inizio, fine);
+
+        assertThat(creata.getCodice()).isEqualTo("RA-" + anno + "-0008");
+        assertThat(creata.getStato()).isEqualTo(StatoRichiesta.ATTIVA);
+        assertThat(richiestaAbitativaRepository.findById(creata.getCodice()))
+                .isPresent()
+                .get()
+                .extracting(RichiestaAbitativa::getCodice)
+                .isEqualTo(creata.getCodice());
     }
 
     @Test

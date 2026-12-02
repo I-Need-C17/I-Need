@@ -11,14 +11,16 @@ legend
 endlegend
 
 class RichiestaAbitativaService <<service>> {
-  - utenteRegistratoRepository: UtenteRegistratoRepository
   - areaGeograficaRepository: AreaGeograficaRepository
   - richiestaAbitativaRepository: RichiestaAbitativaRepository
   - propostaAbbinamentoRepository: PropostaAbbinamentoRepository
   - convivenzaRepository: ConvivenzaRepository
+  - rispostaRepository: RispostaRepository
   --
   + elencaAree(): List<AreaGeografica>
   + puoPresentareRichiesta(guest: UtenteRegistrato): Boolean
+  + motivoBloccoPresentazione(guest: UtenteRegistrato): String
+  + creaRichiesta(guest: UtenteRegistrato, area: AreaGeografica, dataInizio: Data, dataFine: Data): RichiestaAbitativa
   + verificaDati(area: AreaGeografica, dataInizio: Data, dataFine: Data): List<String>
   + registra(r: RichiestaAbitativa): Boolean
   + recuperaRichieste(guest: UtenteRegistrato): List<RichiestaAbitativa>
@@ -54,6 +56,7 @@ class RichiestaAbitativaRepository <<repository>> {
   + findByGuest(guest: UtenteRegistrato): List<RichiestaAbitativa>
   + findByStato(stato: StatoRichiesta): List<RichiestaAbitativa>
   + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoRichiesta): boolean
+  + findFirstByCodiceStartingWithOrderByCodiceDesc(prefisso: String): Optional<RichiestaAbitativa>
 }
 
 class RichiestaAbitativa <<entity>> {
@@ -78,6 +81,18 @@ class RichiestaAbitativa <<entity>> {
   + setGuest(guest: UtenteRegistrato): void
   + getAreaGeografica(): AreaGeografica
   + setAreaGeografica(areaGeografica: AreaGeografica): void
+}
+
+class RispostaRepository <<repository>> {
+  + save(e: Risposta): Risposta
+  + findById(id: String): Optional<Risposta>
+  + findByConvivente(c: UtenteRegistrato): List<Risposta>
+}
+
+class Risposta <<entity>> {
+  - idRisposta: String
+  - valore: String
+  - convivente: UtenteRegistrato
 }
 
 class UtenteRegistratoRepository <<repository>> {
@@ -230,6 +245,10 @@ note right of RichiestaAbitativaRepository
   extends JpaRepository<RichiestaAbitativa, String>
 end note
 
+note right of RispostaRepository
+  extends JpaRepository<Risposta, String>
+end note
+
 note right of UtenteRegistratoRepository
   extends JpaRepository<UtenteRegistrato, String>
 end note
@@ -249,9 +268,11 @@ PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
 RichiestaAbitativaService ..> AreaGeograficaRepository : <<use>>
 RichiestaAbitativaService ..> RichiestaAbitativaRepository : <<use>>
-RichiestaAbitativaService ..> UtenteRegistratoRepository : <<use>>
+RichiestaAbitativaService ..> RispostaRepository : <<use>>
+RispostaRepository ..> Risposta : <<use>>
 RichiestaAbitativaService ..> PropostaAbbinamentoRepository : <<use>>
 RichiestaAbitativaService ..> ConvivenzaRepository : <<use>>
+UtenteRegistrato "1 convivente" -- "0..*" Risposta : fornisce
 UtenteRegistrato "1 guest" -- "0..*" RichiestaAbitativa : presenta
 UtenteRegistrato "1 operator" -- "0..*" PropostaAbbinamento : formula
 UtenteRegistrato "1 host" -- "0..*" PropostaAbbinamento : riceve
@@ -260,5 +281,13 @@ PropostaAbbinamento "1" -- "0..1" Convivenza : genera
 PropostaAbbinamento "0..*" -- "1" RichiestaAbitativa : riguarda
 UtenteRegistrato "1 host" -- "0..*" Convivenza : ospita
 UtenteRegistrato "1 guest" -- "0..*" Convivenza : partecipa
+
+note right of RichiestaAbitativaService
+  motivoBloccoPresentazione restituisce il primo blocco nell'ordine:
+  questionario non compilato, richiesta ATTIVA, proposta pendente,
+  convivenza ATTIVA; null se non vi sono blocchi.
+  creaRichiesta costruisce e registra la richiesta nel Service,
+  restituendo l'entità persistita; non sostituisce registra(r).
+end note
 
 @enduml

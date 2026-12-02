@@ -300,11 +300,13 @@ Setup a livello di sistema: dopo l'apertura della pagina «Crea richiesta abitat
 
 **Oracolo**
 
-registra(r) restituisce false (salvata = false, come nel sequence diagram SD_UC_GR_1) e il sistema mostra un messaggio che informa Marco della mancata registrazione e lo invita a riprovare (flusso 6.c).
+Il Control delega la creazione e la registrazione a `RichiestaAbitativaService.creaRichiesta(guest, areaId, dataInizio, dataFine)`, come previsto dal contratto REST. Se il salvataggio genera un errore tecnico (ad esempio per un problema di accesso al database), l'eccezione non viene convertita in un esito applicativo di mancata registrazione: risale al gestore comune e il POST restituisce una risposta `5xx Server Error`.
 
-Non viene mostrata alcuna conferma di avvenuta registrazione.
+Il client non deve mostrare una conferma di avvenuta registrazione; presenta invece un messaggio di errore tecnico che informa l'utente che la richiesta non è stata completata e che può riprovare. Il testo preciso e il formato della risposta HTTP seguono il gestore comune dell'applicazione.
 
-Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi, nessun salvataggio parziale.
+Stato finale: nessuna `RichiestaAbitativa` associata a Marco Rossi, nessun salvataggio parziale.
+
+**Distinzione rispetto all'operazione `registra(r)`.** Il metodo di Service `registra(RichiestaAbitativa)`, mantenuto per compatibilità con le operazioni condivise, conserva il proprio contratto Boolean e restituisce `false` quando intercetta una `DataAccessException`. Tale comportamento non descrive il flusso REST di questo test: il Control invoca `creaRichiesta(...)`, il cui errore tecnico viene propagato e mappato in HTTP 5xx.
 
 | Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su RichiestaAbitativaService con mock di RichiestaAbitativaRepository, PropostaAbbinamentoRepository e ConvivenzaRepository. Dataset della suite TC_GR_1. Accesso amministrativo al database di test per REVOKE/GRANT. |
 |---|---|

@@ -24,7 +24,7 @@ I-Need adotta un'architettura a strati (Layered Architecture) a tre livelli (Thr
 Oltre ai tre livelli applicativi, si individuano due moduli esterni ai tre layer:
 
 - Database: PostgreSQL, incaricato della conservazione persistente dei dati e accessibile esclusivamente dal Data Layer tramite JDBC.
-- Modulo AI: microservizio Python 3.11+ con FastAPI dedicato al calcolo della graduatoria di compatibilità; non ha accesso diretto al database e riceve i dati necessari dal Business Layer.
+- Modulo AI: microservizio Python 3.11+ con FastAPI dedicato al calcolo del punteggio di compatibilità tra una coppia Host–Guest; non ha accesso diretto al database e riceve i dati necessari dal Business Layer.
 
 Tutte le comunicazioni usano HTTP(S) con payload JSON (Client Layer ↔ Business Layer e Business Layer ↔ Modulo AI) o JDBC su TCP/IP (Data Layer ↔ Database).
 
@@ -38,7 +38,7 @@ Partendo dai raggruppamenti funzionali del RAD (GU, GA, GR, GM, GC) sono stati i
 - Gestione matching: individua gli Host idonei a una richiesta abitativa e ne restituisce la graduatoria per punteggio di compatibilità.
 - Gestione proposte: gestisce l’intero ciclo di vita della proposta di abbinamento (consultazione delle richieste abitative e della graduatoria, visualizzazione del dettaglio dell’Host, invio della proposta da parte dell’Operator, consultazione e risposta da parte del Convivente).
 - Gestione convivenza: gestisce la consultazione e il filtraggio dell’elenco delle convivenze da parte dell’Operator e la visualizzazione del loro dettaglio e stato.
-- Modulo AI: calcola il punteggio di compatibilità tra un Guest e gli Host idonei, combinando il punteggio sul questionario strutturato e quello semantico sui testi liberi, e ordina gli Host.
+- Modulo AI: calcola il punteggio di compatibilità tra un Host e un Guest, combinando il punteggio sul questionario strutturato e quello semantico sui testi liberi; la selezione degli Host idonei e l'ordinamento della graduatoria competono a Gestione matching.
 - Interfacciamento dati persistenti: si occupa della gestione dei dati persistenti facendo da tramite tra i vari sottosistemi e lo storage.
 - Storage: il database PostgreSQL, a cui si accede solo tramite repository.
 
