@@ -129,6 +129,8 @@ class PropostaAbbinamentoServiceRispostaTest {
                 .thenAnswer(invocazione -> invocazione.getArgument(0));
         lenient().when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
                 .thenAnswer(invocazione -> invocazione.getArgument(0));
+        lenient().when(propostaAbbinamentoRepository.findById(ID_PROPOSTA))
+                .thenReturn(Optional.of(proposta));
         lenient().when(convivenzaRepository.save(any()))
                 .thenAnswer(invocazione -> invocazione.getArgument(0));
         lenient().when(convivenzaRepository.saveAndFlush(any()))
@@ -146,22 +148,23 @@ class PropostaAbbinamentoServiceRispostaTest {
     @Test
     void TC_GM_2_1_filtraLePropostePerIlGuestAutenticatoENegaLaRispostaDiUnEstraneo() {
         autentica(altroGuest);
-        when(propostaAbbinamentoRepository.findByHostOrRichiestaGuest(null, altroGuest)).thenReturn(List.of());
+        when(propostaAbbinamentoRepository.findByHostOrRichiestaGuest(altroGuest, altroGuest))
+                .thenReturn(List.of());
 
         assertThat(service.recuperaProposteRicevute(altroGuest)).isEmpty();
         assertThat(service.verificaPuoRispondere(proposta, altroGuest)).isFalse();
 
-        verify(propostaAbbinamentoRepository).findByHostOrRichiestaGuest(null, altroGuest);
+        verify(propostaAbbinamentoRepository).findByHostOrRichiestaGuest(altroGuest, altroGuest);
     }
 
     @Test
     void recuperaProposteRicevuteFiltraPerHostAutenticato() {
         autentica(host);
-        when(propostaAbbinamentoRepository.findByHostOrRichiestaGuest(host, null)).thenReturn(List.of(proposta));
+        when(propostaAbbinamentoRepository.findByHostOrRichiestaGuest(host, host)).thenReturn(List.of(proposta));
 
         assertThat(service.recuperaProposteRicevute(host)).containsExactly(proposta);
 
-        verify(propostaAbbinamentoRepository).findByHostOrRichiestaGuest(host, null);
+        verify(propostaAbbinamentoRepository).findByHostOrRichiestaGuest(host, host);
     }
 
     @Test

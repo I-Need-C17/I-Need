@@ -16,6 +16,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,6 +73,9 @@ class DatabaseIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     @Autowired
     private AreaGeograficaRepository areaGeograficaRepository;
@@ -180,17 +185,34 @@ class DatabaseIntegrationTest {
                 EsitoRisposta.ACCETTATA, EsitoRisposta.IN_ATTESA);
         autentica(guest);
         doThrow(new DataAccessResourceFailureException("database non disponibile"))
-                .when(convivenzaRepository).save(any(Convivenza.class));
+                .when(convivenzaRepository).saveAndFlush(any(Convivenza.class));
 
         assertThat(propostaAbbinamentoService.accetta(proposta, guest)).isFalse();
 
-        PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
-        assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
-        assertThat(persistita.getEsitoHost()).isEqualTo(EsitoRisposta.ACCETTATA);
-        assertThat(persistita.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
-        assertThat(richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow().getStato())
-                .isEqualTo(StatoRichiesta.ATTIVA);
-        assertThat(convivenzaRepository.findByProposta(persistita)).isEmpty();
+        EntityManager verificaPersistenza = entityManagerFactory.createEntityManager();
+        try {
+            verificaPersistenza.getTransaction().begin();
+            PropostaAbbinamento persistita = verificaPersistenza.find(
+                    PropostaAbbinamento.class, proposta.getCodice());
+            RichiestaAbitativa richiestaPersistita = verificaPersistenza.find(
+                    RichiestaAbitativa.class, richiesta.getCodice());
+
+            assertThat(persistita).isNotNull();
+            assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+            assertThat(persistita.getEsitoHost()).isEqualTo(EsitoRisposta.ACCETTATA);
+            assertThat(persistita.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+            assertThat(richiestaPersistita).isNotNull();
+            assertThat(richiestaPersistita.getStato()).isEqualTo(StatoRichiesta.ATTIVA);
+            assertThat(verificaPersistenza.createQuery("select count(c) from Convivenza c", Long.class)
+                    .getSingleResult()).isZero();
+            verificaPersistenza.getTransaction().commit();
+        } finally {
+            if (verificaPersistenza.getTransaction().isActive()) {
+                verificaPersistenza.getTransaction().rollback();
+            }
+            verificaPersistenza.close();
+        }
+
         assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
         assertThat(richiestaAbitativaRepository.count()).isEqualTo(1);
         assertThat(convivenzaRepository.count()).isZero();
