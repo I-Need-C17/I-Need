@@ -2,6 +2,7 @@ package it.unisa.ineed.persistence.repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -35,4 +36,6 @@ public interface ConvivenzaRepository extends JpaRepository<Convivenza, String> 
     boolean existsByHostAndStato(UtenteRegistrato host, StatoConvivenza stato);
 
     boolean existsByGuestAndStato(UtenteRegistrato guest, StatoConvivenza stato);
+
+    Optional<Convivenza> findByProposta(it.unisa.ineed.persistence.entity.PropostaAbbinamento proposta);
 }

@@ -21,6 +21,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -29,6 +30,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import it.unisa.ineed.abitazione.AlloggioService;
 import it.unisa.ineed.matching.MatchingService;
 import it.unisa.ineed.persistence.entity.Alloggio;
+import it.unisa.ineed.persistence.entity.Convivenza;
 import it.unisa.ineed.persistence.entity.Domanda;
 import it.unisa.ineed.persistence.entity.EsitoRisposta;
 import it.unisa.ineed.persistence.entity.PropostaAbbinamento;
@@ -246,6 +248,208 @@ public class PropostaAbbinamentoService {
             }
         }
         throw new IllegalStateException("Progressivo proposte di abbinamento esaurito per l'anno corrente.");
+    }
+
+    public List<PropostaAbbinamento> recuperaProposteRicevute(UtenteRegistrato convivente) {
+        richiediConvivente(convivente);
+        return propostaAbbinamentoRepository
+                .findByHostOrRichiestaGuest(convivente, convivente).stream()
+                .sorted(Comparator.comparing(PropostaAbbinamento::getCodice).reversed())
+                .toList();
+    }
+
+    public PropostaAbbinamento individuaProposta(UtenteRegistrato convivente, String idProposta) {
+        richiediConvivente(convivente);
+        if (idProposta == null || idProposta.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposta non trovata.");
+        }
+        PropostaAbbinamento proposta = propostaAbbinamentoRepository.findById(idProposta)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposta non trovata."));
+        if (!eDestinatario(proposta, convivente)) {
+            throw new AccessDeniedException("La proposta appartiene a un altro Convivente.");
+        }
+        return proposta;
+    }
+
+    public DettaglioPropostaDTO componiDettaglio(PropostaAbbinamento proposta) {
+        UtenteRegistrato autenticato = conviventeAutenticato();
+        PropostaAbbinamento persistita = individuaProposta(autenticato, proposta.getCodice());
+        UtenteRegistrato host = persistita.getHost();
+        UtenteRegistrato guest = persistita.getRichiesta().getGuest();
+        UtenteRegistrato controparte = autenticato.getRuolo() == Ruolo.HOST ? guest : host;
+        Alloggio alloggio = alloggioService.recuperaAlloggio(host);
+        if (alloggio == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "L'alloggio della proposta non è disponibile.");
+        }
+        List<PreferenzaHostDTO> preferenze = rispostaRepository.findByConvivente(controparte).stream()
+                .filter(risposta -> risposta != null && risposta.getDomanda() != null
+                        && DOMANDE_PREFERENZE_VISIBILI.contains(risposta.getDomanda().getIdDomanda())
+                        && rispostaChiusa(risposta.getDomanda()))
+                .sorted(Comparator.comparing(risposta -> risposta.getDomanda().getIdDomanda()))
+                .map(risposta -> new PreferenzaHostDTO(risposta.getDomanda().getIdDomanda(),
+                        risposta.getDomanda().getTesto(), risposta.getValore()))
+                .toList();
+        ControparteDTO datiControparte = new ControparteDTO(controparte.getIdUtente(),
+                controparte.getNome(), controparte.getCognome(), controparte.getEmail(),
+                controparte.getDataNascita(), controparte.getRuolo().name());
+        return new DettaglioPropostaDTO(PropostaAbbinamentoDTO.da(persistita),
+                AlloggioSintesiDTO.da(alloggio), datiControparte,
+                persistita.getRichiesta().getDataInizioPermanenza(),
+                persistita.getRichiesta().getDataFinePermanenza(),
+                preferenze, verificaPuoRispondere(persistita, autenticato));
+    }
+
+    public Boolean verificaPuoRispondere(PropostaAbbinamento proposta, UtenteRegistrato convivente) {
+        if (proposta == null || convivente == null
+                || proposta.getStato() != StatoProposta.IN_ATTESA_RISPOSTA
+                || !eDestinatario(proposta, convivente)) {
+            return Boolean.FALSE;
+        }
+        EsitoRisposta esito = convivente.getRuolo() == Ruolo.HOST
+                ? proposta.getEsitoHost() : proposta.getEsitoGuest();
+        return Boolean.valueOf(esito == EsitoRisposta.IN_ATTESA);
+    }
+
+    @Transactional
+    public Boolean accetta(PropostaAbbinamento proposta, UtenteRegistrato convivente) {
+        richiediConvivente(convivente);
+        if (!verificaPuoRispondere(proposta, convivente)) {
+            return Boolean.FALSE;
+        }
+        try {
+            PropostaAbbinamento persistita = bloccaProposta(proposta.getCodice());
+            if (!verificaPuoRispondere(persistita, convivente)) {
+                return Boolean.FALSE;
+            }
+            if (convivente.getRuolo() == Ruolo.HOST) {
+                persistita.setEsitoHost(EsitoRisposta.ACCETTATA);
+            } else {
+                persistita.setEsitoGuest(EsitoRisposta.ACCETTATA);
+            }
+            propostaAbbinamentoRepository.saveAndFlush(persistita);
+            if (!accettataDaEntrambi(persistita)) {
+                return Boolean.TRUE;
+            }
+            persistita.setStato(StatoProposta.ACCETTATA);
+            RichiestaAbitativa richiesta = persistita.getRichiesta();
+            richiesta.setStato(StatoRichiesta.ABBINATA);
+            propostaAbbinamentoRepository.saveAndFlush(persistita);
+            avviaConvivenza(persistita);
+            return Boolean.TRUE;
+        } catch (DataAccessException errorePersistenza) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return Boolean.FALSE;
+        }
+    }
+
+    @Transactional
+    public void rifiuta(PropostaAbbinamento proposta, UtenteRegistrato convivente) {
+        richiediConvivente(convivente);
+        if (!verificaPuoRispondere(proposta, convivente)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La proposta non consente nuove risposte.");
+        }
+        try {
+            PropostaAbbinamento persistita = bloccaProposta(proposta.getCodice());
+            if (!verificaPuoRispondere(persistita, convivente)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "La proposta non consente nuove risposte.");
+            }
+            if (convivente.getRuolo() == Ruolo.HOST) {
+                persistita.setEsitoHost(EsitoRisposta.RIFIUTATA);
+            } else {
+                persistita.setEsitoGuest(EsitoRisposta.RIFIUTATA);
+            }
+            persistita.setStato(StatoProposta.RIFIUTATA);
+            persistita.getRichiesta().setStato(StatoRichiesta.ATTIVA);
+            propostaAbbinamentoRepository.saveAndFlush(persistita);
+        } catch (DataAccessException errorePersistenza) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Errore tecnico: impossibile registrare il rifiuto. Riprova più tardi.",
+                    errorePersistenza);
+        }
+    }
+
+    public Boolean accettataDaEntrambi(PropostaAbbinamento proposta) {
+        return Boolean.valueOf(proposta != null
+                && proposta.getEsitoHost() == EsitoRisposta.ACCETTATA
+                && proposta.getEsitoGuest() == EsitoRisposta.ACCETTATA);
+    }
+
+    @Transactional
+    public Convivenza avviaConvivenza(PropostaAbbinamento proposta) {
+        Objects.requireNonNull(proposta, "proposta");
+        if (!accettataDaEntrambi(proposta) || proposta.getStato() != StatoProposta.ACCETTATA) {
+            throw new IllegalStateException("La convivenza può essere attivata solo dopo due accettazioni.");
+        }
+        var esistente = convivenzaRepository.findByProposta(proposta);
+        if (esistente.isPresent()) {
+            return esistente.get();
+        }
+        Convivenza convivenza = new Convivenza(proposta, StatoConvivenza.ATTIVA);
+        convivenza.setCodice(generaCodiceConvivenza());
+        convivenza.setDataInizio(proposta.getRichiesta().getDataInizioPermanenza());
+        convivenza.setDataFinePrevista(proposta.getRichiesta().getDataFinePermanenza());
+        convivenza.setHost(proposta.getHost());
+        convivenza.setGuest(proposta.getRichiesta().getGuest());
+        convivenza.setAlloggio(alloggioService.recuperaAlloggio(proposta.getHost()));
+        if (convivenza.getAlloggio() == null) {
+            throw new IllegalStateException("Alloggio non disponibile per la convivenza.");
+        }
+        return convivenzaRepository.saveAndFlush(convivenza);
+    }
+
+    private PropostaAbbinamento bloccaProposta(String codice) {
+        return propostaAbbinamentoRepository.findByIdForUpdate(codice)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposta non trovata."));
+    }
+
+    private boolean eDestinatario(PropostaAbbinamento proposta, UtenteRegistrato convivente) {
+        if (proposta == null || convivente == null) {
+            return false;
+        }
+        if (convivente.getRuolo() == Ruolo.HOST) {
+            return proposta.getHost() != null
+                    && Objects.equals(proposta.getHost().getIdUtente(), convivente.getIdUtente());
+        }
+        if (convivente.getRuolo() == Ruolo.GUEST) {
+            return proposta.getRichiesta() != null && proposta.getRichiesta().getGuest() != null
+                    && Objects.equals(proposta.getRichiesta().getGuest().getIdUtente(),
+                            convivente.getIdUtente());
+        }
+        return false;
+    }
+
+    private void richiediConvivente(UtenteRegistrato convivente) {
+        UtenteRegistrato autenticato = conviventeAutenticato();
+        if (convivente == null || (convivente.getRuolo() != Ruolo.HOST
+                && convivente.getRuolo() != Ruolo.GUEST)
+                || !Objects.equals(convivente.getIdUtente(), autenticato.getIdUtente())) {
+            throw new AccessDeniedException("L'operazione è riservata al destinatario della proposta.");
+        }
+    }
+
+    private UtenteRegistrato conviventeAutenticato() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = authentication == null ? null : authentication.getPrincipal();
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(principal instanceof UtenteRegistrato convivente)
+                || (convivente.getRuolo() != Ruolo.HOST && convivente.getRuolo() != Ruolo.GUEST)) {
+            throw new AccessDeniedException("L'operazione è riservata a Host o Guest.");
+        }
+        return convivente;
+    }
+
+    private String generaCodiceConvivenza() {
+        String prefisso = "CV-" + Year.now().getValue() + "-";
+        for (int progressivo = 1; progressivo <= 9999; progressivo++) {
+            String codice = String.format(Locale.ROOT, "%s%04d", prefisso, progressivo);
+            if (!convivenzaRepository.existsById(codice)) {
+                return codice;
+            }
+        }
+        throw new IllegalStateException("Progressivo convivenze esaurito per l'anno corrente.");
     }
 
     private RichiestaAbitativa recuperaRichiestaAttiva(String codice) {
