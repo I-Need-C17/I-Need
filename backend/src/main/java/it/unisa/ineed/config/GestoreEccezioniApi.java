@@ -57,13 +57,6 @@ public class GestoreEccezioniApi {
         return risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RICHIESTA_NON_VALIDA, request);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<RispostaErroreDTO> datiAlloggioNonValidi(
-            IllegalArgumentException eccezione, HttpServletRequest request) {
-        String messaggio = eccezione.getMessage() == null ? MESSAGGIO_RICHIESTA_NON_VALIDA : eccezione.getMessage();
-        return risposta(HttpStatus.BAD_REQUEST, messaggio, request);
-    }
-
     @ExceptionHandler(AlloggioGiaRegistratoException.class)
     public ResponseEntity<RispostaErroreDTO> alloggioGiaRegistrato(
             AlloggioGiaRegistratoException eccezione, HttpServletRequest request) {
