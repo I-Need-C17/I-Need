@@ -5,15 +5,29 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.abitazione.AlloggioService;
 import it.unisa.ineed.persistence.entity.Alloggio;
@@ -40,6 +54,7 @@ import it.unisa.ineed.persistence.repository.QuestionarioPreferenzeRepository;
 import it.unisa.ineed.persistence.repository.RichiestaAbitativaRepository;
 import it.unisa.ineed.persistence.repository.RispostaRepository;
 import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
+import it.unisa.ineed.proposte.PropostaAbbinamentoService;
 import it.unisa.ineed.richieste.RichiestaAbitativaService;
 
 /**
@@ -86,8 +101,12 @@ class DatabaseIntegrationTest {
     @Autowired
     private AlloggioService alloggioService;
 
+    @Autowired
+    private PropostaAbbinamentoService propostaAbbinamentoService;
+
     @BeforeEach
     void cleanDatabase() {
+        SecurityContextHolder.clearContext();
         convivenzaRepository.deleteAllInBatch();
         propostaAbbinamentoRepository.deleteAllInBatch();
         richiestaAbitativaRepository.deleteAllInBatch();
@@ -99,10 +118,136 @@ class DatabaseIntegrationTest {
         areaGeograficaRepository.deleteAllInBatch();
     }
 
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void databaseConnectionIsHealthy() {
         Integer result = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
         assertThat(result).isEqualTo(1);
+    }
+
+    @Test
+    void TC_GM_1_9_persistenzaPostgresCreaPropostaSenzaCambiareStatoRichiesta() {
+        AreaGeografica area = creaArea("AREA-GM-01", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-01", "Emanuele", "Russo", "emanuele.gm@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-01", "Marco", "Rossi", "marco.gm@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-01", "Luigi", "Bianchi", "luigi.gm@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-01", host, area, "Via Ripa 25", "Stanza singola",
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiesta = creaRichiesta("RA-2027-0001", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+
+        autentica(operator);
+        PropostaAbbinamento proposta = propostaAbbinamentoService.avviaProposta(
+                richiesta.getCodice(), host.getIdUtente(), operator);
+        PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+
+        assertThat(proposta.getCodice()).matches("PA-\\d{4}-\\d{4}");
+        assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+        assertThat(proposta.getEsitoHost()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow().getStato())
+                .isEqualTo(StatoRichiesta.ATTIVA);
+    }
+
+    @Test
+    void registraPropostaPostgresPersisteLaPropostaConStatiIniziali() {
+        AreaGeografica area = creaArea("AREA-GM-02", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-02", "Emanuele", "Russo", "emanuele.gm2@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-02", "Marco", "Rossi", "marco.gm2@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-02", "Luigi", "Bianchi", "luigi.gm2@example.test", Ruolo.OPERATOR);
+        RichiestaAbitativa richiesta = creaRichiesta("RA-2027-0002", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        PropostaAbbinamento proposta = new PropostaAbbinamento(host, richiesta, operator);
+
+        autentica(operator);
+        assertThat(propostaAbbinamentoService.registraProposta(proposta)).isTrue();
+
+        PropostaAbbinamento persistita = propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+        assertThat(proposta.getCodice()).matches("PA-\\d{4}-\\d{4}");
+        assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+        assertThat(persistita.getEsitoHost()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(persistita.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+        assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void TC_GM_1_7_registraPropostaRitornaFalseSenzaRecordParzialeSuVincoloPostgres() {
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-03", "Luigi", "Bianchi", "luigi.gm3@example.test", Ruolo.OPERATOR);
+        autentica(operator);
+        long propostePrima = propostaAbbinamentoRepository.count();
+
+        assertThat(propostaAbbinamentoService.registraProposta(
+                new PropostaAbbinamento(null, null, operator))).isFalse();
+
+        assertThat(propostaAbbinamentoRepository.count()).isEqualTo(propostePrima);
+    }
+
+    @Test
+    void avviaPropostaConcorrenteConHostCondivisoConsenteUnSoloInvio() throws Exception {
+        AreaGeografica area = creaArea("AREA-GM-RACE", "Milano", "Navigli");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-RACE", "Emanuele", "Russo", "emanuele.race@example.test", Ruolo.HOST);
+        UtenteRegistrato guestUno = creaUtente(
+                "U-GUEST-GM-RACE-1", "Marco", "Rossi", "marco.race1@example.test", Ruolo.GUEST);
+        UtenteRegistrato guestDue = creaUtente(
+                "U-GUEST-GM-RACE-2", "Paolo", "Ferri", "paolo.race2@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-RACE", "Luigi", "Bianchi", "luigi.race@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-RACE", host, area, "Via Ripa 25", "Stanza singola",
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiestaUno = creaRichiesta(
+                "RA-2027-RACE-01", guestUno, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiestaDue = creaRichiesta(
+                "RA-2027-RACE-02", guestDue, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch pronte = new CountDownLatch(2);
+        CountDownLatch avvia = new CountDownLatch(1);
+        try {
+            Future<PropostaAbbinamento> prima = executor.submit(
+                    () -> avviaPropostaInParallelo(richiestaUno, host, operator, pronte, avvia));
+            Future<PropostaAbbinamento> seconda = executor.submit(
+                    () -> avviaPropostaInParallelo(richiestaDue, host, operator, pronte, avvia));
+
+            assertThat(pronte.await(10, TimeUnit.SECONDS)).isTrue();
+            avvia.countDown();
+
+            List<PropostaAbbinamento> riuscite = new ArrayList<>();
+            List<ResponseStatusException> conflitti = new ArrayList<>();
+            for (Future<PropostaAbbinamento> risultato : List.of(prima, seconda)) {
+                try {
+                    riuscite.add(risultato.get(20, TimeUnit.SECONDS));
+                } catch (ExecutionException eccezione) {
+                    assertThat(eccezione.getCause()).isInstanceOf(ResponseStatusException.class);
+                    ResponseStatusException conflitto = (ResponseStatusException) eccezione.getCause();
+                    assertThat(conflitto.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    conflitti.add(conflitto);
+                }
+            }
+
+            assertThat(riuscite).hasSize(1);
+            assertThat(conflitti).hasSize(1);
+            assertThat(propostaAbbinamentoRepository.findAll())
+                    .extracting(PropostaAbbinamento::getStato)
+                    .containsExactly(StatoProposta.IN_ATTESA_RISPOSTA);
+        } finally {
+            avvia.countDown();
+            executor.shutdownNow();
+            executor.awaitTermination(10, TimeUnit.SECONDS);
+        }
     }
 
     @Test
@@ -512,5 +657,35 @@ class DatabaseIntegrationTest {
         convivenza.setDataInizio(inizio);
         convivenza.setDataFinePrevista(fine);
         return convivenzaRepository.saveAndFlush(convivenza);
+    }
+
+    private PropostaAbbinamento avviaPropostaInParallelo(
+            RichiestaAbitativa richiesta,
+            UtenteRegistrato host,
+            UtenteRegistrato operator,
+            CountDownLatch pronte,
+            CountDownLatch avvia) throws InterruptedException {
+        SecurityContextHolder.clearContext();
+        pronte.countDown();
+        if (!avvia.await(10, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Avvio concorrente non ricevuto");
+        }
+        try {
+            autentica(operator);
+            return propostaAbbinamentoService.avviaProposta(
+                    richiesta.getCodice(), host.getIdUtente(), operator);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private static void autentica(UtenteRegistrato operator) {
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        operator,
+                        "token",
+                        List.of(new SimpleGrantedAuthority("ROLE_OPERATOR"))));
+        SecurityContextHolder.setContext(securityContext);
     }
 }

@@ -280,6 +280,19 @@ class RichiestaAbitativaServiceTest {
     }
 
     @Test
+    void recuperaRichiestaPerCodiceRestituisceLaRichiestaOSegnalaAssenza() {
+        RichiestaAbitativa richiesta = new RichiestaAbitativa(
+                guest, area("Milano", "Navigli"), INIZIO, FINE);
+        richiesta.setCodice("RA-2027-0001");
+        when(richiestaAbitativaRepository.findById(richiesta.getCodice()))
+                .thenReturn(Optional.of(richiesta));
+
+        assertThat(service.recuperaRichiesta(richiesta.getCodice())).isSameAs(richiesta);
+        assertThat(service.recuperaRichiesta("RA-2027-9999")).isNull();
+        assertThat(service.recuperaRichiesta(null)).isNull();
+    }
+
+    @Test
     void recuperaLeRichiesteDelGuestAutenticato() {
         RichiestaAbitativa richiesta = new RichiestaAbitativa(guest, area("Milano", "Navigli"), INIZIO, FINE);
         when(richiestaAbitativaRepository.findByGuest(guest)).thenReturn(List.of(richiesta));
