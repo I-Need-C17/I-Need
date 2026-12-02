@@ -109,6 +109,18 @@ public class GestoreEccezioniApi {
     }
 
     private static boolean isMatching(HttpServletRequest request) {
-        return request.getServletPath().startsWith("/api/v1/matching");
+        String uri = request.getRequestURI();
+        if (eUnPercorsoMatching(uri)) {
+            return true;
+        }
+
+        String servletPath = request.getServletPath();
+        return eUnPercorsoMatching(servletPath);
+    }
+
+    private static boolean eUnPercorsoMatching(String percorso) {
+        return percorso != null
+                && (percorso.equals("/api/v1/matching")
+                        || percorso.startsWith("/api/v1/matching/"));
     }
 }
