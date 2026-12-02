@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -175,12 +176,10 @@ public class MatchingService {
     }
 
     private void richiediOperatorAutenticato() {
-        var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null) {
-            return;
-        }
-        Object principal = authentication.getPrincipal();
-        if (!(principal instanceof UtenteRegistrato utente)
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = authentication == null ? null : authentication.getPrincipal();
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(principal instanceof UtenteRegistrato utente)
                 || utente.getRuolo() != Ruolo.OPERATOR) {
             throw new AccessDeniedException("L'operazione è riservata all'Operator.");
         }

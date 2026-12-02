@@ -2,6 +2,7 @@ package it.unisa.ineed.proposte;
 
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -160,6 +163,12 @@ public class PropostaAbbinamentoService {
                     "L'Host non è idoneo per la richiesta selezionata.");
         }
         UtenteRegistrato guest = richiesta.getGuest();
+        List<UtenteRegistrato> parti = new ArrayList<>(List.of(host, guest));
+        parti.sort(Comparator.comparing(UtenteRegistrato::getIdUtente));
+        UtenteRegistrato primaParte = bloccaParte(parti.get(0).getIdUtente());
+        UtenteRegistrato secondaParte = bloccaParte(parti.get(1).getIdUtente());
+        host = Objects.equals(primaParte.getIdUtente(), host.getIdUtente()) ? primaParte : secondaParte;
+        guest = Objects.equals(primaParte.getIdUtente(), guest.getIdUtente()) ? primaParte : secondaParte;
         if (!Boolean.TRUE.equals(matchingService.verificaAssenzaImpegni(
                 host, richiesta.getDataInizioPermanenza(), richiesta.getDataFinePermanenza()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -178,6 +187,12 @@ public class PropostaAbbinamentoService {
                     "Errore di persistenza: impossibile registrare la proposta. Riprova più tardi.",
                     errorePersistenza);
         }
+    }
+
+    private UtenteRegistrato bloccaParte(String idUtente) {
+        return utenteRegistratoRepository.findByIdForUpdate(idUtente)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Parte della proposta non trovata."));
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -271,26 +286,23 @@ public class PropostaAbbinamentoService {
         if (operator == null || operator.getRuolo() != Ruolo.OPERATOR) {
             throw new AccessDeniedException("L'operazione è riservata all'Operator.");
         }
-        var authentication = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
-        if (authentication != null) {
-            if (!(principal instanceof UtenteRegistrato autenticato)
-                    || autenticato.getRuolo() != Ruolo.OPERATOR
-                    || !Objects.equals(operator.getIdUtente(), autenticato.getIdUtente())) {
-                throw new AccessDeniedException("L'operazione è riservata all'Operator.");
-            }
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(principal instanceof UtenteRegistrato autenticato)
+                || autenticato.getRuolo() != Ruolo.OPERATOR
+                || operator.getIdUtente() == null
+                || autenticato.getIdUtente() == null
+                || !Objects.equals(operator.getIdUtente(), autenticato.getIdUtente())) {
+            throw new AccessDeniedException("L'operazione è riservata all'Operator.");
         }
     }
 
     private void richiediOperatorAutenticato() {
-        var authentication = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
-        if (authentication == null) {
-            return;
-        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
-        if (!(principal instanceof UtenteRegistrato operator)
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(principal instanceof UtenteRegistrato operator)
                 || operator.getRuolo() != Ruolo.OPERATOR) {
             throw new AccessDeniedException("L'operazione è riservata all'Operator.");
         }
