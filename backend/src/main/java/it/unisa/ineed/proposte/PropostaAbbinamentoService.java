@@ -253,8 +253,8 @@ public class PropostaAbbinamentoService {
 
     public PropostaAbbinamento individuaProposta(UtenteRegistrato convivente, String idProposta) {
         richiediConvivente(convivente);
-        if (idProposta == null || idProposta.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposta non trovata.");
+        if (idProposta == null || idProposta.isBlank() || !idProposta.matches("PA-[0-9]{4}-[0-9]{4}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Codice proposta non valido.");
         }
         PropostaAbbinamento proposta = propostaAbbinamentoRepository.findById(idProposta)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposta non trovata."));
