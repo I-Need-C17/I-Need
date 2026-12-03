@@ -193,6 +193,61 @@ class RispostaPropostaAbbinamentoControlTest {
     }
 
     @Test
+    void rifiutoRiuscitoRestituisceEsitoEDelegaAlServiceConIdentitaDelJwt() throws Exception {
+        proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio(host));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/rifiuta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
+                        .contentType("application/json")
+                        .content("{\"idUtente\":\"U-HOST-01\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.convivenzaAttivata").value(false))
+                .andExpect(jsonPath("$.dettaglio.proposta.stato").value("RIFIUTATA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoHost").value("ACCETTATA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoGuest").value("RIFIUTATA"))
+                .andExpect(jsonPath("$.dettaglio.puoRispondere").value(false))
+                .andExpect(jsonPath("$.riepilogoConvivenza").doesNotExist());
+
+        verify(autenticazioneService).getUtenteAutenticato("token-guest");
+        verify(propostaAbbinamentoRepository).findById("PA-2027-0005");
+        verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
+    }
+
+    @Test
+    void rifiutoDiUtenteEstraneoRestituisceForbiddenSenzaPersistere() throws Exception {
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/rifiuta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest-estraneo"))
+                .andExpect(status().isForbidden());
+
+        verify(propostaAbbinamentoRepository).findById("PA-2027-0005");
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void rifiutoDiPropostaDefinitivaRestituisceConflictSenzaPersistere() throws Exception {
+        proposta.setStato(StatoProposta.ACCETTATA);
+        proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
+        proposta.setEsitoGuest(EsitoRisposta.ACCETTATA);
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/rifiuta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isConflict());
+
+        verify(propostaAbbinamentoRepository).findById("PA-2027-0005");
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
     void TC_GM_2_4_accettazioneRiuscitaRestituisceEsitoRispostaDTO() throws Exception {
         when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
                 .thenReturn(Optional.of(proposta));
