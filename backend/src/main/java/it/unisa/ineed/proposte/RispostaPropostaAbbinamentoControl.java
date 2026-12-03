@@ -51,6 +51,10 @@ public class RispostaPropostaAbbinamentoControl {
             @PathVariable String codice,
             @AuthenticationPrincipal UtenteRegistrato convivente) {
         PropostaAbbinamento proposta = propostaAbbinamentoService.individuaProposta(convivente, codice);
+        if (!propostaAbbinamentoService.verificaPuoRispondere(proposta, convivente)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La proposta non consente nuove risposte.");
+        }
         Boolean esito = propostaAbbinamentoService.accetta(proposta, convivente);
         if (!Boolean.TRUE.equals(esito)) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
