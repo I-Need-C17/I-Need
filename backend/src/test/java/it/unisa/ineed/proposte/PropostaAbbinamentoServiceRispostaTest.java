@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
@@ -20,11 +21,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -172,6 +175,35 @@ class PropostaAbbinamentoServiceRispostaTest {
         when(propostaAbbinamentoRepository.findById(ID_PROPOSTA)).thenReturn(Optional.of(proposta));
 
         assertThat(service.individuaProposta(guest, ID_PROPOSTA)).isSameAs(proposta);
+
+        verify(propostaAbbinamentoRepository).findById(ID_PROPOSTA);
+    }
+
+    @Test
+    void individuaPropostaRifiutaCodiciNonValidiSenzaInterrogareIlRepository() {
+        for (String codice : new String[] {
+                null, "", "   ", "PA-2027-ABC1", "PA20270001", "PA-27-0001"
+        }) {
+            assertThatThrownBy(() -> service.individuaProposta(guest, codice))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                            .isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+
+        verifyNoInteractions(propostaAbbinamentoRepository);
+    }
+
+    @Test
+    void individuaPropostaRestituisceNotFoundPerUnCodiceValidoInesistente() {
+        String codiceInesistente = "PA-2027-9999";
+        when(propostaAbbinamentoRepository.findById(codiceInesistente)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.individuaProposta(guest, codiceInesistente))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
+                        .isEqualTo(HttpStatus.NOT_FOUND));
+
+        verify(propostaAbbinamentoRepository).findById(codiceInesistente);
     }
 
     @Test
