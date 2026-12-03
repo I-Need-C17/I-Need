@@ -16,6 +16,8 @@ import GraduatoriaHostView from './pages/GraduatoriaHostView.jsx';
 import DettaglioHostView from './pages/DettaglioHostView.jsx';
 import ProposteAbbinamentoView from './pages/ProposteAbbinamentoView.jsx';
 import DettaglioPropostaView from './pages/DettaglioPropostaView.jsx';
+import ConvivenzeView from './pages/ConvivenzeView.jsx';
+import DettaglioConvivenzaView from './pages/DettaglioConvivenzaView.jsx';
 
 /** Reindirizza alla home del ruolo, o al login se non c'è un accesso attivo. */
 function VersoHome() {
@@ -62,11 +64,15 @@ export default function App() {
                                   ? <ProposteAbbinamentoView />
                                   : sezione.boundary === 'DettaglioPropostaView'
                                     ? <DettaglioPropostaView />
-                                    : <SezioneInPreparazione
-                                      titolo={sezione.titolo}
-                                      uc={sezione.uc}
-                                      boundary={sezione.boundary}
-                                    />
+                                    : sezione.boundary === 'ConvivenzeView'
+                                      ? <ConvivenzeView />
+                                      : sezione.boundary === 'DettaglioConvivenzaView'
+                                        ? <DettaglioConvivenzaView />
+                                        : <SezioneInPreparazione
+                                            titolo={sezione.titolo}
+                                            uc={sezione.uc}
+                                            boundary={sezione.boundary}
+                                          />
                 }
               />
             ))}

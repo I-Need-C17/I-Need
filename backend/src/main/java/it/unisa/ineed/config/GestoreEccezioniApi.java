@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.servlet.http.HttpServletRequest;
 import it.unisa.ineed.abitazione.AlloggioGiaRegistratoException;
 import it.unisa.ineed.abitazione.DatiAlloggioNonValidiException;
+import it.unisa.ineed.convivenza.CriteriConvivenzaNonValidiException;
 import it.unisa.ineed.matching.ModuloAIException;
 
 /**
@@ -50,6 +51,12 @@ public class GestoreEccezioniApi {
     @ExceptionHandler(DatiAlloggioNonValidiException.class)
     public ResponseEntity<RispostaErroreDTO> datiAlloggioNonValidi(
             DatiAlloggioNonValidiException eccezione, HttpServletRequest request) {
+        return risposta(HttpStatus.BAD_REQUEST, eccezione.getMessage(), request);
+    }
+
+    @ExceptionHandler(CriteriConvivenzaNonValidiException.class)
+    public ResponseEntity<RispostaErroreDTO> criteriConvivenzaNonValidi(
+            CriteriConvivenzaNonValidiException eccezione, HttpServletRequest request) {
         return risposta(HttpStatus.BAD_REQUEST, eccezione.getMessage(), request);
     }
 
@@ -89,9 +96,17 @@ public class GestoreEccezioniApi {
         if (eccezione instanceof ErrorResponse rispostaMvc) {
             HttpStatusCode stato = rispostaMvc.getStatusCode();
             String dettaglio = rispostaMvc.getBody().getDetail();
-            String messaggio = isMatching(request) && dettaglio != null && !dettaglio.isBlank()
-                    ? dettaglio
-                    : stato.is5xxServerError() ? MESSAGGIO_ERRORE_TECNICO : MESSAGGIO_RICHIESTA_NON_VALIDA;
+            boolean dettaglioConvivenzaNonTrovata = isConvivenze(request)
+                    && stato.value() == HttpStatus.NOT_FOUND.value();
+            String messaggio;
+            if (dettaglio != null && !dettaglio.isBlank()
+                    && (isMatching(request) || dettaglioConvivenzaNonTrovata)) {
+                messaggio = dettaglio;
+            } else {
+                messaggio = stato.is5xxServerError()
+                        ? MESSAGGIO_ERRORE_TECNICO
+                        : MESSAGGIO_RICHIESTA_NON_VALIDA;
+            }
             return risposta(HttpStatus.valueOf(stato.value()), messaggio, request);
         }
         LOG.error("Errore non gestito su {}", request.getRequestURI(), eccezione);
@@ -113,9 +128,22 @@ public class GestoreEccezioniApi {
         if (eUnPercorsoMatching(uri)) {
             return true;
         }
-
         String servletPath = request.getServletPath();
         return eUnPercorsoMatching(servletPath);
+    }
+
+    private static boolean isConvivenze(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (eUnPercorsoConvivenze(uri)) {
+            return true;
+        }
+        return eUnPercorsoConvivenze(request.getServletPath());
+    }
+
+    private static boolean eUnPercorsoConvivenze(String percorso) {
+        return percorso != null
+                && (percorso.equals("/api/v1/convivenze")
+                        || percorso.startsWith("/api/v1/convivenze/"));
     }
 
     private static boolean eUnPercorsoMatching(String percorso) {
