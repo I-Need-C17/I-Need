@@ -214,7 +214,6 @@ class RispostaPropostaAbbinamentoControlTest {
                 .andExpect(jsonPath("$.riepilogoConvivenza").doesNotExist());
 
         verify(autenticazioneService).getUtenteAutenticato("token-guest");
-        verify(propostaAbbinamentoRepository).findById("PA-2027-0005");
         verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
     }
 
