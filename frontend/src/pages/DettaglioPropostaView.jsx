@@ -110,7 +110,9 @@ export default function DettaglioPropostaView() {
       const esito = await rifiutaProposta(codice);
       setConfermaRifiuto(false);
       naviga(percorsoElenco, {
-        state: { messaggio: 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.' },
+        state: {
+          messaggio: `Hai rifiutato la proposta di abbinamento ricevuta da ${nome} (${nomeRuolo(dettaglio.controparte.ruolo)}).`,
+        },
       });
     } catch (eccezione) {
       setErrore(messaggioErroreRisposta(eccezione, 'registrare il rifiuto'));
@@ -210,8 +212,8 @@ export default function DettaglioPropostaView() {
             <section className="alert alert-warning" role="dialog" aria-modal="true" aria-labelledby="titolo-conferma-rifiuto">
               <h2 id="titolo-conferma-rifiuto" className="h5">Conferma rifiuto proposta</h2>
               <p>
-                Sei sicuro di voler rifiutare la proposta {proposta.codice} dell’Host{' '}
-                {proposta.nomeHost} {proposta.cognomeHost}?
+                Sei sicuro di voler rifiutare la proposta {proposta.codice} ricevuta da{' '}
+                {nome} ({nomeRuolo(dettaglio.controparte.ruolo)})?
               </p>
               <button
                 type="button"
