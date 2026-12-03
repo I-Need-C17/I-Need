@@ -88,7 +88,7 @@ export default function DettaglioHostView() {
                 <dl className="row mb-0">
                   {dettaglio.preferenze.map((preferenza) => (
                     <div className="row mb-2" key={preferenza.idDomanda}>
-                      <dt className="col-md-5">{preferenza.testo}</dt>
+                      <dt className="col-md-5">{preferenza.testoDomanda}</dt>
                       <dd className="col-md-7 mb-0">{preferenza.valore}</dd>
                     </div>
                   ))}
