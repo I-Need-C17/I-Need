@@ -253,7 +253,7 @@ Al passo 3 nessuna convivenza soddisfa i criteri: il sistema mostra la tabella v
 
 Al passo 4 il sistema mostra l'elenco filtrato con la sola CV-2027-0001; CV-2027-0002 non compare perché iniziata il 01/03/2027.
 
-Al passo 5 la pagina «Dettaglio convivenza» mostra codice CV-2027-0001, Host Marta Verdi, Guest Andrea Neri, abitazione Milano, Navigli, data di inizio 01/02/2027, data di fine prevista 31/07/2027, stato «Attiva» e il pulsante «Torna all'elenco».
+Al passo 5 la pagina «Dettaglio convivenza» mostra codice CV-2027-0001, Host Marta Verdi, Guest Andrea Neri, abitazione Via Vigevano 8, Milano – Navigli, Stanza singola, data di inizio 01/02/2027, data di fine prevista 31/07/2027, stato «Attiva» e il pulsante «Torna all'elenco».
 
 | Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). |
 |---|---|
@@ -285,7 +285,7 @@ L'Operator Jean Claude è autenticato con ruolo OPERATOR e si trova nella «Dash
 
 L'elenco mostra tutte e tre le convivenze (CV-2027-0001, CV-2027-0002, CV-2026-0001) con Host, Guest, periodo e stato.
 
-Il dettaglio mostra codice CV-2027-0001, Host Marta Verdi, Guest Andrea Neri, abitazione Milano, Navigli, data di inizio 01/02/2027, data di fine prevista 31/07/2027 e stato «Attiva».
+Il dettaglio mostra codice CV-2027-0001, Host Marta Verdi, Guest Andrea Neri, abitazione Via Vigevano 8, Milano – Navigli, Stanza singola, data di inizio 01/02/2027, data di fine prevista 31/07/2027 e stato «Attiva».
 
 Al passo 3 il sistema riapre «Elenco convivenze» con la tabella completa.
 
