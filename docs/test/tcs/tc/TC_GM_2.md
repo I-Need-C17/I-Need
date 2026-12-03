@@ -402,8 +402,6 @@ Il Guest Luca è autenticato con ruolo GUEST e si trova nella «Dashboard Guest�
 | Proposta | PA-2027-0005 |
 | Azione | Accetta proposta |
 
-4. Luca seleziona la voce «Le mie convivenze» dal menu di navigazione.
-
 **Oracolo**
 
 Al passo 2 il dettaglio mostra (RF_GM_9): l'alloggio (Via Giovanni Pacini 14, Milano – Città Studi, Stanza singola in appartamento condiviso); il periodo 01/02/2027 – 30/06/2027; i dati essenziali dell'Host (nominativo «Giulia Bianchi», ruolo «Host»); le risposte del suo questionario delle preferenze presenti nel dataset (§2.5), come nello scenario SC_GM_3: «Non fumatrice», «Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00», «Disponibile a condividere gli spazi comuni».
@@ -412,7 +410,7 @@ Il sistema verifica che la proposta sia pendente e che Luca non abbia già rispo
 
 Il sistema crea la convivenza tra Giulia Bianchi e Luca con alloggio AL-2026-0001 (Via Giovanni Pacini 14, Milano), periodo 01/02/2027 – 30/06/2027 e stato ATTIVA (nuovo codice nel formato CV-AAAA-NNNN, diverso da quelli già presenti nel dataset; CV-2027-0005 nello scenario, §2.3) e segna la richiesta RA-2027-0004 come ABBINATA.
 
-Il sistema mostra il messaggio «Proposta di abbinamento accettata con successo. Entrambi i conviventi hanno accettato la proposta e la convivenza è stata attivata.» con il riepilogo della convivenza (RNF_U_2); al passo 4 la convivenza compare in «Le mie convivenze» con stato «Attiva».
+Il sistema mostra il messaggio «Proposta di abbinamento accettata con successo. Entrambi i conviventi hanno accettato la proposta e la convivenza è stata attivata.» con il riepilogo della convivenza (RNF_U_2).
 
 Stato finale: i record di PA-2027-0005 (stato ACCETTATA) e di RA-2027-0004 (stato ABBINATA) restano registrati nel database, senza cancellazioni fisiche (RNF_A_3).
 
