@@ -208,15 +208,18 @@ export default function DettaglioPropostaView() {
           )}
           {confermaRifiuto && (
             <section className="alert alert-warning" role="dialog" aria-modal="true" aria-labelledby="titolo-conferma-rifiuto">
-              <h2 id="titolo-conferma-rifiuto" className="h5">Conferma rifiuto</h2>
-              <p>Vuoi rifiutare definitivamente questa proposta di abbinamento?</p>
+              <h2 id="titolo-conferma-rifiuto" className="h5">Conferma rifiuto proposta</h2>
+              <p>
+                Sei sicuro di voler rifiutare la proposta {proposta.codice} dell’Host{' '}
+                {proposta.nomeHost} {proposta.cognomeHost}?
+              </p>
               <button
                 type="button"
                 className="btn btn-danger me-2"
                 disabled={Boolean(operazione)}
                 onClick={gestisciRifiuto}
               >
-                {operazione === 'rifiuta' ? 'Registrazione in corso…' : 'Conferma rifiuto'}
+                Conferma
               </button>
               <button
                 type="button"
