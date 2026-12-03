@@ -32,11 +32,13 @@ import it.unisa.ineed.config.SecurityConfig;
 import it.unisa.ineed.matching.MatchingService;
 import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
+import it.unisa.ineed.persistence.entity.Convivenza;
 import it.unisa.ineed.persistence.entity.EsitoRisposta;
 import it.unisa.ineed.persistence.entity.PropostaAbbinamento;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.Ruolo;
 import it.unisa.ineed.persistence.entity.StatoAlloggio;
+import it.unisa.ineed.persistence.entity.StatoConvivenza;
 import it.unisa.ineed.persistence.entity.StatoProposta;
 import it.unisa.ineed.persistence.entity.StatoRichiesta;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
@@ -96,6 +98,7 @@ class RispostaPropostaAbbinamentoControlTest {
         UtenteRegistrato operator = utente("U-OP-01", Ruolo.OPERATOR);
         guestEstraneo = utente("U-GUEST-02", Ruolo.GUEST);
         when(autenticazioneService.getUtenteAutenticato("token-host")).thenReturn(host);
+        when(autenticazioneService.getUtenteAutenticato("token-guest")).thenReturn(guest);
         when(autenticazioneService.getUtenteAutenticato("token-operator")).thenReturn(operator);
         when(autenticazioneService.getUtenteAutenticato("token-guest-estraneo")).thenReturn(guestEstraneo);
 
@@ -207,6 +210,40 @@ class RispostaPropostaAbbinamentoControlTest {
 
         verify(autenticazioneService).getUtenteAutenticato("token-host");
         verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
+    }
+
+    @Test
+    void TC_GM_2_9_secondaAccettazioneAttivaConvivenzaERestituisceRiepilogo() throws Exception {
+        proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio(host));
+
+        Convivenza convivenza = new Convivenza(proposta, StatoConvivenza.ATTIVA);
+        convivenza.setCodice("CV-2027-0001");
+        convivenza.setDataInizio(LocalDate.of(2027, 2, 1));
+        convivenza.setDataFinePrevista(LocalDate.of(2027, 6, 30));
+        convivenza.setHost(host);
+        convivenza.setGuest(guest);
+        convivenza.setAlloggio(alloggio(host));
+        when(convivenzaRepository.findByProposta(proposta))
+                .thenReturn(Optional.empty(), Optional.of(convivenza));
+        when(convivenzaRepository.saveAndFlush(any(Convivenza.class)))
+                .thenReturn(convivenza);
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/accetta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.convivenzaAttivata").value(true))
+                .andExpect(jsonPath("$.riepilogoConvivenza").isNotEmpty())
+                .andExpect(jsonPath("$.riepilogoConvivenza.codice").value("CV-2027-0001"))
+                .andExpect(jsonPath("$.riepilogoConvivenza.stato").value("ATTIVA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.stato").value("ACCETTATA"));
+
+        verify(convivenzaRepository).saveAndFlush(any(Convivenza.class));
+        verify(richiestaAbitativaService).segnaAbbinata(proposta.getRichiesta());
     }
 
     private static Alloggio alloggio(UtenteRegistrato host) {

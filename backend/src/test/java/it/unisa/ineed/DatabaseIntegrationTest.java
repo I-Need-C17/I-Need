@@ -212,6 +212,45 @@ class DatabaseIntegrationTest {
             }
             verificaPersistenza.close();
         }
+    }
+
+    @Test
+    void TC_GM_2_9_doppiaAccettazionePersisteConvivenzaStatoPropostaERichiestaAbbinata() {
+        AreaGeografica area = creaArea("AREA-GM-DOPPIA", "Milano", "Città Studi");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-DOPPIA", "Giulia", "Bianchi", "giulia.doppia@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-DOPPIA", "Luca", "Rossi", "luca.doppia@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-DOPPIA", "Luigi", "Verdi", "luigi.doppia@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-DOPPIA", host, area, "Via Giovanni Pacini 14",
+                "Stanza singola in appartamento condiviso", LocalDate.of(2027, 2, 1),
+                LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiesta = creaRichiesta(
+                "RA-2027-0099", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        PropostaAbbinamento proposta = creaProposta(
+                "PA-2027-0099", host, richiesta, operator, StatoProposta.IN_ATTESA_RISPOSTA,
+                EsitoRisposta.ACCETTATA, EsitoRisposta.IN_ATTESA);
+
+        autentica(guest);
+        assertThat(propostaAbbinamentoService.accetta(proposta, guest)).isTrue();
+
+        PropostaAbbinamento propostaPersistita =
+                propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+        RichiestaAbitativa richiestaPersistita =
+                richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow();
+        Convivenza convivenzaPersistita =
+                convivenzaRepository.findByProposta(propostaPersistita).orElseThrow();
+
+        assertThat(propostaPersistita.getStato()).isEqualTo(StatoProposta.ACCETTATA);
+        assertThat(propostaPersistita.getEsitoHost()).isEqualTo(EsitoRisposta.ACCETTATA);
+        assertThat(propostaPersistita.getEsitoGuest()).isEqualTo(EsitoRisposta.ACCETTATA);
+        assertThat(richiestaPersistita.getStato()).isEqualTo(StatoRichiesta.ABBINATA);
+        assertThat(convivenzaPersistita.getStato()).isEqualTo(StatoConvivenza.ATTIVA);
+        assertThat(convivenzaPersistita.getProposta().getCodice()).isEqualTo(proposta.getCodice());
+        assertThat(convivenzaRepository.findByProposta(propostaPersistita)).isPresent();
+        assertThat(convivenzaRepository.count()).isEqualTo(1);
 
         assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
         assertThat(richiestaAbitativaRepository.count()).isEqualTo(1);
