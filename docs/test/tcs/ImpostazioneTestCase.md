@@ -69,7 +69,7 @@ Prima di ogni suite il database di test viene reinizializzato con lo script di p
 | Host | Emanuele Russo (U-HOST-01), Giulia Bianchi (U-HOST-02), Marta Verdi (U-HOST-03), Chiara Galli (U-HOST-04), Paolo Ferri (U-HOST-05) |
 | Operator | Luigi (U-OP-01), Jean Claude (U-OP-02) |
 
-Gli idUtente (attributo UtenteRegistrato.idUtente dell'ODD) sono usati quando un frame viene eseguito a livello di Service, dove i metodi ricevono identificativi; nei test di sistema l'utente inserisce invece i nominativi nell'interfaccia.
+Gli idUtente (attributo UtenteRegistrato.idUtente dell'ODD) sono usati quando un frame viene eseguito a livello di Service e il metodo riceve un identificativo; nei test di sistema l'utente inserisce invece i nominativi nell'interfaccia. Fanno eccezione i filtri Host e Guest di UC_GC_1 (verificaCriteri, filtraConvivenze): anche a livello di Service ricevono il nominativo, come nell'interfaccia.
 
 La Guest Elena Conti e l'Host Paolo Ferri, presenti nell'elenco del Test Plan (§6.5), servono a ottenere gli stati d'ambiente richiesti dai frame di TC_GM_1 (più Host idonei per la stessa richiesta, scelta HI4; alloggi compatibili con Host tutti impegnati, scelta HI2). Alcuni test case di TC_GM_1 registrano inoltre, con uno script di setup, una proposta pendente aggiuntiva (PA-2027-0009 o PA-2027-0010), indicata nella pre-condizione della scheda.
 

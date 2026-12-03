@@ -36,7 +36,7 @@
 
 | Passo | Attore | Azione |
 |---|---|---|
-| 3.a.1 | Operator | Imposta uno o più dei seguenti filtri [stato, periodo di inizio, periodo di fine, Host, Guest e seleziona il comando per applicare i filtri. |
+| 3.a.1 | Operator | Imposta uno o più dei seguenti filtri [stato, periodo di inizio, periodo di fine, nominativo dell'Host, nominativo del Guest] e seleziona il comando per applicare i filtri. |
 | 3.a.2 | Sistema | Verifica la validità dei criteri inseriti e ricerca le convivenze che li soddisfano. |
 | 3.a.3 | Sistema | Mostra l’elenco filtrato delle convivenze con indicato Host e Guest. |
 | 3.a.4 | Operator | Seleziona la convivenza di interesse e ne visualizza il dettaglio. |

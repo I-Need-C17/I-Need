@@ -16,8 +16,8 @@ class ConvivenzaService <<service>> {
   - convivenzaRepository: ConvivenzaRepository
   --
   + recuperaConvivenze(): List<Convivenza>
-  + verificaCriteri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, idHost: String, idGuest: String): Boolean
-  + filtraConvivenze(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, idHost: String, idGuest: String): List<Convivenza>
+  + verificaCriteri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, nominativoHost: String, nominativoGuest: String): Boolean
+  + filtraConvivenze(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, nominativoHost: String, nominativoGuest: String): List<Convivenza>
   + recuperaDettaglio(codice: String): Convivenza
   + concludiConvivenza(cz: Convivenza): void
 }
@@ -100,7 +100,7 @@ class ConvivenzaRepository <<repository>> {
   + save(e: Convivenza): Convivenza
   + findById(id: String): Optional<Convivenza>
   + findAll(): List<Convivenza>
-  + findByFiltri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, idHost: String, idGuest: String): List<Convivenza>
+  + findByFiltri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, nominativoHost: String, nominativoGuest: String): List<Convivenza>
   + existsByHostAndStato(host: UtenteRegistrato, stato: StatoConvivenza): boolean
   + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoConvivenza): boolean
   + findByProposta(p: PropostaAbbinamento): Optional<Convivenza>
@@ -161,6 +161,14 @@ end note
 
 note right of ConvivenzaRepository
   extends JpaRepository<Convivenza, String>
+end note
+
+note bottom of ConvivenzaRepository
+  findByFiltri: nominativoHost / nominativoGuest sono confrontati
+  con «nome cognome» dell'utente (corrispondenza esatta, senza
+  distinzione tra maiuscole e minuscole); valore null = filtro
+  non applicato; in caso di omonimi sono restituite le
+  convivenze di tutti.
 end note
 
 AlloggioRepository ..> Alloggio : <<use>>
