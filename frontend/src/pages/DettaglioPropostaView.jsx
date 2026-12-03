@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import Caricamento from '../components/Caricamento.jsx';
 import { useAutenticazione } from '../hooks/useAutenticazione.js';
@@ -25,6 +25,10 @@ function statoProposta(stato) {
   })[stato] ?? stato;
 }
 
+function esitoRisposta(esito) {
+  return ({ IN_ATTESA: 'In attesa', ACCETTATA: 'Accettata', RIFIUTATA: 'Rifiutata' })[esito] ?? esito;
+}
+
 function nomeRuolo(ruolo) {
   return ruolo === 'HOST' ? 'Host' : ruolo === 'GUEST' ? 'Guest' : ruolo;
 }
@@ -48,6 +52,7 @@ function messaggioErroreRisposta(errore, azione) {
 export default function DettaglioPropostaView() {
   const { codice } = useParams();
   const { utente } = useAutenticazione();
+  const naviga = useNavigate();
   const [dettaglio, setDettaglio] = useState(null);
   const [riepilogoConvivenza, setRiepilogoConvivenza] = useState(null);
   const [caricamento, setCaricamento] = useState(true);
@@ -103,9 +108,10 @@ export default function DettaglioPropostaView() {
     setOperazione('rifiuta');
     try {
       const esito = await rifiutaProposta(codice);
-      setDettaglio(esito.dettaglio);
       setConfermaRifiuto(false);
-      setMessaggio('Rifiuto registrato. La proposta è stata rifiutata.');
+      naviga(percorsoElenco, {
+        state: { messaggio: 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.' },
+      });
     } catch (eccezione) {
       setErrore(messaggioErroreRisposta(eccezione, 'registrare il rifiuto'));
     } finally {
@@ -138,6 +144,10 @@ export default function DettaglioPropostaView() {
                 <dd className="col-sm-8">{proposta.codiceRichiesta}</dd>
                 <dt className="col-sm-4">Stato</dt>
                 <dd className="col-sm-8">{statoProposta(proposta.stato)}</dd>
+                <dt className="col-sm-4">Risposta Host</dt>
+                <dd className="col-sm-8">{esitoRisposta(proposta.esitoHost)}</dd>
+                <dt className="col-sm-4">Risposta Guest</dt>
+                <dd className="col-sm-8">{esitoRisposta(proposta.esitoGuest)}</dd>
                 <dt className="col-sm-4">Periodo di permanenza</dt>
                 <dd className="col-sm-8">
                   Dal {dataItaliana(dettaglio.dataInizio)} al {dataItaliana(dettaglio.dataFine)}
@@ -159,7 +169,7 @@ export default function DettaglioPropostaView() {
                     <dl className="row mb-0">
                       {dettaglio.preferenze.map((preferenza) => (
                         <div className="row mb-2" key={preferenza.idDomanda}>
-                          <dt className="col-md-7">{preferenza.testo}</dt>
+                          <dt className="col-md-7">{preferenza.testoDomanda}</dt>
                           <dd className="col-md-5 mb-0">{preferenza.valore}</dd>
                         </div>
                       ))}

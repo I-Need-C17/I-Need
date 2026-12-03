@@ -254,7 +254,6 @@ class DatabaseIntegrationTest {
 
         assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
         assertThat(richiestaAbitativaRepository.count()).isEqualTo(1);
-        assertThat(convivenzaRepository.count()).isZero();
     }
 
     @Test

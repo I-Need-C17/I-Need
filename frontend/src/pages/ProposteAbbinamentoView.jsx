@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import Caricamento from '../components/Caricamento.jsx';
 import { useAutenticazione } from '../hooks/useAutenticazione.js';
@@ -21,6 +21,8 @@ function nomeControparte(proposta, ruolo) {
 
 export default function ProposteAbbinamentoView() {
   const { utente } = useAutenticazione();
+  const location = useLocation();
+  const messaggioRifiuto = location.state?.messaggio ?? '';
   const [proposte, setProposte] = useState([]);
   const [caricamento, setCaricamento] = useState(true);
   const [errore, setErrore] = useState('');
@@ -51,6 +53,7 @@ export default function ProposteAbbinamentoView() {
   return (
     <>
       <h1 className="fw-bold mb-4">Proposte di abbinamento</h1>
+      {messaggioRifiuto && <AreaMessaggi tipo="successo" testo={messaggioRifiuto} />}
       {errore && <AreaMessaggi tipo="errore" testo={errore} />}
       {caricamento ? (
         <Caricamento testo="Caricamento delle proposte di abbinamento…" />
