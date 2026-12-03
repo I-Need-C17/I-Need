@@ -63,7 +63,10 @@ public class RispostaPropostaAbbinamentoControl {
         // componiDettaglio ri-legge la proposta dal DB: riflette lo stato aggiornato
         DettaglioPropostaDTO dettaglio = propostaAbbinamentoService.componiDettaglio(proposta);
         boolean convivenzaAttivata = dettaglio.proposta().stato().equals(StatoProposta.ACCETTATA.name());
-        return new EsitoRispostaDTO(convivenzaAttivata, dettaglio);
+        RiepilogoConvivenzaDTO riepilogo = convivenzaAttivata
+                ? propostaAbbinamentoService.componiRiepilogoConvivenza(proposta)
+                : null;
+        return new EsitoRispostaDTO(convivenzaAttivata, dettaglio, riepilogo);
     }
 
     @PostMapping("/proposte/{codice}/rifiuta")
@@ -74,6 +77,6 @@ public class RispostaPropostaAbbinamentoControl {
         propostaAbbinamentoService.rifiuta(proposta, convivente);
         // componiDettaglio ri-legge la proposta dal DB: riflette lo stato RIFIUTATA
         DettaglioPropostaDTO dettaglio = propostaAbbinamentoService.componiDettaglio(proposta);
-        return new EsitoRispostaDTO(false, dettaglio);
+        return new EsitoRispostaDTO(false, dettaglio, null);
     }
 }

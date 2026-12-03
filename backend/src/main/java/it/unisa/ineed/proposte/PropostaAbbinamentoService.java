@@ -276,13 +276,20 @@ public class PropostaAbbinamentoService {
         }
         List<PreferenzaHostDTO> preferenze = preferenzeVisibili(controparte);
         ControparteDTO datiControparte = new ControparteDTO(controparte.getIdUtente(),
-                controparte.getNome(), controparte.getCognome(), controparte.getEmail(),
-                controparte.getDataNascita(), controparte.getRuolo().name());
+                controparte.getNome(), controparte.getCognome(), controparte.getRuolo().name());
         return new DettaglioPropostaDTO(PropostaAbbinamentoDTO.da(persistita),
                 AlloggioSintesiDTO.da(alloggio), datiControparte,
                 persistita.getRichiesta().getDataInizioPermanenza(),
                 persistita.getRichiesta().getDataFinePermanenza(),
                 preferenze, verificaPuoRispondere(persistita, autenticato));
+    }
+
+    public RiepilogoConvivenzaDTO componiRiepilogoConvivenza(PropostaAbbinamento proposta) {
+        Objects.requireNonNull(proposta, "proposta");
+        Convivenza convivenza = convivenzaRepository.findByProposta(proposta)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Convivenza attivata non trovata per la proposta " + proposta.getCodice() + "."));
+        return RiepilogoConvivenzaDTO.da(convivenza);
     }
 
     public Boolean verificaPuoRispondere(PropostaAbbinamento proposta, UtenteRegistrato convivente) {
