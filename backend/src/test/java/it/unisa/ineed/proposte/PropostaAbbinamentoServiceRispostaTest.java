@@ -200,7 +200,7 @@ class PropostaAbbinamentoServiceRispostaTest {
         assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
         assertThat(proposta.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
         verify(richiestaAbitativaService, never()).segnaAbbinata(any(RichiestaAbitativa.class));
-        verify(convivenzaRepository, never()).save(any());
+        verify(convivenzaRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -211,7 +211,7 @@ class PropostaAbbinamentoServiceRispostaTest {
         assertThat(proposta.getEsitoHost()).isEqualTo(EsitoRisposta.IN_ATTESA);
         assertThat(proposta.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
         verify(richiestaAbitativaService, never()).segnaAbbinata(any(RichiestaAbitativa.class));
-        verify(convivenzaRepository, never()).save(any());
+        verify(convivenzaRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -221,7 +221,7 @@ class PropostaAbbinamentoServiceRispostaTest {
         assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.RIFIUTATA);
         assertThat(proposta.getStato()).isEqualTo(StatoProposta.RIFIUTATA);
         assertThat(richiesta.getStato()).isEqualTo(StatoRichiesta.ATTIVA);
-        verify(convivenzaRepository, never()).save(any());
+        verify(convivenzaRepository, never()).saveAndFlush(any());
         verify(propostaAbbinamentoRepository, never()).delete(proposta);
     }
 
@@ -255,7 +255,7 @@ class PropostaAbbinamentoServiceRispostaTest {
         assertThat(proposta.getStato()).isEqualTo(StatoProposta.RIFIUTATA);
         assertThat(richiesta.getStato()).isEqualTo(StatoRichiesta.ATTIVA);
         verify(richiestaAbitativaService, never()).segnaAbbinata(any(RichiestaAbitativa.class));
-        verify(convivenzaRepository, never()).save(any());
+        verify(convivenzaRepository, never()).saveAndFlush(any());
     }
 
     @Test
