@@ -35,6 +35,7 @@ class PropostaAbbinamentoService <<service>> {
   + rifiuta(p: PropostaAbbinamento, c: UtenteRegistrato): void
   + accettataDaEntrambi(p: PropostaAbbinamento): Boolean
   + avviaConvivenza(p: PropostaAbbinamento): Convivenza
+  + componiRiepilogoConvivenza(p: PropostaAbbinamento): RiepilogoConvivenzaDTO
 }
 
 class AlloggioService <<service>>
@@ -177,6 +178,7 @@ class ConvivenzaRepository <<repository>> {
   + findByFiltri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, idHost: String, idGuest: String): List<Convivenza>
   + existsByHostAndStato(host: UtenteRegistrato, stato: StatoConvivenza): boolean
   + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoConvivenza): boolean
+  + findByProposta(p: PropostaAbbinamento): Optional<Convivenza>
 }
 
 class Convivenza <<entity>> {

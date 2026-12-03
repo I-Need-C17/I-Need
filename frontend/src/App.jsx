@@ -14,6 +14,8 @@ import AlloggioForm from './pages/AlloggioForm.jsx';
 import ElencoRichiesteAbitativeView from './pages/ElencoRichiesteAbitativeView.jsx';
 import GraduatoriaHostView from './pages/GraduatoriaHostView.jsx';
 import DettaglioHostView from './pages/DettaglioHostView.jsx';
+import ProposteAbbinamentoView from './pages/ProposteAbbinamentoView.jsx';
+import DettaglioPropostaView from './pages/DettaglioPropostaView.jsx';
 
 /** Reindirizza alla home del ruolo, o al login se non c'è un accesso attivo. */
 function VersoHome() {
@@ -56,7 +58,15 @@ export default function App() {
                               ? <GraduatoriaHostView />
                               : sezione.boundary === 'DettaglioHostView'
                                 ? <DettaglioHostView />
-                          : <SezioneInPreparazione titolo={sezione.titolo} uc={sezione.uc} boundary={sezione.boundary} />
+                                : sezione.boundary === 'ProposteAbbinamentoView'
+                                  ? <ProposteAbbinamentoView />
+                                  : sezione.boundary === 'DettaglioPropostaView'
+                                    ? <DettaglioPropostaView />
+                                    : <SezioneInPreparazione
+                                      titolo={sezione.titolo}
+                                      uc={sezione.uc}
+                                      boundary={sezione.boundary}
+                                    />
                 }
               />
             ))}

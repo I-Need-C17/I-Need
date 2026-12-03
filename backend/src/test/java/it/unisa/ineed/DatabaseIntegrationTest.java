@@ -2,6 +2,8 @@ package it.unisa.ineed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 
 import java.time.LocalDate;
 import java.time.Year;
@@ -13,13 +15,18 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,6 +34,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.abitazione.AlloggioService;
@@ -69,6 +77,12 @@ class DatabaseIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @Autowired
     private AreaGeograficaRepository areaGeograficaRepository;
 
     @Autowired
@@ -92,7 +106,7 @@ class DatabaseIntegrationTest {
     @Autowired
     private PropostaAbbinamentoRepository propostaAbbinamentoRepository;
 
-    @Autowired
+    @MockitoSpyBean
     private ConvivenzaRepository convivenzaRepository;
 
     @Autowired
@@ -154,6 +168,106 @@ class DatabaseIntegrationTest {
         assertThat(proposta.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
         assertThat(richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow().getStato())
                 .isEqualTo(StatoRichiesta.ATTIVA);
+    }
+
+    @Test
+    void TC_GM_2_3_rollbackPostgresRipristinaPropostaRichiestaENessunaConvivenza() {
+        AreaGeografica area = creaArea("AREA-GM-ROLLBACK", "Milano", "Città Studi");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-ROLLBACK", "Giulia", "Bianchi", "giulia.rollback@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-ROLLBACK", "Luca", "Rossi", "luca.rollback@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-ROLLBACK", "Luigi", "Verdi", "luigi.rollback@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-ROLLBACK", host, area, "Via Giovanni Pacini 14",
+                "Stanza singola in appartamento condiviso", LocalDate.of(2027, 2, 1),
+                LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiesta = creaRichiesta(
+                "RA-2027-0098", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        PropostaAbbinamento proposta = creaProposta(
+                "PA-2027-0098", host, richiesta, operator, StatoProposta.IN_ATTESA_RISPOSTA,
+                EsitoRisposta.ACCETTATA, EsitoRisposta.IN_ATTESA);
+        autentica(guest);
+        AtomicBoolean convivenzaPersistitaPrimaDellErrore = new AtomicBoolean(false);
+        doAnswer(invocazione -> {
+            Convivenza convivenza = invocazione.getArgument(0);
+            entityManager.persist(convivenza);
+            entityManager.flush();
+            assertThat(entityManager.createQuery("select count(c) from Convivenza c", Long.class)
+                    .getSingleResult()).isEqualTo(1L);
+            convivenzaPersistitaPrimaDellErrore.set(true);
+            throw new DataAccessResourceFailureException("errore simulato dopo il flush della convivenza");
+        }).when(convivenzaRepository).saveAndFlush(any(Convivenza.class));
+
+        assertThat(propostaAbbinamentoService.accetta(proposta, guest)).isFalse();
+        assertThat(convivenzaPersistitaPrimaDellErrore).isTrue();
+
+        EntityManager verificaPersistenza = entityManagerFactory.createEntityManager();
+        try {
+            verificaPersistenza.getTransaction().begin();
+            PropostaAbbinamento persistita = verificaPersistenza.find(
+                    PropostaAbbinamento.class, proposta.getCodice());
+            RichiestaAbitativa richiestaPersistita = verificaPersistenza.find(
+                    RichiestaAbitativa.class, richiesta.getCodice());
+
+            assertThat(persistita).isNotNull();
+            assertThat(persistita.getStato()).isEqualTo(StatoProposta.IN_ATTESA_RISPOSTA);
+            assertThat(persistita.getEsitoHost()).isEqualTo(EsitoRisposta.ACCETTATA);
+            assertThat(persistita.getEsitoGuest()).isEqualTo(EsitoRisposta.IN_ATTESA);
+            assertThat(richiestaPersistita).isNotNull();
+            assertThat(richiestaPersistita.getStato()).isEqualTo(StatoRichiesta.ATTIVA);
+            assertThat(verificaPersistenza.createQuery("select count(c) from Convivenza c", Long.class)
+                    .getSingleResult()).isZero();
+            verificaPersistenza.getTransaction().commit();
+        } finally {
+            if (verificaPersistenza.getTransaction().isActive()) {
+                verificaPersistenza.getTransaction().rollback();
+            }
+            verificaPersistenza.close();
+        }
+    }
+
+    @Test
+    void TC_GM_2_9_doppiaAccettazionePersisteConvivenzaStatoPropostaERichiestaAbbinata() {
+        AreaGeografica area = creaArea("AREA-GM-DOPPIA", "Milano", "Città Studi");
+        UtenteRegistrato host = creaUtente(
+                "U-HOST-GM-DOPPIA", "Giulia", "Bianchi", "giulia.doppia@example.test", Ruolo.HOST);
+        UtenteRegistrato guest = creaUtente(
+                "U-GUEST-GM-DOPPIA", "Luca", "Rossi", "luca.doppia@example.test", Ruolo.GUEST);
+        UtenteRegistrato operator = creaUtente(
+                "U-OP-GM-DOPPIA", "Luigi", "Verdi", "luigi.doppia@example.test", Ruolo.OPERATOR);
+        creaAlloggio("AL-GM-DOPPIA", host, area, "Via Giovanni Pacini 14",
+                "Stanza singola in appartamento condiviso", LocalDate.of(2027, 2, 1),
+                LocalDate.of(2027, 6, 30));
+        RichiestaAbitativa richiesta = creaRichiesta(
+                "RA-2027-0099", guest, area, StatoRichiesta.ATTIVA,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
+        PropostaAbbinamento proposta = creaProposta(
+                "PA-2027-0099", host, richiesta, operator, StatoProposta.IN_ATTESA_RISPOSTA,
+                EsitoRisposta.ACCETTATA, EsitoRisposta.IN_ATTESA);
+
+        autentica(guest);
+        assertThat(propostaAbbinamentoService.accetta(proposta, guest)).isTrue();
+
+        PropostaAbbinamento propostaPersistita =
+                propostaAbbinamentoRepository.findById(proposta.getCodice()).orElseThrow();
+        RichiestaAbitativa richiestaPersistita =
+                richiestaAbitativaRepository.findById(richiesta.getCodice()).orElseThrow();
+        Convivenza convivenzaPersistita =
+                convivenzaRepository.findByProposta(propostaPersistita).orElseThrow();
+
+        assertThat(propostaPersistita.getStato()).isEqualTo(StatoProposta.ACCETTATA);
+        assertThat(propostaPersistita.getEsitoHost()).isEqualTo(EsitoRisposta.ACCETTATA);
+        assertThat(propostaPersistita.getEsitoGuest()).isEqualTo(EsitoRisposta.ACCETTATA);
+        assertThat(richiestaPersistita.getStato()).isEqualTo(StatoRichiesta.ABBINATA);
+        assertThat(convivenzaPersistita.getStato()).isEqualTo(StatoConvivenza.ATTIVA);
+        assertThat(convivenzaPersistita.getProposta().getCodice()).isEqualTo(proposta.getCodice());
+        assertThat(convivenzaRepository.findByProposta(propostaPersistita)).isPresent();
+        assertThat(convivenzaRepository.count()).isEqualTo(1);
+
+        assertThat(propostaAbbinamentoRepository.count()).isEqualTo(1);
+        assertThat(richiestaAbitativaRepository.count()).isEqualTo(1);
     }
 
     @Test
