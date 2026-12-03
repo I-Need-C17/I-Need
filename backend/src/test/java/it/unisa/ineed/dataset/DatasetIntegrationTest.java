@@ -395,7 +395,7 @@ class DatasetIntegrationTest {
                 .containsExactly("CV-2026-0001<-PA-2026-0001", "CV-2027-0001<-PA-2027-0001", "CV-2027-0002<-PA-2027-0003");
         assertThat(richiesta("RA-2026-0001").getStato()).isEqualTo(StatoRichiesta.ABBINATA);
         // Filtro per Host Marta Verdi.
-        assertThat(codici(convivenzaRepository.findByFiltri(null, null, null, null, null, "U-HOST-03", null)))
+        assertThat(codici(convivenzaRepository.findByFiltri(null, null, null, null, null, "Marta Verdi", null)))
                 .containsExactly("CV-2027-0001");
     }
 
