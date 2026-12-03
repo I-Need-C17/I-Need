@@ -71,9 +71,9 @@ const DETTAGLIO = {
     dataFineDisponibilita: '2027-06-30',
   },
   preferenze: [
-    { idDomanda: 'D-01', testo: 'Abitudine al fumo', valore: 'Non fumatore' },
-    { idDomanda: 'D-02', testo: 'Orari di quiete', valore: 'Dopo le 22:00' },
-    { idDomanda: 'D-03', testo: 'Spazi comuni', valore: 'Disponibile' },
+    { idDomanda: 'D-01', testoDomanda: 'Abitudine al fumo', valore: 'Non fumatore' },
+    { idDomanda: 'D-02', testoDomanda: 'Orari di quiete', valore: 'Dopo le 22:00' },
+    { idDomanda: 'D-03', testoDomanda: 'Spazi comuni', valore: 'Disponibile' },
   ],
 };
 
