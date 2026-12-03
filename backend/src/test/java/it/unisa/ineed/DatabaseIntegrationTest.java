@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,9 @@ class DatabaseIntegrationTest {
 
     @Autowired
     private EntityManagerFactory entityManagerFactory;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private AreaGeograficaRepository areaGeograficaRepository;
@@ -187,7 +191,11 @@ class DatabaseIntegrationTest {
         autentica(guest);
         AtomicBoolean convivenzaPersistitaPrimaDellErrore = new AtomicBoolean(false);
         doAnswer(invocazione -> {
-            invocazione.callRealMethod();
+            Convivenza convivenza = invocazione.getArgument(0);
+            entityManager.persist(convivenza);
+            entityManager.flush();
+            assertThat(entityManager.createQuery("select count(c) from Convivenza c", Long.class)
+                    .getSingleResult()).isEqualTo(1L);
             convivenzaPersistitaPrimaDellErrore.set(true);
             throw new DataAccessResourceFailureException("errore simulato dopo il flush della convivenza");
         }).when(convivenzaRepository).saveAndFlush(any(Convivenza.class));
