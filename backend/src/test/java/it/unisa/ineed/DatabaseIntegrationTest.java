@@ -3,7 +3,7 @@ package it.unisa.ineed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
 
 import java.time.LocalDate;
 import java.time.Year;
@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -184,10 +185,15 @@ class DatabaseIntegrationTest {
                 "PA-2027-0098", host, richiesta, operator, StatoProposta.IN_ATTESA_RISPOSTA,
                 EsitoRisposta.ACCETTATA, EsitoRisposta.IN_ATTESA);
         autentica(guest);
-        doThrow(new DataAccessResourceFailureException("database non disponibile"))
-                .when(convivenzaRepository).saveAndFlush(any(Convivenza.class));
+        AtomicBoolean convivenzaPersistitaPrimaDellErrore = new AtomicBoolean(false);
+        doAnswer(invocazione -> {
+            invocazione.callRealMethod();
+            convivenzaPersistitaPrimaDellErrore.set(true);
+            throw new DataAccessResourceFailureException("errore simulato dopo il flush della convivenza");
+        }).when(convivenzaRepository).saveAndFlush(any(Convivenza.class));
 
         assertThat(propostaAbbinamentoService.accetta(proposta, guest)).isFalse();
+        assertThat(convivenzaPersistitaPrimaDellErrore).isTrue();
 
         EntityManager verificaPersistenza = entityManagerFactory.createEntityManager();
         try {

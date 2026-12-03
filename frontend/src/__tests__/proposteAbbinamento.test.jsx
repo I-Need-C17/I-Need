@@ -170,7 +170,7 @@ describe('Risposta alla proposta di abbinamento (UC_GM_2)', () => {
       utente: UTENTE,
       proposta: PROPOSTA_RICEVUTA,
       dettaglio: DETTAGLIO_PROPOSTA,
-      messaggio: 'Hai rifiutato la proposta di abbinamento ricevuta da Giulia Bianchi (Host).',
+      messaggio: 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.',
     },
     {
       ruolo: 'Host',

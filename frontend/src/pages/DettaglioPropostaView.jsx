@@ -111,7 +111,9 @@ export default function DettaglioPropostaView() {
       setConfermaRifiuto(false);
       naviga(percorsoElenco, {
         state: {
-          messaggio: `Hai rifiutato la proposta di abbinamento ricevuta da ${nome} (${nomeRuolo(dettaglio.controparte.ruolo)}).`,
+          messaggio: utente?.ruolo === 'GUEST'
+            ? 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.'
+            : `Hai rifiutato la proposta di abbinamento ricevuta da ${nome} (${nomeRuolo(dettaglio.controparte.ruolo)}).`,
         },
       });
     } catch (eccezione) {
