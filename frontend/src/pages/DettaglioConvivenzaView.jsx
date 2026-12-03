@@ -7,11 +7,19 @@ import { messaggioErrore } from '../services/apiClient.js';
 import { recuperaDettaglioConvivenza } from '../services/convivenzeService.js';
 
 function dataItaliana(data) {
-  return data ? new Intl.DateTimeFormat('it-IT').format(new Date(`${data}T00:00:00`)) : '';
+  return data ? new Intl.DateTimeFormat('it-IT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(`${data}T00:00:00`)) : '';
 }
 
 function nominativo(nome, cognome) {
   return [nome, cognome].filter(Boolean).join(' ');
+}
+
+function etichettaStato(stato) {
+  return { ATTIVA: 'Attiva', CONCLUSA: 'Conclusa' }[stato] ?? stato;
 }
 
 export default function DettaglioConvivenzaView() {
@@ -65,12 +73,12 @@ export default function DettaglioConvivenzaView() {
                 <dd className="col-sm-8">{nominativo(convivenza.nomeHost, convivenza.cognomeHost)}</dd>
                 <dt className="col-sm-4">Guest</dt>
                 <dd className="col-sm-8">{nominativo(convivenza.nomeGuest, convivenza.cognomeGuest)}</dd>
-                <dt className="col-sm-4">Periodo</dt>
-                <dd className="col-sm-8">
-                  Dal {dataItaliana(convivenza.dataInizio)} al {dataItaliana(convivenza.dataFinePrevista)}
-                </dd>
+                <dt className="col-sm-4">Data di inizio</dt>
+                <dd className="col-sm-8">{dataItaliana(convivenza.dataInizio)}</dd>
+                <dt className="col-sm-4">Data di fine prevista</dt>
+                <dd className="col-sm-8">{dataItaliana(convivenza.dataFinePrevista)}</dd>
                 <dt className="col-sm-4">Stato</dt>
-                <dd className="col-sm-8">{convivenza.stato}</dd>
+                <dd className="col-sm-8">{etichettaStato(convivenza.stato)}</dd>
               </dl>
             </div>
           </section>
@@ -78,9 +86,9 @@ export default function DettaglioConvivenzaView() {
             <div className="card-body">
               <h2 className="h5">Abitazione</h2>
               <p className="mb-1">{alloggio.codice}</p>
-              <p className="mb-1">{alloggio.tipologia}</p>
               <p className="mb-1">{alloggio.indirizzo}</p>
-              <p className="mb-0">{alloggio.citta}, {alloggio.zona}</p>
+              <p className="mb-1">{alloggio.tipologia}</p>
+              <p className="mb-0">{alloggio.citta} – {alloggio.zona}</p>
             </div>
           </section>
           <Link className="btn btn-outline-secondary" to={`${NAVIGAZIONE.OPERATOR.home}/convivenze`}>

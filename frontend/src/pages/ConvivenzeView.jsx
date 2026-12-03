@@ -17,11 +17,19 @@ const FILTRI_VUOTI = {
 };
 
 function dataItaliana(data) {
-  return data ? new Intl.DateTimeFormat('it-IT').format(new Date(`${data}T00:00:00`)) : '';
+  return data ? new Intl.DateTimeFormat('it-IT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(`${data}T00:00:00`)) : '';
 }
 
 function nominativo(nome, cognome) {
   return [nome, cognome].filter(Boolean).join(' ');
+}
+
+function etichettaStato(stato) {
+  return { ATTIVA: 'Attiva', CONCLUSA: 'Conclusa' }[stato] ?? stato;
 }
 
 export default function ConvivenzeView() {
@@ -163,7 +171,7 @@ export default function ConvivenzeView() {
                     <td>
                       Dal {dataItaliana(convivenza.dataInizio)} al {dataItaliana(convivenza.dataFinePrevista)}
                     </td>
-                    <td>{convivenza.stato}</td>
+                    <td>{etichettaStato(convivenza.stato)}</td>
                     <td>
                       <Link
                         className="btn btn-dark btn-sm"

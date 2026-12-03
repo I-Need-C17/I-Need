@@ -2,16 +2,21 @@ package it.unisa.ineed.convivenza;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.persistence.entity.Convivenza;
+import it.unisa.ineed.persistence.entity.Ruolo;
 import it.unisa.ineed.persistence.entity.StatoConvivenza;
+import it.unisa.ineed.persistence.entity.UtenteRegistrato;
 import it.unisa.ineed.persistence.repository.AlloggioRepository;
 import it.unisa.ineed.persistence.repository.ConvivenzaRepository;
 import it.unisa.ineed.persistence.repository.UtenteRegistratoRepository;
@@ -24,6 +29,8 @@ public class ConvivenzaService {
             "Periodo di inizio non valido: la data «al» non può precedere la data «dal».";
     private static final String MESSAGGIO_PERIODO_FINE_NON_VALIDO =
             "Periodo di fine non valido: la data «al» non può precedere la data «dal».";
+    private static final String MESSAGGIO_ERRORE_TECNICO =
+            "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi.";
 
     private final UtenteRegistratoRepository utenteRegistratoRepository;
     private final AlloggioRepository alloggioRepository;
@@ -39,7 +46,12 @@ public class ConvivenzaService {
     }
 
     public List<Convivenza> recuperaConvivenze() {
-        return convivenzaRepository.findByFiltri(null, null, null, null, null, null, null);
+        richiediOperatorAutenticato();
+        try {
+            return convivenzaRepository.findByFiltri(null, null, null, null, null, null, null);
+        } catch (DataAccessException errorePersistenza) {
+            throw erroreTecnicoRepository(errorePersistenza);
+        }
     }
 
     public Boolean verificaCriteri(
@@ -50,6 +62,7 @@ public class ConvivenzaService {
             LocalDate fineA,
             String nominativoHost,
             String nominativoGuest) {
+        richiediOperatorAutenticato();
         boolean periodoInizioValido = inizioDa == null || inizioA == null || !inizioA.isBefore(inizioDa);
         boolean periodoFineValido = fineDa == null || fineA == null || !fineA.isBefore(fineDa);
         return periodoInizioValido && periodoFineValido;
@@ -63,22 +76,32 @@ public class ConvivenzaService {
             LocalDate fineA,
             String nominativoHost,
             String nominativoGuest) {
+        richiediOperatorAutenticato();
         if (!verificaCriteri(stato, inizioDa, inizioA, fineDa, fineA, nominativoHost, nominativoGuest)) {
             throw new CriteriConvivenzaNonValidiException(messaggioCriteriNonValidi(inizioDa, inizioA, fineDa, fineA));
         }
-        return convivenzaRepository.findByFiltri(
-                stato,
-                inizioDa,
-                inizioA,
-                fineDa,
-                fineA,
-                normalizzaNominativo(nominativoHost),
-                normalizzaNominativo(nominativoGuest));
+        try {
+            return convivenzaRepository.findByFiltri(
+                    stato,
+                    inizioDa,
+                    inizioA,
+                    fineDa,
+                    fineA,
+                    normalizzaNominativo(nominativoHost),
+                    normalizzaNominativo(nominativoGuest));
+        } catch (DataAccessException errorePersistenza) {
+            throw erroreTecnicoRepository(errorePersistenza);
+        }
     }
 
     public Convivenza recuperaDettaglio(String codice) {
-        return convivenzaRepository.findById(codice)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Convivenza non trovata."));
+        richiediOperatorAutenticato();
+        try {
+            return convivenzaRepository.findById(codice)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Convivenza non trovata."));
+        } catch (DataAccessException errorePersistenza) {
+            throw erroreTecnicoRepository(errorePersistenza);
+        }
     }
 
     private static String messaggioCriteriNonValidi(
@@ -103,6 +126,21 @@ public class ConvivenzaService {
         if (nominativo == null || nominativo.isBlank()) {
             return null;
         }
-        return nominativo.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return nominativo.trim().replaceAll("\\s+", " ");
+    }
+
+    private static ResponseStatusException erroreTecnicoRepository(DataAccessException errorePersistenza) {
+        return new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR, MESSAGGIO_ERRORE_TECNICO, errorePersistenza);
+    }
+
+    private void richiediOperatorAutenticato() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = authentication == null ? null : authentication.getPrincipal();
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(principal instanceof UtenteRegistrato utente)
+                || utente.getRuolo() != Ruolo.OPERATOR) {
+            throw new AccessDeniedException("L'operazione è riservata all'Operator.");
+        }
     }
 }
