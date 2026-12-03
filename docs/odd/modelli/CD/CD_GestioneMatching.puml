@@ -181,7 +181,7 @@ class ConvivenzaRepository <<repository>> {
   + save(e: Convivenza): Convivenza
   + findById(id: String): Optional<Convivenza>
   + findAll(): List<Convivenza>
-  + findByFiltri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, idHost: String, idGuest: String): List<Convivenza>
+  + findByFiltri(stato: StatoConvivenza, inizioDa: Data, inizioA: Data, fineDa: Data, fineA: Data, nominativoHost: String, nominativoGuest: String): List<Convivenza>
   + existsByHostAndStato(host: UtenteRegistrato, stato: StatoConvivenza): boolean
   + existsByGuestAndStato(guest: UtenteRegistrato, stato: StatoConvivenza): boolean
 }

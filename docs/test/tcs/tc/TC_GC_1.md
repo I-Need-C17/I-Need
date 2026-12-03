@@ -8,7 +8,7 @@ Componenti coinvolte (sottosistema Gestione convivenza): ConvivenzaService, Conv
 
 | Parametro / oggetto d'ambiente | Attributi (ODD) | Metodi del Service (ODD) |
 |---|---|---|
-| Filtro stato | Convivenza.stato (StatoConvivenza: ATTIVA, CONCLUSA) | verificaCriteri(stato, inizioDa, inizioA, fineDa, fineA, idHost, idGuest): Boolean |
+| Filtro stato | Convivenza.stato (StatoConvivenza: ATTIVA, CONCLUSA) | verificaCriteri(stato, inizioDa, inizioA, fineDa, fineA, nominativoHost, nominativoGuest): Boolean |
 | Periodo di inizio | Convivenza.dataInizio | verificaCriteri(…), filtraConvivenze(…) |
 | Filtro nominativo Host o Guest | Convivenza.host, Convivenza.guest | filtraConvivenze(…) |
 | Convivenze nel database | Convivenza.codice, dataInizio, dataFinePrevista, stato, host, guest, alloggio | recuperaConvivenze(), recuperaDettaglio(codice) |
@@ -205,7 +205,7 @@ Il sistema mostra l'elenco con la sola convivenza CV-2027-0001 (Host Marta Verdi
 
 Le convivenze con altri Host non compaiono; i filtri restano compilati.
 
-| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). A livello di Service filtraConvivenze riceve idHost = U-HOST-03 (Marta Verdi) e idGuest nullo; a livello di sistema l'utente inserisce il nominativo «Marta Verdi». |
+| Ambiente | Ambiente di test comune (§2.4); driver Selenium WebDriver. A livello di Service: driver JUnit su ConvivenzaService con mock di ConvivenzaRepository. Dataset della suite TC_GC_1 (convivenze CV-2027-0001, CV-2027-0002 ATTIVA e CV-2026-0001 CONCLUSA). A livello di Service filtraConvivenze riceve nominativoHost = «Marta Verdi» e nominativoGuest nullo, lo stesso valore che l'utente inserisce nel campo «Host» a livello di sistema. |
 |---|---|
 | Dipendenze | Nessuna oltre al login dell'Operator. |
 
