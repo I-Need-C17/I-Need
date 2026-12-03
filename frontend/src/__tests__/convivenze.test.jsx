@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ConvivenzeView from '../pages/ConvivenzeView.jsx';
@@ -58,7 +58,7 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
     expect(await screen.findByText(CONVIVENZA.codice)).toBeInTheDocument();
     expect(screen.getByText('Marta Verdi')).toBeInTheDocument();
     expect(screen.getByText('Andrea Neri')).toBeInTheDocument();
-    expect(screen.getByText('Attiva')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('Attiva')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^host$/i), { target: { value: 'Marta Verdi' } });
     fireEvent.click(screen.getByRole('button', { name: /applica filtri/i }));
