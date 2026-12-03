@@ -77,8 +77,9 @@ class ConsultazioneStatoConvivenzeControlTest {
     void TC_GC_1_1_criteriNonValidiRestituiscono400ConIlMessaggioSpecifico() throws Exception {
         LocalDate inizioDa = LocalDate.of(2027, 2, 28);
         LocalDate inizioA = LocalDate.of(2027, 2, 1);
-        when(convivenzaService.verificaCriteri(null, inizioDa, inizioA, null, null, null, null))
-                .thenReturn(false);
+        when(convivenzaService.filtraConvivenze(null, inizioDa, inizioA, null, null, null, null))
+                .thenThrow(new CriteriConvivenzaNonValidiException(
+                        "Periodo di inizio non valido: la data «al» non può precedere la data «dal»."));
 
         mockMvc.perform(get(PERCORSO)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
@@ -88,7 +89,7 @@ class ConsultazioneStatoConvivenzeControlTest {
                 .andExpect(jsonPath("$.messaggio").value(
                         "Periodo di inizio non valido: la data «al» non può precedere la data «dal»."));
 
-        verify(convivenzaService).verificaCriteri(null, inizioDa, inizioA, null, null, null, null);
+        verify(convivenzaService).filtraConvivenze(null, inizioDa, inizioA, null, null, null, null);
     }
 
     @Test
