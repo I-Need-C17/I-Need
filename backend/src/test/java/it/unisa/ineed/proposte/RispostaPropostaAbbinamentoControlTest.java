@@ -1,5 +1,7 @@
 package it.unisa.ineed.proposte;
 
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -28,11 +30,13 @@ import it.unisa.ineed.config.GestoreEccezioniApi;
 import it.unisa.ineed.config.GestoreRisposteSicurezza;
 import it.unisa.ineed.config.SecurityConfig;
 import it.unisa.ineed.matching.MatchingService;
+import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.AreaGeografica;
 import it.unisa.ineed.persistence.entity.EsitoRisposta;
 import it.unisa.ineed.persistence.entity.PropostaAbbinamento;
 import it.unisa.ineed.persistence.entity.RichiestaAbitativa;
 import it.unisa.ineed.persistence.entity.Ruolo;
+import it.unisa.ineed.persistence.entity.StatoAlloggio;
 import it.unisa.ineed.persistence.entity.StatoProposta;
 import it.unisa.ineed.persistence.entity.StatoRichiesta;
 import it.unisa.ineed.persistence.entity.UtenteRegistrato;
@@ -76,6 +80,7 @@ class RispostaPropostaAbbinamentoControlTest {
     private PlatformTransactionManager transactionManager;
 
     private UtenteRegistrato host;
+    private UtenteRegistrato guest;
     private UtenteRegistrato guestEstraneo;
     private PropostaAbbinamento proposta;
 
@@ -85,7 +90,9 @@ class RispostaPropostaAbbinamentoControlTest {
         host.setNome("Giulia");
         host.setCognome("Bianchi");
 
-        UtenteRegistrato guest = utente("U-GUEST-01", Ruolo.GUEST);
+        guest = utente("U-GUEST-01", Ruolo.GUEST);
+        guest.setNome("Luca");
+        guest.setCognome("Rossi");
         UtenteRegistrato operator = utente("U-OP-01", Ruolo.OPERATOR);
         guestEstraneo = utente("U-GUEST-02", Ruolo.GUEST);
         when(autenticazioneService.getUtenteAutenticato("token-host")).thenReturn(host);
@@ -151,6 +158,73 @@ class RispostaPropostaAbbinamentoControlTest {
                 .andExpect(jsonPath("$[0].stato").value("IN_ATTESA_RISPOSTA"));
 
         verify(propostaAbbinamentoRepository).findByHostOrRichiestaGuest(host, host);
+    }
+
+    @Test
+    void TC_GM_2_2_propostaDefinitivaRestituisceConflittoSenzaPersistere() throws Exception {
+        proposta.setStato(StatoProposta.RIFIUTATA);
+        proposta.setEsitoHost(EsitoRisposta.RIFIUTATA);
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/accetta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isConflict());
+
+        verify(propostaAbbinamentoRepository).findById("PA-2027-0005");
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void TC_GM_2_2_rispostaGiaEspressaRestituisceConflittoSenzaPersistere() throws Exception {
+        proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/accetta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isConflict());
+
+        verify(propostaAbbinamentoRepository).findById("PA-2027-0005");
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void TC_GM_2_4_accettazioneRiuscitaRestituisceEsitoRispostaDTO() throws Exception {
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio(host));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/accetta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.convivenzaAttivata").value(false))
+                .andExpect(jsonPath("$.dettaglio.proposta.stato").value("IN_ATTESA_RISPOSTA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoHost").value("ACCETTATA"))
+                .andExpect(jsonPath("$.dettaglio.puoRispondere").value(false));
+
+        verify(autenticazioneService).getUtenteAutenticato("token-host");
+        verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
+    }
+
+    private static Alloggio alloggio(UtenteRegistrato host) {
+        AreaGeografica area = new AreaGeografica();
+        area.setIdArea("AREA-MI-CS");
+        area.setCitta("Milano");
+        area.setZona("Città Studi");
+
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice("AL-2026-0001");
+        alloggio.setHost(host);
+        alloggio.setAreaGeografica(area);
+        alloggio.setIndirizzo("Via Giovanni Pacini 14");
+        alloggio.setTipologia("Stanza singola in appartamento condiviso");
+        alloggio.setDataInizioDisponibilita(LocalDate.of(2027, 1, 1));
+        alloggio.setDataFineDisponibilita(LocalDate.of(2027, 7, 31));
+        alloggio.setStato(StatoAlloggio.DISPONIBILE);
+        return alloggio;
     }
 
     private static UtenteRegistrato utente(String id, Ruolo ruolo) {
