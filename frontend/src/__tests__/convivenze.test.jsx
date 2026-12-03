@@ -58,6 +58,7 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
     expect(await screen.findByText(CONVIVENZA.codice)).toBeInTheDocument();
     expect(screen.getByText('Marta Verdi')).toBeInTheDocument();
     expect(screen.getByText('Andrea Neri')).toBeInTheDocument();
+    expect(screen.getByText('Attiva')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^host$/i), { target: { value: 'Marta Verdi' } });
     fireEvent.click(screen.getByRole('button', { name: /applica filtri/i }));
@@ -74,14 +75,22 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
 
     expect(await screen.findByText(CONVIVENZA.codice)).toBeInTheDocument();
     expect(screen.getByLabelText(/^host$/i)).toHaveValue('');
-    expect(recuperaConvivenze).toHaveBeenLastCalledWith({});
+    expect(recuperaConvivenze).toHaveBeenLastCalledWith({
+      stato: '',
+      inizioDa: '',
+      inizioA: '',
+      fineDa: '',
+      fineA: '',
+      nominativoHost: '',
+      nominativoGuest: '',
+    });
   });
 
   it('mostra i criteri non validi senza sostituire i risultati precedenti', async () => {
     const messaggio = 'Periodo di inizio non valido: la data «al» non può precedere la data «dal».';
     recuperaConvivenze
       .mockResolvedValueOnce([CONVIVENZA])
-      .mockRejectedValueOnce({ response: { data: { messaggio } } });
+      .mockRejectedValueOnce({ response: { status: 400, data: { messaggio } } });
     render(
       <MemoryRouter initialEntries={['/operator/convivenze']}>
         <ConvivenzeView />
@@ -133,12 +142,11 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
     expect(screen.getByText('Marta Verdi')).toBeInTheDocument();
     expect(screen.getByText('Andrea Neri')).toBeInTheDocument();
     expect(screen.getByText('Via Vigevano 8')).toBeInTheDocument();
-    expect(screen.getByText('Milano')).toBeInTheDocument();
-    expect(screen.getByText('Navigli')).toBeInTheDocument();
+    expect(screen.getByText(/Milano\s*–\s*Navigli/)).toBeInTheDocument();
     expect(screen.getByText('Stanza singola')).toBeInTheDocument();
-    expect(screen.getByText('01/02/2027')).toBeInTheDocument();
-    expect(screen.getByText('31/07/2027')).toBeInTheDocument();
-    expect(screen.getByText('ATTIVA')).toBeInTheDocument();
+    expect(screen.getByText('Data di inizio').nextElementSibling).toHaveTextContent('01/02/2027');
+    expect(screen.getByText('Data di fine prevista').nextElementSibling).toHaveTextContent('31/07/2027');
+    expect(screen.getByText('Attiva')).toBeInTheDocument();
     expect(recuperaDettaglioConvivenza).toHaveBeenCalledWith('CV-2027-0001');
   });
 });
