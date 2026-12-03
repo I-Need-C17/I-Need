@@ -54,8 +54,6 @@ Dati essenziali della controparte mostrati nel dettaglio della proposta:
   "idConvivente": "U-HOST-01",
   "nome": "Giulia",
   "cognome": "Bianchi",
-  "email": "giulia.bianchi@example.com",
-  "dataNascita": "1990-05-14",
   "ruolo": "HOST"
 }
 ```
@@ -63,8 +61,6 @@ Dati essenziali della controparte mostrati nel dettaglio della proposta:
 Campi:
 - `idConvivente`: identificativo dell'utente.
 - `nome`, `cognome`: nominativo.
-- `email`: indirizzo email (esposto per il contatto; considerare in revisione futura se limitare ai soli `nome`, `cognome` e `ruolo` come richiesto dalla TCS).
-- `dataNascita`: data di nascita in formato ISO-8601.
 - `ruolo`: ruolo del Convivente; `HOST` o `GUEST`.
 
 ### `AlloggioSintesiDTO`
@@ -121,6 +117,25 @@ Campi:
 - `preferenze`: elenco di `PreferenzaHostDTO` con le risposte visibili del questionario della controparte (domande D-01, D-02, D-03 con opzioni chiuse).
 - `puoRispondere`: `true` se il Convivente autenticato può ancora rispondere alla proposta (proposta `IN_ATTESA_RISPOSTA` e risposta personale ancora `IN_ATTESA`).
 
+### `RiepilogoConvivenzaDTO`
+
+Riepilogo della convivenza attivata, restituito solo quando `convivenzaAttivata = true`:
+
+```json
+{
+  "codice": "CV-2027-0001",
+  "stato": "ATTIVA",
+  "dataInizio": "2027-02-01",
+  "dataFinePrevista": "2027-06-30"
+}
+```
+
+Campi:
+- `codice`: codice della convivenza nel formato `CV-AAAA-NNNN`.
+- `stato`: stato della convivenza; `ATTIVA` al momento dell'attivazione.
+- `dataInizio`: data di inizio della convivenza, coincide con `dataInizio` della richiesta associata.
+- `dataFinePrevista`: data di fine prevista.
+
 ### `EsitoRispostaDTO`
 
 Esito restituito dopo l'accettazione o il rifiuto della proposta:
@@ -128,13 +143,20 @@ Esito restituito dopo l'accettazione o il rifiuto della proposta:
 ```json
 {
   "convivenzaAttivata": true,
-  "dettaglio": { ... }
+  "dettaglio": { ... },
+  "riepilogoConvivenza": {
+    "codice": "CV-2027-0001",
+    "stato": "ATTIVA",
+    "dataInizio": "2027-02-01",
+    "dataFinePrevista": "2027-06-30"
+  }
 }
 ```
 
 Campi:
 - `convivenzaAttivata`: `true` se l'accettazione ha attivato la convivenza (entrambe le parti hanno accettato); `false` se è stata registrata solo la risposta di una parte o in caso di rifiuto.
 - `dettaglio`: oggetto `DettaglioPropostaDTO` con lo stato aggiornato della proposta dopo l'operazione.
+- `riepilogoConvivenza`: oggetto `RiepilogoConvivenzaDTO` con i dati della convivenza appena attivata; `null` se `convivenzaAttivata = false`.
 
 ## Endpoint
 
@@ -216,7 +238,7 @@ Registra l'accettazione della proposta da parte del Convivente autenticato.
 - **Response:** `EsitoRispostaDTO`.
 - **Semantica:**
   - Se la controparte non ha ancora risposto (flusso 7.a): `convivenzaAttivata = false` e il dettaglio mostra la proposta ancora `IN_ATTESA_RISPOSTA`. La UI deve mostrare un messaggio che informa che è necessaria la risposta dell'altra parte.
-  - Se la controparte ha già accettato (flusso principale, SC_GM_3): `convivenzaAttivata = true` e il dettaglio mostra la proposta `ACCETTATA`. La UI deve mostrare il riepilogo della convivenza attivata.
+  - Se la controparte ha già accettato (flusso principale, SC_GM_3): `convivenzaAttivata = true`, il dettaglio mostra la proposta `ACCETTATA` e `riepilogoConvivenza` contiene il codice, lo stato, la data di inizio e la data di fine prevista della convivenza appena creata. La UI deve mostrare il riepilogo della convivenza attivata.
   - L'operazione è atomica: in caso di errore di persistenza la transazione è annullata e il sistema restituisce `500 Internal Server Error`.
 
 Esempio di risposta `200 OK` (entrambe le parti hanno accettato):
@@ -237,6 +259,12 @@ Esempio di risposta `200 OK` (entrambe le parti hanno accettato):
     "dataFine": "2027-06-30",
     "preferenze": [ ... ],
     "puoRispondere": false
+  },
+  "riepilogoConvivenza": {
+    "codice": "CV-2027-0001",
+    "stato": "ATTIVA",
+    "dataInizio": "2027-02-01",
+    "dataFinePrevista": "2027-06-30"
   }
 }
 ```
@@ -265,7 +293,8 @@ Esempio di risposta `200 OK`:
       "esitoGuest": "RIFIUTATA"
     },
     "puoRispondere": false
-  }
+  },
+  "riepilogoConvivenza": null
 }
 ```
 
@@ -294,3 +323,5 @@ Il corpo delle risposte di errore segue il formato comune `RispostaErroreDTO` ge
 - Il ritorno all'elenco senza rispondere (TC_GM_2.6) è navigazione client-side e non produce alcuna chiamata di persistenza.
 - Il codice della convivenza segue il formato `CV-AAAA-NNNN`; la generazione è responsabilità del Service.
 - Le operazioni condivise `segnaAbbinata()` di `RichiestaAbitativaService` e `findByProposta()` di `ConvivenzaRepository` sono usate internamente dal Service e non sono esposte direttamente dal Control.
+- Il riepilogo della convivenza attivata è ottenuto tramite `PropostaAbbinamentoService.componiRiepilogoConvivenza(proposta)`, che legge la convivenza già persistita da `findByProposta()` senza invocare nuovamente `avviaConvivenza()`; la firma di `accetta()` rimane `Boolean`.
+- `RiepilogoConvivenzaDTO` è valorizzato dal Control solo quando `convivenzaAttivata = true`; negli altri casi il campo `riepilogoConvivenza` della risposta è `null`.
