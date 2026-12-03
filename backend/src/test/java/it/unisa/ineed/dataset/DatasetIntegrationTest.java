@@ -386,6 +386,10 @@ class DatasetIntegrationTest {
         // SC_GC_2 / RS2: convivenze concluse iniziate a febbraio 2027 -> elenco vuoto.
         assertThat(convivenzaRepository.findByFiltri(StatoConvivenza.CONCLUSA,
                 LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28), null, null, null, null)).isEmpty();
+        // TC_GC_1.3 / PI2: intervallo di inizio senza filtro di stato.
+        assertThat(codici(convivenzaRepository.findByFiltri(null,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28), null, null, null, null)))
+                .containsExactly("CV-2027-0001");
         assertThat(codici(convivenzaRepository.findByFiltri(StatoConvivenza.ATTIVA,
                 LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28), null, null, null, null)))
                 .containsExactly("CV-2027-0001");

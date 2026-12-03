@@ -16,8 +16,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import it.unisa.ineed.autenticazione.AutenticazioneService;
 import it.unisa.ineed.config.GestoreEccezioniApi;
@@ -72,7 +74,40 @@ class ConsultazioneStatoConvivenzeControlTest {
     }
 
     @Test
-    void TC_GC_1_6_operatoreOttieneElencoAncheQuandoVuoto() throws Exception {
+    void TC_GC_1_1_criteriNonValidiRestituiscono400ConIlMessaggioSpecifico() throws Exception {
+        LocalDate inizioDa = LocalDate.of(2027, 2, 28);
+        LocalDate inizioA = LocalDate.of(2027, 2, 1);
+        when(convivenzaService.verificaCriteri(null, inizioDa, inizioA, null, null, null, null))
+                .thenReturn(false);
+
+        mockMvc.perform(get(PERCORSO)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .queryParam("inizioDa", "2027-02-28")
+                        .queryParam("inizioA", "2027-02-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messaggio").value(
+                        "Periodo di inizio non valido: la data «al» non può precedere la data «dal»."));
+
+        verify(convivenzaService).verificaCriteri(null, inizioDa, inizioA, null, null, null, null);
+    }
+
+    @Test
+    void TC_GC_1_2_erroreTecnicoRestituisce500ConIlMessaggioComune() throws Exception {
+        when(convivenzaService.recuperaConvivenze()).thenThrow(new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi."));
+
+        mockMvc.perform(get(PERCORSO)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.messaggio").value(
+                        "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi."));
+
+        verify(convivenzaService).recuperaConvivenze();
+    }
+
+    @Test
+    void TC_GC_1_5_operatoreOttieneElencoAncheQuandoVuoto() throws Exception {
         when(convivenzaService.recuperaConvivenze()).thenReturn(List.of());
 
         mockMvc.perform(get(PERCORSO)

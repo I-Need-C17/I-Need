@@ -80,7 +80,7 @@ class ConvivenzaServiceTest {
     }
 
     @Test
-    void filtraConvivenzeRifiutaCriteriNonValidiPrimaDiConsultareIlRepository() {
+    void TC_GC_1_1_filtraConvivenzeRifiutaCriteriNonValidiPrimaDiConsultareIlRepository() {
         assertThatThrownBy(() -> service.filtraConvivenze(
                 null, LocalDate.of(2027, 2, 28), LocalDate.of(2027, 2, 1),
                 null, null, null, null))
@@ -113,6 +113,112 @@ class ConvivenzaServiceTest {
 
         assertThat(service.recuperaConvivenze()).isEmpty();
         verify(convivenzaRepository).findByFiltri(null, null, null, null, null, null, null);
+    }
+
+    @Test
+    void TC_GC_1_2_unErroreTecnicoDuranteIlRecuperoNonDiventaUnElencoVuoto() {
+        when(convivenzaRepository.findByFiltri(null, null, null, null, null, null, null))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        assertThatThrownBy(service::recuperaConvivenze)
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(exception -> {
+                    ResponseStatusException errore = (ResponseStatusException) exception;
+                    assertThat(errore.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                    assertThat(errore.getReason()).isEqualTo(
+                            "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi.");
+                });
+    }
+
+    @Test
+    void TC_GC_1_3_filtraPerIntervalloDiInizioSenzaFiltroDiStato() {
+        LocalDate inizioDa = LocalDate.of(2027, 2, 1);
+        LocalDate inizioA = LocalDate.of(2027, 2, 28);
+        Convivenza attiva = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findByFiltri(null, inizioDa, inizioA, null, null, null, null))
+                .thenReturn(List.of(attiva));
+
+        List<Convivenza> risultato = service.filtraConvivenze(
+                null, inizioDa, inizioA, null, null, null, null);
+
+        assertThat(risultato).extracting(Convivenza::getCodice).containsExactly("CV-2027-0001");
+        verify(convivenzaRepository).findByFiltri(null, inizioDa, inizioA, null, null, null, null);
+    }
+
+    @Test
+    void TC_GC_1_4_filtraPerNominativoHost() {
+        Convivenza attiva = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findByFiltri(null, null, null, null, null, "Marta Verdi", null))
+                .thenReturn(List.of(attiva));
+
+        List<Convivenza> risultato = service.filtraConvivenze(
+                null, null, null, null, null, "Marta Verdi", null);
+
+        assertThat(risultato).extracting(Convivenza::getCodice).containsExactly("CV-2027-0001");
+        verify(convivenzaRepository).findByFiltri(null, null, null, null, null, "Marta Verdi", null);
+    }
+
+    @Test
+    void TC_GC_1_5_ripeteLaRicercaDopoUnElencoVuotoERecuperaIlDettaglio() {
+        LocalDate inizioDa = LocalDate.of(2027, 2, 1);
+        LocalDate inizioA = LocalDate.of(2027, 2, 28);
+        Convivenza attiva = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findByFiltri(
+                StatoConvivenza.CONCLUSA, inizioDa, inizioA, null, null, null, null))
+                .thenReturn(List.of());
+        when(convivenzaRepository.findByFiltri(
+                StatoConvivenza.ATTIVA, inizioDa, inizioA, null, null, null, null))
+                .thenReturn(List.of(attiva));
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(attiva));
+
+        assertThat(service.filtraConvivenze(
+                StatoConvivenza.CONCLUSA, inizioDa, inizioA, null, null, null, null)).isEmpty();
+        assertThat(service.filtraConvivenze(
+                StatoConvivenza.ATTIVA, inizioDa, inizioA, null, null, null, null))
+                .extracting(Convivenza::getCodice).containsExactly("CV-2027-0001");
+        assertThat(service.recuperaDettaglio("CV-2027-0001")).isSameAs(attiva);
+    }
+
+    @Test
+    void TC_GC_1_6_recuperaElencoCompletoEDettaglio() {
+        Convivenza piuRecente = convivenza("CV-2027-0002", StatoConvivenza.ATTIVA);
+        Convivenza selezionata = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        Convivenza conclusa = convivenza("CV-2026-0001", StatoConvivenza.CONCLUSA);
+        when(convivenzaRepository.findByFiltri(null, null, null, null, null, null, null))
+                .thenReturn(List.of(piuRecente, selezionata, conclusa));
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(selezionata));
+
+        assertThat(service.recuperaConvivenze()).extracting(Convivenza::getCodice)
+                .containsExactly("CV-2027-0002", "CV-2027-0001", "CV-2026-0001");
+        assertThat(service.recuperaDettaglio("CV-2027-0001")).isSameAs(selezionata);
+    }
+
+    @Test
+    void TC_GC_1_7_filtraLeConvivenzeAttive() {
+        Convivenza prima = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        Convivenza seconda = convivenza("CV-2027-0002", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findByFiltri(
+                StatoConvivenza.ATTIVA, null, null, null, null, null, null))
+                .thenReturn(List.of(prima, seconda));
+
+        assertThat(service.filtraConvivenze(
+                StatoConvivenza.ATTIVA, null, null, null, null, null, null))
+                .extracting(Convivenza::getCodice).containsExactly("CV-2027-0001", "CV-2027-0002");
+    }
+
+    @Test
+    void TC_GC_1_8_filtraERecuperaIlDettaglioDellaConvivenzaConclusa() {
+        Convivenza conclusa = convivenza("CV-2026-0001", StatoConvivenza.CONCLUSA);
+        when(convivenzaRepository.findByFiltri(
+                StatoConvivenza.CONCLUSA, null, null, null, null, null, null))
+                .thenReturn(List.of(conclusa));
+        when(convivenzaRepository.findById("CV-2026-0001")).thenReturn(Optional.of(conclusa));
+
+        assertThat(service.filtraConvivenze(
+                StatoConvivenza.CONCLUSA, null, null, null, null, null, null))
+                .extracting(Convivenza::getCodice).containsExactly("CV-2026-0001");
+        assertThat(service.recuperaDettaglio("CV-2026-0001").getStato())
+                .isEqualTo(StatoConvivenza.CONCLUSA);
     }
 
     @Test
@@ -160,17 +266,6 @@ class ConvivenzaServiceTest {
     }
 
     @Test
-    void unErroreTecnicoDelRepositoryNonDiventaUnElencoVuoto() {
-        when(convivenzaRepository.findByFiltri(null, null, null, null, null, null, null))
-                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
-
-        assertThatThrownBy(service::recuperaConvivenze)
-                .isInstanceOf(ResponseStatusException.class)
-                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
-                        .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
-    }
-
-    @Test
     void accessoSenzaOperatorVieneRifiutato() {
         SecurityContextHolder.clearContext();
 
@@ -178,5 +273,12 @@ class ConvivenzaServiceTest {
                 .isInstanceOf(AccessDeniedException.class);
         verify(convivenzaRepository, never()).findByFiltri(
                 null, null, null, null, null, null, null);
+    }
+
+    private static Convivenza convivenza(String codice, StatoConvivenza stato) {
+        Convivenza convivenza = new Convivenza();
+        convivenza.setCodice(codice);
+        convivenza.setStato(stato);
+        return convivenza;
     }
 }
