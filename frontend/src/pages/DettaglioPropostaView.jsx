@@ -121,6 +121,7 @@ export default function DettaglioPropostaView() {
   return (
     <>
       <h1 className="fw-bold mb-4">Dettaglio proposta di abbinamento</h1>
+      <span className="visually-hidden" data-uc="UC_GM_2">UC_GM_2</span>
       {errore && <AreaMessaggi tipo="errore" testo={errore} />}
       {messaggio && <AreaMessaggi tipo="successo" testo={messaggio} />}
       {caricamento ? (
