@@ -193,7 +193,7 @@ class RispostaPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void rifiutoRiuscitoRestituisceEsitoEDelegaAlServiceConIdentitaDelJwt() throws Exception {
+    void TC_GM_2_10_rifiutoRiuscitoRestituisceEsitoEDelegaAlServiceConIdentitaDelJwt() throws Exception {
         proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
         when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
                 .thenReturn(Optional.of(proposta));
@@ -218,7 +218,7 @@ class RispostaPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void rifiutoDiUtenteEstraneoRestituisceForbiddenSenzaPersistere() throws Exception {
+    void TC_GM_2_1_rifiutoDiUtenteEstraneoRestituisceForbiddenSenzaPersistere() throws Exception {
         when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
                 .thenReturn(Optional.of(proposta));
 
@@ -231,7 +231,7 @@ class RispostaPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void rifiutoDiPropostaDefinitivaRestituisceConflictSenzaPersistere() throws Exception {
+    void TC_GM_2_2_rifiutoDiPropostaDefinitivaRestituisceConflictSenzaPersistere() throws Exception {
         proposta.setStato(StatoProposta.ACCETTATA);
         proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
         proposta.setEsitoGuest(EsitoRisposta.ACCETTATA);

@@ -70,12 +70,28 @@ class AlloggioServiceTest {
     }
 
     @Test
-    void TC_GA_1_2_3_4_verificaCampiRichiestiTipologiaEPeriodo() {
+    void TC_GA_1_2_rifiutaIndirizzoVuoto() {
+        assertThat(service.verificaDatiAlloggio("", TIPOLOGIA, area, INIZIO, FINE)).isNotEmpty();
+    }
+
+    @Test
+    void TC_GA_1_3_rifiutaDateInvertite() {
+        assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, FINE, INIZIO)).isNotEmpty();
+    }
+
+    @Test
+    void TC_GA_1_4_rifiutaDataDiFineUgualeAllaDataDiInizio() {
+        assertThat(service.verificaDatiAlloggio(
+                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, INIZIO)).isNotEmpty();
+    }
+
+    @Test
+    void verificaDatiAlloggioAccettaDatiCoerentiERifiutaCampiMancantiOTipologiaNonAmmessa() {
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, FINE)).isEmpty();
         TIPOLOGIE.forEach(tipologia -> assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", tipologia, area, INIZIO, FINE)).isEmpty());
-        assertThat(service.verificaDatiAlloggio("", TIPOLOGIA, area, INIZIO, FINE)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", "", area, INIZIO, FINE)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
@@ -84,10 +100,6 @@ class AlloggioServiceTest {
                 "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, null, FINE)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, null)).isNotEmpty();
-        assertThat(service.verificaDatiAlloggio(
-                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, FINE, INIZIO)).isNotEmpty();
-        assertThat(service.verificaDatiAlloggio(
-                "Via Ripa di Porta Ticinese 25", TIPOLOGIA, area, INIZIO, INIZIO)).isNotEmpty();
         assertThat(service.verificaDatiAlloggio(
                 "Via Ripa di Porta Ticinese 25", "Tipologia non ammessa", area, INIZIO, FINE)).isNotEmpty();
     }

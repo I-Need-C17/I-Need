@@ -104,7 +104,7 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
 
   afterEach(cleanup);
 
-  it('TC_GM_1.1: elenca solo le richieste attive e apre la ricerca della richiesta scelta', async () => {
+  it('flusso principale (passi 1–3): elenca le richieste attive e apre la ricerca della richiesta scelta', async () => {
     apri('/operator/richieste');
 
     expect(await screen.findByRole('heading', { name: 'Richieste abitative attive' }))
@@ -147,7 +147,24 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-01');
   });
 
-  it('TC_GM_1.10–TC_GM_1.11: ordina gli Host per punteggio, mostra i dettagli e invia al secondo Host selezionato', async () => {
+  it('TC_GM_1.10: ordina gli Host per punteggio e invia la proposta al primo Host', async () => {
+    apri('/operator/richieste/RA-2027-0001');
+
+    const righe = await screen.findAllByRole('row');
+    expect(within(righe[1]).getByText('Emanuele Russo')).toBeInTheDocument();
+    expect(within(righe[1]).getByText('0.87')).toBeInTheDocument();
+    expect(within(righe[2]).getByText('Paolo Ferri')).toBeInTheDocument();
+    expect(within(righe[2]).getByText('0.72')).toBeInTheDocument();
+
+    fireEvent.click(within(righe[1]).getByRole('button', {
+      name: 'Invia proposta di abbinamento',
+    }));
+    expect(await screen.findByText(/Proposta PA-2027-0006 inviata con successo/))
+      .toBeInTheDocument();
+    expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-01');
+  });
+
+  it('TC_GM_1.11: consulta il dettaglio di un Host non primo, torna alla graduatoria e gli invia la proposta', async () => {
     apri('/operator/richieste/RA-2027-0001');
 
     const righe = await screen.findAllByRole('row');
@@ -188,7 +205,7 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(inviaProposta).not.toHaveBeenCalled();
   });
 
-  it('TC_GM_1.11: il dettaglio consente di tornare alla lista senza inviare', async () => {
+  it('TC_GM_1.8: dal dettaglio Host torna alle richieste senza inviare una proposta', async () => {
     apri('/operator/richieste/RA-2027-0001/host/U-HOST-05', [{
       pathname: '/operator/richieste/RA-2027-0001/host/U-HOST-05',
       state: { graduatoria: GRADUATORIA },

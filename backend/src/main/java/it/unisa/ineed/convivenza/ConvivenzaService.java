@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.Convivenza;
 import it.unisa.ineed.persistence.entity.Ruolo;
 import it.unisa.ineed.persistence.entity.StatoConvivenza;
@@ -94,14 +95,44 @@ public class ConvivenzaService {
         }
     }
 
+    /**
+     * Recupera il dettaglio di una convivenza (UC_GC_1, passo 4). Host, Guest e alloggio
+     * sono ottenuti tramite i rispettivi repository, non navigando le associazioni
+     * dell'entity; se uno di essi non è disponibile il dettaglio non viene restituito
+     * incompleto ma segnalato come errore tecnico.
+     */
     public Convivenza recuperaDettaglio(String codice) {
         richiediOperatorAutenticato();
         try {
-            return convivenzaRepository.findById(codice)
+            Convivenza convivenza = convivenzaRepository.findById(codice)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Convivenza non trovata."));
+            convivenza.setHost(recuperaUtente(convivenza.getHost()));
+            convivenza.setGuest(recuperaUtente(convivenza.getGuest()));
+            convivenza.setAlloggio(recuperaAlloggio(convivenza.getAlloggio()));
+            return convivenza;
         } catch (DataAccessException errorePersistenza) {
             throw erroreTecnicoRepository(errorePersistenza);
         }
+    }
+
+    private UtenteRegistrato recuperaUtente(UtenteRegistrato riferimento) {
+        if (riferimento == null || riferimento.getIdUtente() == null) {
+            throw datiCollegatiNonDisponibili();
+        }
+        return utenteRegistratoRepository.findById(riferimento.getIdUtente())
+                .orElseThrow(ConvivenzaService::datiCollegatiNonDisponibili);
+    }
+
+    private Alloggio recuperaAlloggio(Alloggio riferimento) {
+        if (riferimento == null || riferimento.getCodice() == null) {
+            throw datiCollegatiNonDisponibili();
+        }
+        return alloggioRepository.findById(riferimento.getCodice())
+                .orElseThrow(ConvivenzaService::datiCollegatiNonDisponibili);
+    }
+
+    private static ResponseStatusException datiCollegatiNonDisponibili() {
+        return new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, MESSAGGIO_ERRORE_TECNICO);
     }
 
     private static String messaggioCriteriNonValidi(

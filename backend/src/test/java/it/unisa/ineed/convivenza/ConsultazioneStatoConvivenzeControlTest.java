@@ -144,7 +144,7 @@ class ConsultazioneStatoConvivenzeControlTest {
     }
 
     @Test
-    void operatoreConsultaIlDettaglioCompleto() throws Exception {
+    void TC_GC_1_6_operatoreConsultaIlDettaglioCompleto() throws Exception {
         AreaGeografica area = new AreaGeografica();
         area.setCitta("Milano");
         area.setZona("Navigli");

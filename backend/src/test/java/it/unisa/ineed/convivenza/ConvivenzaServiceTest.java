@@ -25,6 +25,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
+import it.unisa.ineed.persistence.entity.Alloggio;
 import it.unisa.ineed.persistence.entity.Convivenza;
 import it.unisa.ineed.persistence.entity.Ruolo;
 import it.unisa.ineed.persistence.entity.StatoConvivenza;
@@ -42,6 +43,10 @@ class ConvivenzaServiceTest {
     private AlloggioRepository alloggioRepository;
     @Mock
     private ConvivenzaRepository convivenzaRepository;
+
+    private static final String ID_HOST = "U-HOST-03";
+    private static final String ID_GUEST = "U-GUEST-04";
+    private static final String CODICE_ALLOGGIO = "AL-2027-0003";
 
     private ConvivenzaService service;
 
@@ -170,6 +175,7 @@ class ConvivenzaServiceTest {
                 StatoConvivenza.ATTIVA, inizioDa, inizioA, null, null, null, null))
                 .thenReturn(List.of(attiva));
         when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(attiva));
+        stubDatiCollegati();
 
         assertThat(service.filtraConvivenze(
                 StatoConvivenza.CONCLUSA, inizioDa, inizioA, null, null, null, null)).isEmpty();
@@ -187,6 +193,7 @@ class ConvivenzaServiceTest {
         when(convivenzaRepository.findByFiltri(null, null, null, null, null, null, null))
                 .thenReturn(List.of(piuRecente, selezionata, conclusa));
         when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(selezionata));
+        stubDatiCollegati();
 
         assertThat(service.recuperaConvivenze()).extracting(Convivenza::getCodice)
                 .containsExactly("CV-2027-0002", "CV-2027-0001", "CV-2026-0001");
@@ -213,6 +220,7 @@ class ConvivenzaServiceTest {
                 StatoConvivenza.CONCLUSA, null, null, null, null, null, null))
                 .thenReturn(List.of(conclusa));
         when(convivenzaRepository.findById("CV-2026-0001")).thenReturn(Optional.of(conclusa));
+        stubDatiCollegati();
 
         assertThat(service.filtraConvivenze(
                 StatoConvivenza.CONCLUSA, null, null, null, null, null, null))
@@ -251,11 +259,10 @@ class ConvivenzaServiceTest {
 
     @Test
     void recuperaDettaglioRestituisceLaConvivenzaOPassa404QuandoAssente() {
-        Convivenza convivenza = new Convivenza();
-        convivenza.setCodice("CV-2027-0001");
-        convivenza.setStato(StatoConvivenza.CONCLUSA);
+        Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.CONCLUSA);
         when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(convivenza));
         when(convivenzaRepository.findById("CV-404")).thenReturn(Optional.empty());
+        stubDatiCollegati();
 
         assertThat(service.recuperaDettaglio("CV-2027-0001")).isSameAs(convivenza);
         assertThat(convivenza.getStato()).isEqualTo(StatoConvivenza.CONCLUSA);
@@ -263,6 +270,63 @@ class ConvivenzaServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
                         .isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void recuperaDettaglioOttieneHostGuestEAlloggioTramiteIRepository() {
+        Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(convivenza));
+        UtenteRegistrato host = utente(ID_HOST, "Marta", "Verdi", Ruolo.HOST);
+        UtenteRegistrato guest = utente(ID_GUEST, "Andrea", "Neri", Ruolo.GUEST);
+        Alloggio alloggio = alloggio(CODICE_ALLOGGIO);
+        when(utenteRegistratoRepository.findById(ID_HOST)).thenReturn(Optional.of(host));
+        when(utenteRegistratoRepository.findById(ID_GUEST)).thenReturn(Optional.of(guest));
+        when(alloggioRepository.findById(CODICE_ALLOGGIO)).thenReturn(Optional.of(alloggio));
+
+        Convivenza dettaglio = service.recuperaDettaglio("CV-2027-0001");
+
+        assertThat(dettaglio.getHost()).isSameAs(host);
+        assertThat(dettaglio.getGuest()).isSameAs(guest);
+        assertThat(dettaglio.getAlloggio()).isSameAs(alloggio);
+        assertThat(dettaglio.getHost().getCognome()).isEqualTo("Verdi");
+        assertThat(dettaglio.getAlloggio().getIndirizzo()).isEqualTo("Via Vigevano 8");
+        verify(utenteRegistratoRepository).findById(ID_HOST);
+        verify(utenteRegistratoRepository).findById(ID_GUEST);
+        verify(alloggioRepository).findById(CODICE_ALLOGGIO);
+    }
+
+    @Test
+    void recuperaDettaglioConAlloggioNonDisponibileSegnalaErroreTecnico() {
+        Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(convivenza));
+        when(utenteRegistratoRepository.findById(ID_HOST))
+                .thenReturn(Optional.of(utente(ID_HOST, "Marta", "Verdi", Ruolo.HOST)));
+        when(utenteRegistratoRepository.findById(ID_GUEST))
+                .thenReturn(Optional.of(utente(ID_GUEST, "Andrea", "Neri", Ruolo.GUEST)));
+        when(alloggioRepository.findById(CODICE_ALLOGGIO)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.recuperaDettaglio("CV-2027-0001"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
+                        .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+    }
+
+    @Test
+    void recuperaDettaglioConErroreDiAccessoAgliUtentiSegnalaErroreTecnico() {
+        Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(convivenza));
+        when(utenteRegistratoRepository.findById(ID_HOST))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+
+        assertThatThrownBy(() -> service.recuperaDettaglio("CV-2027-0001"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(exception -> {
+                    ResponseStatusException errore = (ResponseStatusException) exception;
+                    assertThat(errore.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                    assertThat(errore.getReason()).isEqualTo(
+                            "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi.");
+                });
+        verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
     }
 
     @Test
@@ -275,10 +339,45 @@ class ConvivenzaServiceTest {
                 null, null, null, null, null, null, null);
     }
 
+    private void stubDatiCollegati() {
+        when(utenteRegistratoRepository.findById(ID_HOST))
+                .thenReturn(Optional.of(utente(ID_HOST, "Marta", "Verdi", Ruolo.HOST)));
+        when(utenteRegistratoRepository.findById(ID_GUEST))
+                .thenReturn(Optional.of(utente(ID_GUEST, "Andrea", "Neri", Ruolo.GUEST)));
+        when(alloggioRepository.findById(CODICE_ALLOGGIO))
+                .thenReturn(Optional.of(alloggio(CODICE_ALLOGGIO)));
+    }
+
     private static Convivenza convivenza(String codice, StatoConvivenza stato) {
         Convivenza convivenza = new Convivenza();
         convivenza.setCodice(codice);
         convivenza.setStato(stato);
+        UtenteRegistrato host = new UtenteRegistrato();
+        host.setIdUtente(ID_HOST);
+        UtenteRegistrato guest = new UtenteRegistrato();
+        guest.setIdUtente(ID_GUEST);
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice(CODICE_ALLOGGIO);
+        convivenza.setHost(host);
+        convivenza.setGuest(guest);
+        convivenza.setAlloggio(alloggio);
         return convivenza;
+    }
+
+    private static UtenteRegistrato utente(String idUtente, String nome, String cognome, Ruolo ruolo) {
+        UtenteRegistrato utente = new UtenteRegistrato();
+        utente.setIdUtente(idUtente);
+        utente.setNome(nome);
+        utente.setCognome(cognome);
+        utente.setRuolo(ruolo);
+        return utente;
+    }
+
+    private static Alloggio alloggio(String codice) {
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice(codice);
+        alloggio.setIndirizzo("Via Vigevano 8");
+        alloggio.setTipologia("Stanza singola");
+        return alloggio;
     }
 }

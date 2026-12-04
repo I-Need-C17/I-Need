@@ -122,7 +122,7 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
-    void hostRegistraUnAlloggioERiceve201() throws Exception {
+    void TC_GA_1_7_hostRegistraUnAlloggioERiceve201() throws Exception {
         Alloggio alloggio = nuovoAlloggio();
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
@@ -146,7 +146,7 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
-    void datiObbligatoriMancantiSonoRifiutatiSenzaRegistrare() throws Exception {
+    void TC_GA_1_2_indirizzoMancanteVieneRifiutatoSenzaRegistrare() throws Exception {
         String richiestaSenzaIndirizzo = """
                 {
                   "idArea": "AREA-MI-NAV",
@@ -167,7 +167,7 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
-    void datiObbligatoriMancantiRestituisconoRispostaErroreDTO() throws Exception {
+    void TC_GA_1_2_indirizzoVuotoRestituisceRispostaErroreDTO() throws Exception {
         mockMvc.perform(post("/api/v1/abitazione")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -192,7 +192,7 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
-    void datiNonValidiRestituisconoRispostaErroreDTOSenzaRegistrare() throws Exception {
+    void TC_GA_1_3_periodoNonValidoRestituisceRispostaErroreDTOSenzaRegistrare() throws Exception {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new DatiAlloggioNonValidiException(List.of("Periodo di disponibilita non valido")));
@@ -213,7 +213,7 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
-    void hostConAlloggioGiaRegistratoRiceve409() throws Exception {
+    void TC_GA_1_1_hostConAlloggioGiaRegistratoRiceve409() throws Exception {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new AlloggioGiaRegistratoException("Alloggio gia registrato"));
@@ -228,7 +228,7 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
-    void erroreTecnicoDuranteIlSalvataggioRiceve500() throws Exception {
+    void TC_GA_1_5_erroreTecnicoDuranteIlSalvataggioRiceve500() throws Exception {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new DataAccessResourceFailureException("database non disponibile"));

@@ -105,7 +105,16 @@ class AvvioPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void TC_GM_1_2_e_TC_GM_1_3_ricercaVuotaRestituisce200ConListaVuota() throws Exception {
+    void TC_GM_1_2_ricercaSenzaAlloggiCompatibiliRestituisce200ConListaVuota() throws Exception {
+        verificaRicercaVuotaRestituisce200ConListaVuota();
+    }
+
+    @Test
+    void TC_GM_1_3_ricercaConHostTuttiImpegnatiRestituisce200ConListaVuota() throws Exception {
+        verificaRicercaVuotaRestituisce200ConListaVuota();
+    }
+
+    private void verificaRicercaVuotaRestituisce200ConListaVuota() throws Exception {
         RichiestaAbitativa richiesta = richiesta(StatoRichiesta.ATTIVA);
         when(richiestaAbitativaService.recuperaRichiesta("RA-2027-0001")).thenReturn(richiesta);
         when(matchingService.avviaRicercaHost(richiesta)).thenReturn(Map.of());
@@ -183,7 +192,7 @@ class AvvioPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void richiestaNonAttivaRestituisce409() throws Exception {
+    void TC_GM_1_1_richiestaNonAttivaRestituisce409() throws Exception {
         when(richiestaAbitativaService.recuperaRichiesta("RA-2027-0001"))
                 .thenReturn(richiesta(StatoRichiesta.ABBINATA));
 
@@ -234,7 +243,7 @@ class AvvioPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void erroreDelModuloAiRestituisce503() throws Exception {
+    void TC_GM_1_6_erroreDelModuloAiRestituisce503() throws Exception {
         RichiestaAbitativa richiesta = richiesta(StatoRichiesta.ATTIVA);
         when(richiestaAbitativaService.recuperaRichiesta("RA-2027-0001")).thenReturn(richiesta);
         when(matchingService.avviaRicercaHost(richiesta))
@@ -248,10 +257,9 @@ class AvvioPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void indisponibilitaDellePartiRestituisceConflittiDistinti() throws Exception {
+    void TC_GM_1_4_hostNonPiuDisponibileRestituisce409() throws Exception {
         when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", "U-HOST-01", operator))
-                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Host non disponibile"))
-                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Guest non disponibile"));
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Host non disponibile"));
 
         mockMvc.perform(post(PERCORSO + "/proposte")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
@@ -259,6 +267,12 @@ class AvvioPropostaAbbinamentoControlTest {
                         .content(bodyProposta()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.messaggio").value("Host non disponibile"));
+    }
+
+    @Test
+    void TC_GM_1_5_guestNonPiuDisponibileRestituisce409() throws Exception {
+        when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", "U-HOST-01", operator))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Guest non disponibile"));
 
         mockMvc.perform(post(PERCORSO + "/proposte")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
@@ -303,7 +317,7 @@ class AvvioPropostaAbbinamentoControlTest {
     }
 
     @Test
-    void erroreDiPersistenzaRestituisce500NelFormatoComune() throws Exception {
+    void TC_GM_1_7_erroreDiPersistenzaRestituisce500NelFormatoComune() throws Exception {
         when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", "U-HOST-01", operator))
                 .thenThrow(new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Errore tecnico durante il salvataggio"));

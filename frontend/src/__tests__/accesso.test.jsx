@@ -235,7 +235,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     }
   });
 
-  it('completa TC_GR_1.8 in sette azioni e mostra la conferma della richiesta', async () => {
+  it('TC_GR_1.8: completa la richiesta in sette azioni e mostra la conferma', async () => {
     conAccesso('GUEST');
     apri('/');
 
@@ -260,7 +260,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(screen.getAllByText(/Attiva/i).length).toBeGreaterThan(0);
   });
 
-  it('blocca la nuova richiesta quando il Guest ha già una richiesta attiva', async () => {
+  it('TC_GR_1.1: blocca la nuova richiesta quando il Guest ha già una richiesta attiva', async () => {
     verificaPresentabilita.mockResolvedValue({
       consentita: false,
       motivo: 'Esiste già una richiesta abitativa attiva',
@@ -274,7 +274,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
-  it('TC_GR_1.3 mantiene il modulo e non invia una richiesta senza zona', async () => {
+  it('TC_GR_1.3: mantiene il modulo e non invia una richiesta senza zona', async () => {
     await apriNuovaRichiesta();
     compilaRichiesta({ zona: '' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
@@ -288,7 +288,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
-  it('TC_GR_1.4 evidenzia entrambe le date, conserva i valori e consente la correzione e il reinvio', async () => {
+  it('TC_GR_1.4: evidenzia entrambe le date, conserva i valori e consente la correzione e il reinvio', async () => {
     await apriNuovaRichiesta();
     compilaRichiesta({ inizio: '2027-06-30', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
@@ -316,7 +316,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     });
   });
 
-  it('TC_GR_1.5 evidenzia entrambe le date quando coincidono e non invia la richiesta', async () => {
+  it('TC_GR_1.5: evidenzia entrambe le date quando coincidono e non invia la richiesta', async () => {
     await apriNuovaRichiesta();
     compilaRichiesta({ inizio: '2027-02-01', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
@@ -341,7 +341,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(screen.queryByText(/Richiesta abitativa creata con successo/i)).not.toBeInTheDocument();
   });
 
-  it('TC_GR_1.7 annulla la compilazione senza inviare dati e torna alle richieste', async () => {
+  it('TC_GR_1.7: annulla la compilazione senza inviare dati e torna alle richieste', async () => {
     await apriNuovaRichiesta();
     compilaRichiesta();
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
