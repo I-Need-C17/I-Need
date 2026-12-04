@@ -57,7 +57,7 @@ Totale: **11 test frame**, da TC_GM_1.1 a TC_GM_1.11, in accordo con il §9.3.2 
 | TC_GM_1.5 | IP3 | Guest già destinatario di un'altra proposta pendente al momento dell'invio | Errato |
 | TC_GM_1.6 | MA2 | Modulo AI che restituisce un errore | Errato |
 | TC_GM_1.7 | ST2 | Errore del database nel salvataggio della proposta, dopo una graduatoria valida | Errato |
-| TC_GM_1.8 | AF2 | Graduatoria mostrata; l'Operator seleziona «Torna alle richieste» (flusso 7.b) | Corretto |
+| TC_GM_1.8 | AF2 | Dettaglio Host consultato; l'Operator seleziona «Torna alle richieste» (flusso 7.b) | Corretto |
 | TC_GM_1.9 | SR1-HI3-PG1-IP1-MA1-ST1-AF1 | Unico Host idoneo, invio della proposta | Corretto |
 | TC_GM_1.10 | SR1-HI4-PG1-IP1-MA1-ST1-AF1 | Richiesta di Marco, invio al primo Host (Emanuele) (SC_GM_1) | Corretto |
 | TC_GM_1.11 | SR1-HI4-PG2-IP1-MA1-ST1-AF1 | Invio a un Host non primo dopo la consultazione di più dettagli (flusso 6.a) | Corretto |
