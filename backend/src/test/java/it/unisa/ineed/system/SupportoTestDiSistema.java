@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.openqa.selenium.By;
+import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
@@ -71,6 +72,8 @@ abstract class SupportoTestDiSistema {
             campo.dispatchEvent(new Event('change', { bubbles: true }));
             """;
 
+    private static final String SCRIPT_CENTRA = "arguments[0].scrollIntoView({block: 'center', inline: 'center'});";
+
     protected ConfigurazioneCollaudo configurazione;
     protected DatabaseDiTest database;
     protected WebDriver driver;
@@ -119,7 +122,7 @@ abstract class SupportoTestDiSistema {
 
     /** Uscita dall'account corrente con il comando «Esci» della barra laterale. */
     protected void esci() {
-        attendi().until(ExpectedConditions.elementToBeClickable(comando("Esci"))).click();
+        clicca(comando("Esci"));
         attendiVisibile(By.id("email"));
     }
 
@@ -158,8 +161,21 @@ abstract class SupportoTestDiSistema {
                 + "[normalize-space()=" + letterale(testoComando) + "]"));
     }
 
+    /**
+     * Clic come farebbe l'utente: porta l'elemento al centro della finestra e
+     * riprova finché non è coperto da altri elementi (per esempio dopo un nuovo
+     * rendering o quando si trova sotto il bordo inferiore della finestra).
+     */
     protected void clicca(By selettore) {
-        attendi().until(ExpectedConditions.elementToBeClickable(selettore)).click();
+        attendi().ignoring(ElementClickInterceptedException.class).until(browser -> {
+            WebElement elemento = ExpectedConditions.elementToBeClickable(selettore).apply(browser);
+            if (elemento == null) {
+                return false;
+            }
+            ((JavascriptExecutor) browser).executeScript(SCRIPT_CENTRA, elemento);
+            elemento.click();
+            return true;
+        });
         azioniUtente++;
     }
 

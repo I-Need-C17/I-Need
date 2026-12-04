@@ -199,7 +199,7 @@ class RichiestaAbitativaSystemTest extends SupportoTestDiSistema {
         accedi(EMAIL_MARCO);
 
         selezionaVoceMenu("Le mie richieste");
-        clicca("Nuova richiesta");
+        cliccaNuovaRichiestaAbilitata();
         attendiTitolo(TITOLO_MODULO);
         compilaModulo(PRIMO_FEBBRAIO, TRENTA_GIUGNO);
         clicca("Conferma richiesta");
@@ -227,8 +227,16 @@ class RichiestaAbitativaSystemTest extends SupportoTestDiSistema {
 
     private void apriModulo() {
         apriElencoRichieste();
-        clicca("Nuova richiesta");
+        cliccaNuovaRichiestaAbilitata();
         attendiTitolo(TITOLO_MODULO);
+    }
+
+    /**
+     * «Nuova richiesta» è attivo solo dopo la verifica di presentabilità
+     * (TCS §2.3): si attende che la pagina l'abbia completata, come l'utente.
+     */
+    private void cliccaNuovaRichiestaAbilitata() {
+        clicca(By.xpath("//a[normalize-space()='Nuova richiesta' and @aria-disabled='false']"));
     }
 
     private void compilaModulo(LocalDate inizio, LocalDate fine) {
