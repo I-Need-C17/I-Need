@@ -124,8 +124,11 @@ for cartella in "$ESITI"/report-*; do
     done
 done | tee "$ESITI/riepilogo.txt"
 echo "Esiti in: $ESITI"
+echo "== Verifica di completezza (report attesi, conteggi, salti, 44 test case per browser)"
+python3 test-env/verifica/verifica_esiti.py "$ESITI" | tee -a "$ESITI/riepilogo.txt"
+[[ ${PIPESTATUS[0]} -eq 0 ]] || ESITO_COMPLESSIVO=1
 if [[ $ESITO_COMPLESSIVO -ne 0 ]]; then
-    echo "ESITO COMPLESSIVO: NON POSITIVO (almeno una esecuzione Maven non è terminata con successo)" \
+    echo "ESITO COMPLESSIVO: NON POSITIVO (esecuzione Maven non riuscita o esiti incompleti)" \
         | tee -a "$ESITI/riepilogo.txt"
     exit 1
 fi

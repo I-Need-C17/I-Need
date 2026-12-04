@@ -12,6 +12,7 @@ Questa guida descrive l'ambiente e le procedure per eseguire i 44 test case di s
 | Profilo Maven `collaudo` | `backend/pom.xml` | Esegue solo i test di sistema; la CI ordinaria li compila ma non li esegue |
 | Server HTTP simulato del Modulo AI | `test-env/ai-simulato/server.py` (servizio `ai-simulato`) | Stub della scelta MA2 ([TP §6.4](../tp/Approccio.md), TC_GM_1.6) |
 | Intermediario registrante del Modulo AI | `test-env/ai-intermediario/server.py` (servizio `ai-intermediario`, lettura su `127.0.0.1:58000/cattura`) | Il backend raggiunge il Modulo AI reale tramite questo servizio, che inoltra le richieste senza modificarle e registra richiesta e risposta: TC_GM_1.10 verifica così il JSON scambiato (RNF_IN_1) e lo salva in `evidenze/<browser>/TC_GM_1.10-scambi-modulo-ai-<browser>.json` |
+| Verifica di completezza degli esiti | `test-env/verifica/verifica_esiti.py` (invocata da `collaudo.sh`) | Controlla per ogni browser report attesi, numero di test per suite, assenza di fallimenti, unico salto previsto (TC_GM_1.6 con il Modulo AI reale) e superamento dei 44 test case; in caso di discrepanze lo script termina con esito non positivo |
 | Modelli di report | [TIR.md](TIR.md), [TSR.md](TSR.md) | Da compilare con gli esiti osservati |
 
 Cypress non è usato. I test di sistema non sono eseguiti dalla CI ordinaria: richiedono lo stack completo e il Modulo AI reale, che la CI non deve scaricare (AGENTS.md).
