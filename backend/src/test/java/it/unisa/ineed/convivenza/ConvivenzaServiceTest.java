@@ -75,8 +75,8 @@ class ConvivenzaServiceTest {
                 null, null, null, null)).isFalse();
     }
 
-    // Test aggiuntivo: intervalli validi di inizio (scelta PI2 della CP UC_GC_1) e periodo di fine,
-    // che non è una categoria della CP ma è un criterio del contratto uc-gc-1 (fuori CP).
+    // Test aggiuntivo: scelta PI2 della CP UC_GC_1 e periodo di fine, fuori dalla CP
+    // e verificato come criterio del contratto uc-gc-1.
     @Test
     void verificaCriteriSulPeriodoDiFineESugliIntervalliValidi() {
         assertThat(service.verificaCriteri(
@@ -103,7 +103,8 @@ class ConvivenzaServiceTest {
                 null, null, null, null);
     }
 
-    // Test aggiuntivo (CP UC_GC_1, scelte FN2 + filtro su data di fine): normalizzazione dei nominativi.
+    // Test aggiuntivo fuori dai frame della CP UC_GC_1: normalizzazione dei nominativi
+    // e delega dei filtri Guest e periodo di fine, esclusi dalla specifica di sistema.
     @Test
     void filtraConvivenzeNormalizzaNominativiEDelegaDateDiFineEGuest() {
         LocalDate fineDa = LocalDate.of(2027, 7, 1);
@@ -118,7 +119,8 @@ class ConvivenzaServiceTest {
                 "Marta Verdi", "Andrea Neri");
     }
 
-    // Test aggiuntivo (CP UC_GC_1, frame FS1-PI1-FN1-RS1-ST1): elenco completo senza filtri.
+    // Test aggiuntivo fuori da uno specifico frame CP UC_GC_1: delega della richiesta
+    // senza filtri quando il repository restituisce una lista vuota.
     @Test
     void recuperaConvivenzeDelegaLaConsultazioneSenzaFiltri() {
         when(convivenzaRepository.findByFiltri(null, null, null, null, null, null, null))
@@ -247,7 +249,8 @@ class ConvivenzaServiceTest {
                 null, null, null, null, null, null, null);
     }
 
-    // Test aggiuntivo (CP UC_GC_1, scelte FN2 e RS2): omonimi tutti restituiti, nessuna corrispondenza → lista vuota.
+    // Test aggiuntivo (CP UC_GC_1, FN2 + RS1): mantiene tutte le corrispondenze omonime.
+    // Verifica anche una risposta vuota (RS2) senza la successiva ricerca prevista dal frame RS2.
     @Test
     void filtraConvivenzeConservaTutteLeCorrispondenzeOmonimeEOListaVuota() {
         Convivenza prima = new Convivenza();
@@ -306,7 +309,7 @@ class ConvivenzaServiceTest {
         verify(alloggioRepository).findById(CODICE_ALLOGGIO);
     }
 
-    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): dati collegati non disponibili nel dettaglio.
+    // Test aggiuntivo fuori dalla CP UC_GC_1: alloggio referenziato assente dal repository.
     @Test
     void recuperaDettaglioConAlloggioNonDisponibileSegnalaErroreTecnico() {
         Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
@@ -342,7 +345,7 @@ class ConvivenzaServiceTest {
         verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
     }
 
-    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): Guest collegato non presente nel repository.
+    // Test aggiuntivo fuori dalla CP UC_GC_1: Guest referenziato assente dal repository.
     @Test
     void recuperaDettaglioConGuestNonPresenteSegnalaErroreTecnico() {
         Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
@@ -355,7 +358,7 @@ class ConvivenzaServiceTest {
         verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
     }
 
-    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): riferimento all'Host assente o senza identificativo.
+    // Test aggiuntivo fuori dalla CP UC_GC_1: riferimento all'Host assente o senza identificativo.
     @Test
     void recuperaDettaglioConRiferimentoHostMancanteSegnalaErroreTecnico() {
         Convivenza senzaHost = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
@@ -370,7 +373,7 @@ class ConvivenzaServiceTest {
         verify(utenteRegistratoRepository, never()).findById(ID_HOST);
     }
 
-    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): riferimento all'alloggio assente o senza codice.
+    // Test aggiuntivo fuori dalla CP UC_GC_1: riferimento all'alloggio assente o senza codice.
     @Test
     void recuperaDettaglioConRiferimentoAlloggioMancanteSegnalaErroreTecnico() {
         Convivenza senzaAlloggio = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);

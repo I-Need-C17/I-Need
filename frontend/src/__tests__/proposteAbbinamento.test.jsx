@@ -251,7 +251,14 @@ describe('Risposta alla proposta di abbinamento (UC_GM_2)', () => {
       titolo: 'RC2 (variante): l’Host rifiuta la proposta ricevuta e torna all’elenco con il messaggio previsto',
       utente: UTENTE_HOST,
       proposta: PROPOSTA_RICEVUTA_HOST,
-      dettaglio: DETTAGLIO_PROPOSTA_HOST,
+      dettaglio: {
+        ...DETTAGLIO_PROPOSTA_HOST,
+        proposta: {
+          ...DETTAGLIO_PROPOSTA_HOST.proposta,
+          esitoHost: 'IN_ATTESA',
+          esitoGuest: 'IN_ATTESA',
+        },
+      },
       messaggio: 'Hai rifiutato la proposta di abbinamento ricevuta da Marco Verdi (Guest).',
     },
   ])('$titolo', async ({
