@@ -293,8 +293,13 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta({ inizio: '2027-06-30', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findAllByText('La data di fine deve essere successiva alla data di inizio.'))
-      .toHaveLength(2);
+    expect(await screen.findAllByText(
+      'La data di fine permanenza deve essere successiva alla data di inizio permanenza.'
+    )).toHaveLength(2);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Impossibile creare la richiesta: la data di fine permanenza deve essere successiva alla data di inizio '
+      + 'permanenza. Correggi le date e riprova.'
+    );
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
     expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('Navigli');
     expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-06-30');
@@ -321,8 +326,12 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta({ inizio: '2027-02-01', fine: '2027-02-01' });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
-    expect(await screen.findAllByText('La data di fine deve essere successiva alla data di inizio.'))
-      .toHaveLength(2);
+    expect(await screen.findAllByText(
+      'La data di fine permanenza deve essere successiva alla data di inizio permanenza.'
+    )).toHaveLength(2);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'la data di fine permanenza deve essere successiva alla data di inizio permanenza'
+    );
     expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
     expect(screen.getByLabelText('Data di inizio')).toHaveClass('is-invalid');
     expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-02-01');
@@ -346,7 +355,7 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     compilaRichiesta();
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
 
-    expect(await screen.findByText(/Non hai ancora presentato richieste abitative/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Non hai ancora inserito richieste abitative/i)).toBeInTheDocument();
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
