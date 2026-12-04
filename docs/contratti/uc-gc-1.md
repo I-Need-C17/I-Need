@@ -221,7 +221,7 @@ Il corpo delle risposte di errore segue il formato comune `RispostaErroreDTO` ge
 
 ## Vincoli e responsabilità
 
-- **Façade (ODD §2.1):** il Control invoca esclusivamente `ConvivenzaService`; non accede a repository o entity e non crea entity. La conversione delle entity in DTO avviene senza esporre entity JPA nelle risposte.
+- **Façade (ODD §2.1):** il Control invoca esclusivamente `ConvivenzaService` e non accede direttamente a repository o entity: non le recupera, non le crea e non le persiste. Riceve dal Service le entity previste dalle firme ODD (`Convivenza`, `List<Convivenza>`) e le converte nei DTO del contratto, senza esporre entity JPA nelle risposte, come negli altri Control (es. `AvvioPropostaAbbinamentoControl`).
 - **Firme ODD:** `recuperaConvivenze()`, `verificaCriteri(stato, inizioDa, inizioA, fineDa, fineA, nominativoHost, nominativoGuest)`, `filtraConvivenze(stato, inizioDa, inizioA, fineDa, fineA, nominativoHost, nominativoGuest)` e `recuperaDettaglio(codice)` di `ConvivenzaService`; `findByFiltri(stato, inizioDa, inizioA, fineDa, fineA, nominativoHost, nominativoGuest)` di `ConvivenzaRepository` (`CD_GestioneConvivenza.puml`).
 - **Validazione e normalizzazione:** la validazione dei periodi e la normalizzazione dei nominativi sono responsabilità di `ConvivenzaService`. `filtraConvivenze` non esegue ricerche con criteri non validi anche se invocata senza la verifica preventiva.
 - **Messaggi dei criteri non validi:** devono raggiungere il client invariati; il gestore comune deve quindi tradurre l'esito negativo della validazione in `400` con il messaggio specifico, non nel generico `Richiesta non valida.`.

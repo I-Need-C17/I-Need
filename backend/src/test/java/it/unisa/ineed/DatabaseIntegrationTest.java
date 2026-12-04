@@ -666,36 +666,46 @@ class DatabaseIntegrationTest {
         UtenteRegistrato host2 = creaUtente("HOST-F2", "Chiara", "Galli", "chiara.f2@example.test", Ruolo.HOST);
         UtenteRegistrato guest1 = creaUtente("GUEST-F1", "Andrea", "Neri", "andrea.f1@example.test", Ruolo.GUEST);
         UtenteRegistrato guest2 = creaUtente("GUEST-F2", "Davide", "Moretti", "davide.f2@example.test", Ruolo.GUEST);
+        UtenteRegistrato host3 = creaUtente("HOST-F3", "Chiara", "Galli", "chiara.f3@example.test", Ruolo.HOST);
+        UtenteRegistrato guest3 = creaUtente("GUEST-F3", "Davide", "Moretti", "davide.f3@example.test", Ruolo.GUEST);
         UtenteRegistrato operator = creaUtente("OP-F1", "Luigi", "Operator", "luigi.f1@example.test", Ruolo.OPERATOR);
 
         Alloggio alloggio1 = creaAlloggio("ALL-F1", host1, area, "Via Savona 1", "Stanza",
                 LocalDate.of(2026, 1, 1), LocalDate.of(2027, 12, 31));
         Alloggio alloggio2 = creaAlloggio("ALL-F2", host2, area, "Via Solari 2", "Stanza",
                 LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
+        Alloggio alloggio3 = creaAlloggio("ALL-F3", host3, area, "Via Solari 3", "Stanza",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
 
         RichiestaAbitativa req1 = creaRichiesta("REQ-F1", guest1, area, StatoRichiesta.ABBINATA,
                 LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
         RichiestaAbitativa req2 = creaRichiesta("REQ-F2", guest2, area, StatoRichiesta.ABBINATA,
                 LocalDate.of(2026, 3, 1), LocalDate.of(2026, 9, 30));
+        RichiestaAbitativa req3 = creaRichiesta("REQ-F3", guest3, area, StatoRichiesta.ABBINATA,
+                LocalDate.of(2027, 4, 1), LocalDate.of(2027, 9, 30));
 
         PropostaAbbinamento prop1 = creaProposta("PA-F1", host1, req1, operator,
                 StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
         PropostaAbbinamento prop2 = creaProposta("PA-F2", host2, req2, operator,
+                StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
+        PropostaAbbinamento prop3 = creaProposta("PA-F3", host3, req3, operator,
                 StatoProposta.ACCETTATA, EsitoRisposta.ACCETTATA, EsitoRisposta.ACCETTATA);
 
         creaConvivenza("CV-2027-F1", prop1, host1, guest1, alloggio1,
                 StatoConvivenza.ATTIVA, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 6, 30));
         creaConvivenza("CV-2026-F2", prop2, host2, guest2, alloggio2,
                 StatoConvivenza.CONCLUSA, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 9, 30));
+        creaConvivenza("CV-2027-F3", prop3, host3, guest3, alloggio3,
+                StatoConvivenza.ATTIVA, LocalDate.of(2027, 4, 1), LocalDate.of(2027, 9, 30));
 
         List<Convivenza> tutte = convivenzaRepository.findByFiltri(null, null, null, null, null, null, null);
         assertThat(tutte).extracting(Convivenza::getCodice)
-                .containsExactlyInAnyOrder("CV-2027-F1", "CV-2026-F2");
+                .containsExactlyInAnyOrder("CV-2027-F1", "CV-2026-F2", "CV-2027-F3");
 
         List<Convivenza> soloAttive = convivenzaRepository.findByFiltri(
                 StatoConvivenza.ATTIVA, null, null, null, null, null, null);
         assertThat(soloAttive).extracting(Convivenza::getCodice)
-                .containsExactly("CV-2027-F1");
+                .containsExactly("CV-2027-F3", "CV-2027-F1");
 
         List<Convivenza> perPeriodoEHost = convivenzaRepository.findByFiltri(
                 null,
@@ -703,10 +713,22 @@ class DatabaseIntegrationTest {
                 LocalDate.of(2026, 12, 31),
                 LocalDate.of(2026, 6, 1),
                 LocalDate.of(2026, 12, 31),
-                "HOST-F2",
-                "GUEST-F2");
+                "Chiara Galli",
+                "Davide Moretti");
         assertThat(perPeriodoEHost).extracting(Convivenza::getCodice)
                 .containsExactly("CV-2026-F2");
+
+        assertThat(convivenzaRepository.findByFiltri(
+                        null, null, null, null, null, "cHiArA gAlLi", null))
+                .extracting(Convivenza::getCodice)
+                .containsExactlyInAnyOrder("CV-2026-F2", "CV-2027-F3");
+        assertThat(convivenzaRepository.findByFiltri(
+                        null, null, null, null, null, null, "dAvIdE mOrEtTi"))
+                .extracting(Convivenza::getCodice)
+                .containsExactlyInAnyOrder("CV-2026-F2", "CV-2027-F3");
+        assertThat(convivenzaRepository.findByFiltri(
+                        null, null, null, null, null, "Nominativo inesistente", null))
+                .isEmpty();
     }
 
     private AreaGeografica creaArea(String id, String citta, String zona) {

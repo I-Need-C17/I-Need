@@ -21,8 +21,17 @@ public interface ConvivenzaRepository extends JpaRepository<Convivenza, String> 
               and (cast(:inizioA as LocalDate) is null or c.dataInizio <= :inizioA)
               and (cast(:fineDa as LocalDate) is null or c.dataFinePrevista >= :fineDa)
               and (cast(:fineA as LocalDate) is null or c.dataFinePrevista <= :fineA)
-              and (:idHost is null or c.host.idUtente = :idHost)
-              and (:idGuest is null or c.guest.idUtente = :idGuest)
+              and (cast(:nominativoHost as String) is null or
+                   lower(trim(concat(c.host.nome,
+                       case when c.host.cognome is null or trim(c.host.cognome) = ''
+                            then '' else concat(' ', trim(c.host.cognome)) end))) =
+                   lower(cast(:nominativoHost as String)))
+              and (cast(:nominativoGuest as String) is null or
+                   lower(trim(concat(c.guest.nome,
+                       case when c.guest.cognome is null or trim(c.guest.cognome) = ''
+                            then '' else concat(' ', trim(c.guest.cognome)) end))) =
+                   lower(cast(:nominativoGuest as String)))
+            order by c.dataInizio desc, c.codice asc
             """)
     List<Convivenza> findByFiltri(
             @Param("stato") StatoConvivenza stato,
@@ -30,8 +39,8 @@ public interface ConvivenzaRepository extends JpaRepository<Convivenza, String> 
             @Param("inizioA") LocalDate inizioA,
             @Param("fineDa") LocalDate fineDa,
             @Param("fineA") LocalDate fineA,
-            @Param("idHost") String idHost,
-            @Param("idGuest") String idGuest);
+            @Param("nominativoHost") String nominativoHost,
+            @Param("nominativoGuest") String nominativoGuest);
 
     boolean existsByHostAndStato(UtenteRegistrato host, StatoConvivenza stato);
 
