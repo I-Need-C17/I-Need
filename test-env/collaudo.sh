@@ -26,7 +26,13 @@ errore() { echo "Errore: $*" >&2; exit 1; }
 [[ -f .env.test ]] || errore "manca .env.test: copiare .env.test.example e valorizzarlo."
 command -v docker >/dev/null || errore "comando docker non trovato."
 docker info >/dev/null 2>&1 || errore "Docker non è avviato."
+# Java 17 (README): su macOS lo si seleziona anche se il Java predefinito è un altro.
+if [[ -x /usr/libexec/java_home ]] && JAVA17="$(/usr/libexec/java_home -v 17 2>/dev/null)"; then
+    export JAVA_HOME="$JAVA17"
+    export PATH="$JAVA_HOME/bin:$PATH"
+fi
 command -v java >/dev/null || errore "Java 17 non trovato."
+java -version 2>&1 | head -1 | grep -q '"17' || errore "serve Java 17: $(java -version 2>&1 | head -1)."
 
 set -a
 # shellcheck disable=SC1091
