@@ -6,7 +6,8 @@
 #   test-env/collaudo.sh
 #
 # 1. avvia lo stack di test (compose.test.yml) con le variabili di .env.test;
-# 2. esegue i test di sistema su Chrome e Firefox con il Modulo AI reale;
+# 2. esegue i test di sistema su Chrome e Firefox con il Modulo AI reale, raggiunto
+#    tramite l'intermediario che registra gli scambi JSON (TC_GM_1.10, RNF_IN_1);
 # 3. esegue TC_GM_1.6 (MA2) con il backend collegato al server simulato;
 # 4. riporta il backend sul Modulo AI reale e raccoglie report ed evidenze in
 #    collaudo-esiti/<data-ora>/ (cartella non versionata).
@@ -45,7 +46,7 @@ rm -rf backend/target/system-test-reports backend/target/system-test-evidenze
   java -version 2>&1 | head -1; docker --version; } > "$ESITI/ambiente.txt"
 
 echo "== Avvio dello stack di test (il primo avvio scarica il modello AI)"
-INEED_TEST_AI_URL=http://ai-service:8000 "${COMPOSE[@]}" up -d --build --wait \
+INEED_TEST_AI_URL=http://ai-intermediario:8000 "${COMPOSE[@]}" up -d --build --wait \
     || errore "stack di test non avviato: vedere '${COMPOSE[*]} logs'."
 
 # Il servizio AI carica il modello alla prima richiesta (download e caricamento
@@ -99,7 +100,7 @@ for browser in "${BROWSER[@]}"; do
 done
 
 echo "== Ritorno al Modulo AI reale"
-INEED_TEST_AI_URL=http://ai-service:8000 "${COMPOSE[@]}" up -d --wait backend-api
+INEED_TEST_AI_URL=http://ai-intermediario:8000 "${COMPOSE[@]}" up -d --wait backend-api
 
 cp -R backend/target/system-test-evidenze "$ESITI/evidenze" 2>/dev/null
 echo "fine: $(date)" >> "$ESITI/ambiente.txt"

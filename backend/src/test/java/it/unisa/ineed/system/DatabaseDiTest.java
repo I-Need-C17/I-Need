@@ -118,6 +118,26 @@ final class DatabaseDiTest {
         }
     }
 
+    /** Coppie (prima colonna, seconda colonna) di una query di sola lettura, nell'ordine restituito. */
+    java.util.Map<String, String> coppie(String query, Object... parametri) {
+        java.util.Map<String, String> risultati = new java.util.LinkedHashMap<>();
+        try (Connection connessione = dataSource.getConnection();
+                PreparedStatement istruzione = connessione.prepareStatement(query)) {
+            connessione.setReadOnly(true);
+            for (int indice = 0; indice < parametri.length; indice++) {
+                istruzione.setObject(indice + 1, parametri[indice]);
+            }
+            try (ResultSet risultato = istruzione.executeQuery()) {
+                while (risultato.next()) {
+                    risultati.put(risultato.getString(1), risultato.getString(2));
+                }
+            }
+        } catch (SQLException errore) {
+            throw new IllegalStateException("Query di verifica non riuscita: " + query, errore);
+        }
+        return risultati;
+    }
+
     /** Attende che il database torni raggiungibile, per esempio dopo il riavvio del container. */
     void attendiDisponibilita(Duration attesaMassima) {
         new FluentWait<>(dataSource)

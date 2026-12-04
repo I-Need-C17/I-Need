@@ -87,6 +87,37 @@ services:
     networks:
       - ineed-network
 
+  # Intermediario registrante (TCS §2.6, oracolo di TC_GM_1.10, RNF_IN_1): il backend
+  # chiama questo servizio, che inoltra senza modifiche ogni richiesta al Modulo AI
+  # reale e registra richiesta e risposta. Il test di sistema le legge su
+  # http://127.0.0.1:${INEED_TEST_AI_CATTURA_PORT:-58000}/cattura (solo loopback).
+  ai-intermediario:
+    image: python:3.11-slim
+    restart: unless-stopped
+    command: ["python", "/srv/ai-intermediario/server.py"]
+    environment:
+      INEED_AI_DESTINAZIONE: http://ai-service:8000
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    volumes:
+      - ./test-env/ai-intermediario:/srv/ai-intermediario:ro
+    ports:
+      - "127.0.0.1:${INEED_TEST_AI_CATTURA_PORT:-58000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/cattura')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ineed-network
+
   backend-api:
     build:
       context: ./backend
@@ -102,14 +133,17 @@ services:
         condition: service_healthy
       ai-simulato:
         condition: service_healthy
+      ai-intermediario:
+        condition: service_healthy
     environment:
       SERVER_PORT: 8080
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ineed_test
       SPRING_DATASOURCE_USERNAME: ineed_test
       SPRING_DATASOURCE_PASSWORD: ${INEED_TEST_DB_PASSWORD:?Impostare INEED_TEST_DB_PASSWORD in .env.test}
       JWT_SECRET: ${INEED_TEST_JWT_SECRET:?Impostare INEED_TEST_JWT_SECRET in .env.test}
-      # Modulo AI reale per default; server simulato solo per la procedura MA2.
-      AI_SERVICE_URL: ${INEED_TEST_AI_URL:-http://ai-service:8000}
+      # Modulo AI reale tramite l'intermediario registrante per default;
+      # server simulato solo per la procedura MA2.
+      AI_SERVICE_URL: ${INEED_TEST_AI_URL:-http://ai-intermediario:8000}
       # Database di test dedicato: lo schema è generato da Hibernate all'avvio.
       JPA_DDL_AUTO: update
     healthcheck:

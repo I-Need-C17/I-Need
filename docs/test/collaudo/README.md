@@ -11,6 +11,7 @@ Questa guida descrive l'ambiente e le procedure per eseguire i 44 test case di s
 | Test di sistema Selenium WebDriver 4 | `backend/src/test/java/it/unisa/ineed/system/` | Cinque classi con i nomi della «Location» delle schede, un metodo `TC_<suite>_<n>_…` per scheda |
 | Profilo Maven `collaudo` | `backend/pom.xml` | Esegue solo i test di sistema; la CI ordinaria li compila ma non li esegue |
 | Server HTTP simulato del Modulo AI | `test-env/ai-simulato/server.py` (servizio `ai-simulato`) | Stub della scelta MA2 ([TP §6.4](../tp/Approccio.md), TC_GM_1.6) |
+| Intermediario registrante del Modulo AI | `test-env/ai-intermediario/server.py` (servizio `ai-intermediario`, lettura su `127.0.0.1:58000/cattura`) | Il backend raggiunge il Modulo AI reale tramite questo servizio, che inoltra le richieste senza modificarle e registra richiesta e risposta: TC_GM_1.10 verifica così il JSON scambiato (RNF_IN_1) e lo salva in `evidenze/<browser>/TC_GM_1.10-scambi-modulo-ai-<browser>.json` |
 | Modelli di report | [TIR.md](TIR.md), [TSR.md](TSR.md) | Da compilare con gli esiti osservati |
 
 Cypress non è usato. I test di sistema non sono eseguiti dalla CI ordinaria: richiedono lo stack completo e il Modulo AI reale, che la CI non deve scaricare (AGENTS.md).
@@ -177,7 +178,7 @@ Casi senza test a un livello, e perché:
 
 ## 7. Verifiche non automatizzate
 
-- **Contenuto della richiesta JSON al Modulo AI reale** (oracolo di TC_GM_1.10 nella fase 6: risposte D-01–D-05 di Marco Rossi e dei due Host). Selenium non osserva il traffico tra backend e servizio AI. Il formato è verificato da `ModuloAIAdapterTest` sul server simulato. Con lo stack reale va verificato a mano, per esempio dal log del servizio AI, e riportato nel TIR.
+- **Contenuto della richiesta JSON al Modulo AI reale** (oracolo di TC_GM_1.10 nella fase 6): non è più una verifica manuale. L'intermediario `ai-intermediario` registra gli scambi e TC_GM_1.10 controlla endpoint, domande D-01–D-05, risposte di Marco Rossi e dei due Host confrontate con il database, punteggio di ogni risposta e coerenza dell'ordine mostrato. Lo scambio è salvato tra le evidenze. L'intermediario aggiunge solo un inoltro sulla rete interna, trascurabile rispetto ai tempi di PR_P1.
 - **Etichette e testi dei passi** che la TCS indica nel flusso di eventi e non nell'oracolo: per §2.3 una differenza si registra come incident di gravità bassa, i test non la verificano. L'analisi del codice ne ha già individuate alcune (§8).
 - **Regressione** ([TP §7.2](../tp/SospensioneRipresa.md)): dopo una correzione rieseguire il test case, l'intera suite e le suite che usano la componente modificata.
 

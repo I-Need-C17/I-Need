@@ -17,6 +17,7 @@ record ConfigurazioneCollaudo(
         String urlDatabase,
         String utenteAmministratore,
         String passwordAmministratore,
+        String urlCatturaModuloAi,
         Path fileCompose,
         Path cartellaEvidenze) {
 
@@ -46,6 +47,7 @@ record ConfigurazioneCollaudo(
                 proprieta("ineed.system.db.url"),
                 proprieta("ineed.system.db.admin-user"),
                 password,
+                rimuoviBarraFinale(proprieta("ineed.system.ai-cattura")),
                 Path.of(proprieta("ineed.system.compose-file")).toAbsolutePath().normalize(),
                 Path.of(proprieta("ineed.system.evidenze"), browser).toAbsolutePath().normalize());
     }

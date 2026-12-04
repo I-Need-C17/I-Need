@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
@@ -63,6 +64,8 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
             "select count(*) from proposta_abbinamento where richiesta_id = ?";
     private static final String PROPOSTE_TRA = "select count(*) from proposta_abbinamento where richiesta_id = ? "
             + "and host_id = ?";
+    private static final String RISPOSTE_DEL_CONVIVENTE =
+            "select domanda_id, valore from risposta where convivente_id = ? order by domanda_id";
     private static final String PROPOSTE_DELL_HOST = "select count(*) from proposta_abbinamento where host_id = ?";
     private static final String PROPOSTE_PENDENTI_DELL_HOST = "select count(*) from proposta_abbinamento "
             + "where host_id = ? and stato = 'IN_ATTESA_RISPOSTA'";
@@ -283,7 +286,9 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
         richiediModuloAiReale();
         accedi(EMAIL_LUIGI);
 
+        CatturaModuloAi cattura = new CatturaModuloAi(configurazione.urlCatturaModuloAi());
         apriRichieste();
+        cattura.azzera();
         cercaHostIdonei(RICHIESTA_MARCO);
         attendiGraduatoria();
         List<String> host = colonna(COLONNA_HOST);
@@ -292,6 +297,10 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
         verificaGraduatoriaHI4(verifica, host, punteggi);
         assertThat(host).as("Host in prima posizione del dataset").isNotEmpty().first().isIn(HOST.keySet());
         HostDelDataset primo = HOST.get(host.get(0));
+        List<JsonNode> scambi = cattura.scambi();
+        CatturaModuloAi.salva(scambi, configurazione.cartellaEvidenze()
+                .resolve("TC_GM_1.10-scambi-modulo-ai-" + configurazione.browser() + ".json"));
+        verificaScambiConIlModuloAi(verifica, scambi, host, punteggi);
 
         cliccaInRiga(host.get(0), "Visualizza dettaglio");
         attendiTitolo(TITOLO_DETTAGLIO_HOST);
@@ -413,6 +422,68 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
         verifica.assertThat(pagina).as("risposte chiuse del questionario dell'Host (TCS §2.5)")
                 .contains(host.risposteChiuse());
         verifica.assertThat(comandoPresente(INVIA)).isTrue();
+    }
+
+    /**
+     * Oracolo di TC_GM_1.10 con il Modulo AI reale (RNF_IN_1): ogni richiesta JSON registrata
+     * dall'intermediario è conforme al contratto docs/contratti/modulo-ai.md e contiene, per Marco
+     * Rossi e per ciascuno degli Host idonei, le risposte alle domande D-01 – D-05 con i valori del
+     * dataset (letti dal database); ogni risposta contiene un punteggio e l'ordine mostrato in
+     * graduatoria è coerente con i punteggi restituiti.
+     */
+    private void verificaScambiConIlModuloAi(SoftAssertions verifica, List<JsonNode> scambi,
+            List<String> host, List<Double> punteggi) {
+        List<String> domandeAttese = List.of("D-01", "D-02", "D-03", "D-04", "D-05");
+        Map<String, String> risposteMarco = database.coppie(RISPOSTE_DEL_CONVIVENTE, "U-GUEST-01");
+        verifica.assertThat(risposteMarco.keySet()).as("risposte di Marco Rossi nel dataset")
+                .containsExactlyInAnyOrderElementsOf(domandeAttese);
+        verifica.assertThat(scambi).as("una richiesta al Modulo AI per ciascun Host idoneo")
+                .hasSize(host.size());
+
+        for (int posizione = 0; posizione < host.size(); posizione++) {
+            HostDelDataset atteso = HOST.get(host.get(posizione));
+            if (atteso == null) {
+                continue;
+            }
+            Map<String, String> risposteHost = database.coppie(RISPOSTE_DEL_CONVIVENTE, atteso.idUtente());
+            JsonNode scambio = scambi.stream()
+                    .filter(candidato -> risposte(candidato.path("richiesta").path("risposteHost")).equals(risposteHost))
+                    .findFirst().orElse(null);
+            verifica.assertThat(scambio).as("richiesta con le risposte D-01 – D-05 di " + host.get(posizione))
+                    .isNotNull();
+            if (scambio == null) {
+                continue;
+            }
+            JsonNode richiesta = scambio.path("richiesta");
+            verifica.assertThat(scambio.path("percorso").asText()).as("endpoint del contratto")
+                    .isEqualTo("/api/v1/compatibility");
+            List<String> domande = new ArrayList<>();
+            richiesta.path("domande").forEach(domanda -> {
+                domande.add(domanda.path("idDomanda").asText());
+                verifica.assertThat(domanda.has("testo") && domanda.path("opzioni").isArray())
+                        .as("domanda " + domanda.path("idDomanda").asText() + " con testo e opzioni").isTrue();
+            });
+            verifica.assertThat(domande).as("domande D-01 – D-05 nella richiesta per " + host.get(posizione))
+                    .containsExactlyInAnyOrderElementsOf(domandeAttese);
+            verifica.assertThat(risposte(richiesta.path("risposteGuest")))
+                    .as("risposte di Marco Rossi nella richiesta per " + host.get(posizione))
+                    .isEqualTo(risposteMarco);
+            verifica.assertThat(scambio.path("stato").asInt()).as("esito HTTP del Modulo AI").isEqualTo(200);
+            JsonNode punteggio = scambio.path("risposta").path("score");
+            verifica.assertThat(punteggio.isNumber()).as("punteggio nella risposta per " + host.get(posizione))
+                    .isTrue();
+            if (punteggio.isNumber() && posizione < punteggi.size()) {
+                verifica.assertThat(punteggi.get(posizione)).as("punteggio mostrato per " + host.get(posizione)
+                        + " coerente con quello restituito dal Modulo AI")
+                        .isCloseTo(punteggio.asDouble(), org.assertj.core.data.Offset.offset(0.0051));
+            }
+        }
+    }
+
+    private static Map<String, String> risposte(JsonNode elenco) {
+        Map<String, String> risultato = new java.util.TreeMap<>();
+        elenco.forEach(risposta -> risultato.put(risposta.path("idDomanda").asText(), risposta.path("valore").asText()));
+        return risultato;
     }
 
     /**

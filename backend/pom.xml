@@ -158,6 +158,7 @@
                 <ineed.system.modulo-ai>reale</ineed.system.modulo-ai>
                 <ineed.system.db.url>jdbc:postgresql://localhost:55432/ineed_test</ineed.system.db.url>
                 <ineed.system.db.admin-user>ineed_admin</ineed.system.db.admin-user>
+                <ineed.system.ai-cattura>http://127.0.0.1:58000</ineed.system.ai-cattura>
                 <ineed.system.compose-file>${project.basedir}/../compose.test.yml</ineed.system.compose-file>
                 <ineed.system.evidenze>${project.build.directory}/system-test-evidenze</ineed.system.evidenze>
             </properties>
@@ -178,6 +179,7 @@
                                 <ineed.system.modulo-ai>${ineed.system.modulo-ai}</ineed.system.modulo-ai>
                                 <ineed.system.db.url>${ineed.system.db.url}</ineed.system.db.url>
                                 <ineed.system.db.admin-user>${ineed.system.db.admin-user}</ineed.system.db.admin-user>
+                                <ineed.system.ai-cattura>${ineed.system.ai-cattura}</ineed.system.ai-cattura>
                                 <ineed.system.compose-file>${ineed.system.compose-file}</ineed.system.compose-file>
                                 <ineed.system.evidenze>${ineed.system.evidenze}</ineed.system.evidenze>
                             </systemPropertyVariables>
