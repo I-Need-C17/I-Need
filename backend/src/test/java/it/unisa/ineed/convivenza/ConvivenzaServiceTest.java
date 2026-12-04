@@ -336,6 +336,64 @@ class ConvivenzaServiceTest {
         verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
     }
 
+    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): Guest collegato non presente nel repository.
+    @Test
+    void recuperaDettaglioConGuestNonPresenteSegnalaErroreTecnico() {
+        Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(convivenza));
+        when(utenteRegistratoRepository.findById(ID_HOST))
+                .thenReturn(Optional.of(utente(ID_HOST, "Marta", "Verdi", Ruolo.HOST)));
+        when(utenteRegistratoRepository.findById(ID_GUEST)).thenReturn(Optional.empty());
+
+        assertErroreTecnico(convivenza.getCodice());
+        verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
+    }
+
+    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): riferimento all'Host assente o senza identificativo.
+    @Test
+    void recuperaDettaglioConRiferimentoHostMancanteSegnalaErroreTecnico() {
+        Convivenza senzaHost = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        senzaHost.setHost(null);
+        Convivenza hostSenzaId = convivenza("CV-2027-0002", StatoConvivenza.ATTIVA);
+        hostSenzaId.getHost().setIdUtente(null);
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(senzaHost));
+        when(convivenzaRepository.findById("CV-2027-0002")).thenReturn(Optional.of(hostSenzaId));
+
+        assertErroreTecnico("CV-2027-0001");
+        assertErroreTecnico("CV-2027-0002");
+        verify(utenteRegistratoRepository, never()).findById(ID_HOST);
+    }
+
+    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): riferimento all'alloggio assente o senza codice.
+    @Test
+    void recuperaDettaglioConRiferimentoAlloggioMancanteSegnalaErroreTecnico() {
+        Convivenza senzaAlloggio = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
+        senzaAlloggio.setAlloggio(null);
+        Convivenza alloggioSenzaCodice = convivenza("CV-2027-0002", StatoConvivenza.ATTIVA);
+        alloggioSenzaCodice.getAlloggio().setCodice(null);
+        when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(senzaAlloggio));
+        when(convivenzaRepository.findById("CV-2027-0002")).thenReturn(Optional.of(alloggioSenzaCodice));
+        when(utenteRegistratoRepository.findById(ID_HOST))
+                .thenReturn(Optional.of(utente(ID_HOST, "Marta", "Verdi", Ruolo.HOST)));
+        when(utenteRegistratoRepository.findById(ID_GUEST))
+                .thenReturn(Optional.of(utente(ID_GUEST, "Andrea", "Neri", Ruolo.GUEST)));
+
+        assertErroreTecnico("CV-2027-0001");
+        assertErroreTecnico("CV-2027-0002");
+        verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
+    }
+
+    private void assertErroreTecnico(String codice) {
+        assertThatThrownBy(() -> service.recuperaDettaglio(codice))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(exception -> {
+                    ResponseStatusException errore = (ResponseStatusException) exception;
+                    assertThat(errore.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                    assertThat(errore.getReason()).isEqualTo(
+                            "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi.");
+                });
+    }
+
     // Test aggiuntivo fuori dalla CP: precondizione del caso d'uso (solo Operator autenticato).
     @Test
     void accessoSenzaOperatorVieneRifiutato() {
