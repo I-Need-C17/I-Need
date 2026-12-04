@@ -20,6 +20,8 @@ export default function DettaglioHostView() {
   const [errore, setErrore] = useState('');
   const [conferma, setConferma] = useState('');
   const graduatoria = location.state?.graduatoria;
+  const posizione = graduatoria?.hostIdonei?.findIndex((host) => host.idHost === idHost) ?? -1;
+  const hostInGraduatoria = posizione >= 0 ? graduatoria.hostIdonei[posizione] : null;
 
   useEffect(() => {
     let attivo = true;
@@ -77,6 +79,25 @@ export default function DettaglioHostView() {
                 Disponibile dal {dataItaliana(dettaglio.alloggio.dataInizioDisponibilita)} al{' '}
                 {dataItaliana(dettaglio.alloggio.dataFineDisponibilita)}
               </p>
+            </div>
+          </section>
+          <section className="card mb-4" aria-label="Compatibilità con la richiesta">
+            <div className="card-body">
+              <h2 className="h5">Compatibilità con la richiesta</h2>
+              {hostInGraduatoria ? (
+                <>
+                  <p className="mb-1">
+                    Punteggio di compatibilità: <strong>{Number(hostInGraduatoria.punteggio).toFixed(2)}</strong>
+                  </p>
+                  <p className="mb-0">
+                    Posizione in graduatoria: {posizione + 1} di {graduatoria.hostIdonei.length}
+                  </p>
+                </>
+              ) : (
+                <p className="mb-0 text-muted">
+                  Il punteggio di compatibilità è disponibile nella graduatoria degli Host idonei.
+                </p>
+              )}
             </div>
           </section>
           <section className="card mb-4">

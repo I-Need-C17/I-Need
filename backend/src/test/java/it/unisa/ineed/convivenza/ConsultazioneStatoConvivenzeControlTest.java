@@ -180,6 +180,114 @@ class ConsultazioneStatoConvivenzeControlTest {
                 .andExpect(jsonPath("$.alloggio.zona").value("Navigli"));
     }
 
+    @Test
+    void TC_GC_1_3_filtroPerPeriodoDiInizioDelegaIlFiltroAlService() throws Exception {
+        LocalDate dal = LocalDate.of(2027, 2, 1);
+        LocalDate al = LocalDate.of(2027, 2, 28);
+        when(convivenzaService.filtraConvivenze(null, dal, al, null, null, null, null))
+                .thenReturn(List.of(convivenzaCV0001()));
+
+        mockMvc.perform(get(PERCORSO)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .queryParam("inizioDa", "2027-02-01")
+                        .queryParam("inizioA", "2027-02-28"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].codice").value("CV-2027-0001"))
+                .andExpect(jsonPath("$[0].dataInizio").value("2027-02-01"));
+
+        verify(convivenzaService).filtraConvivenze(null, dal, al, null, null, null, null);
+    }
+
+    @Test
+    void TC_GC_1_4_filtroPerNominativoHostDelegaIlNominativoAlService() throws Exception {
+        when(convivenzaService.filtraConvivenze(null, null, null, null, null, "Marta Verdi", null))
+                .thenReturn(List.of(convivenzaCV0001()));
+
+        mockMvc.perform(get(PERCORSO)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .queryParam("nominativoHost", "Marta Verdi"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].codice").value("CV-2027-0001"))
+                .andExpect(jsonPath("$[0].nomeHost").value("Marta"))
+                .andExpect(jsonPath("$[0].cognomeHost").value("Verdi"));
+
+        verify(convivenzaService).filtraConvivenze(null, null, null, null, null, "Marta Verdi", null);
+    }
+
+    @Test
+    void TC_GC_1_7_filtroPerStatoAttivaRestituisceSoloLeConvivenzeAttive() throws Exception {
+        when(convivenzaService.filtraConvivenze(StatoConvivenza.ATTIVA, null, null, null, null, null, null))
+                .thenReturn(List.of(convivenzaCV0001(), convivenza("CV-2027-0002", "Chiara", "Galli", "Davide",
+                        "Moretti", LocalDate.of(2027, 3, 1), LocalDate.of(2027, 8, 31), StatoConvivenza.ATTIVA)));
+
+        mockMvc.perform(get(PERCORSO)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .queryParam("stato", "ATTIVA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].stato").value("ATTIVA"))
+                .andExpect(jsonPath("$[1].codice").value("CV-2027-0002"))
+                .andExpect(jsonPath("$[1].stato").value("ATTIVA"));
+
+        verify(convivenzaService).filtraConvivenze(StatoConvivenza.ATTIVA, null, null, null, null, null, null);
+    }
+
+    @Test
+    void TC_GC_1_8_filtroPerStatoConclusaEDettaglioDelloStorico() throws Exception {
+        Convivenza conclusa = convivenza("CV-2026-0001", "Giulia", "Bianchi", "Sara", null,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 8, 31), StatoConvivenza.CONCLUSA);
+        when(convivenzaService.filtraConvivenze(StatoConvivenza.CONCLUSA, null, null, null, null, null, null))
+                .thenReturn(List.of(conclusa));
+        when(convivenzaService.recuperaDettaglio("CV-2026-0001")).thenReturn(conclusa);
+
+        mockMvc.perform(get(PERCORSO)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .queryParam("stato", "CONCLUSA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].codice").value("CV-2026-0001"))
+                .andExpect(jsonPath("$[0].stato").value("CONCLUSA"));
+        mockMvc.perform(get(PERCORSO + "/CV-2026-0001")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.convivenza.codice").value("CV-2026-0001"))
+                .andExpect(jsonPath("$.convivenza.stato").value("CONCLUSA"));
+    }
+
+    private static Convivenza convivenzaCV0001() {
+        return convivenza("CV-2027-0001", "Marta", "Verdi", "Andrea", "Neri",
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 7, 31), StatoConvivenza.ATTIVA);
+    }
+
+    private static Convivenza convivenza(String codice, String nomeHost, String cognomeHost, String nomeGuest,
+            String cognomeGuest, LocalDate inizio, LocalDate fine, StatoConvivenza stato) {
+        UtenteRegistrato host = utente(Ruolo.HOST);
+        host.setNome(nomeHost);
+        host.setCognome(cognomeHost);
+        UtenteRegistrato guest = utente(Ruolo.GUEST);
+        guest.setNome(nomeGuest);
+        guest.setCognome(cognomeGuest);
+        AreaGeografica area = new AreaGeografica();
+        area.setCitta("Milano");
+        area.setZona("Città Studi");
+        Alloggio alloggio = new Alloggio();
+        alloggio.setCodice("AL-TEST-" + codice);
+        alloggio.setIndirizzo("Via di prova 1");
+        alloggio.setTipologia("Stanza singola");
+        alloggio.setAreaGeografica(area);
+        Convivenza convivenza = new Convivenza();
+        convivenza.setCodice(codice);
+        convivenza.setHost(host);
+        convivenza.setGuest(guest);
+        convivenza.setAlloggio(alloggio);
+        convivenza.setDataInizio(inizio);
+        convivenza.setDataFinePrevista(fine);
+        convivenza.setStato(stato);
+        return convivenza;
+    }
+
     private static UtenteRegistrato utente(Ruolo ruolo) {
         UtenteRegistrato utente = new UtenteRegistrato();
         utente.setIdUtente("U-" + ruolo.name() + "-GC-TEST");

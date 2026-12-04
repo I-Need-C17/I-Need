@@ -73,7 +73,7 @@ export default function RichiesteAbitativeView() {
       ) : (
         <section aria-label="Elenco richieste abitative">
           {richieste.length === 0 ? (
-            <p className="text-muted">Non hai ancora presentato richieste abitative.</p>
+            <p className="text-muted">Non hai ancora inserito richieste abitative.</p>
           ) : (
             <div className="table-responsive">
               <table className="table table-striped align-middle">

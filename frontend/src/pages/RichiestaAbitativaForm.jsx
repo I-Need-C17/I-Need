@@ -9,6 +9,11 @@ import {
   verificaPresentabilita,
 } from '../services/richiesteAbitativeService.js';
 
+const MESSAGGIO_DATE_CAMPO = 'La data di fine permanenza deve essere successiva alla data di inizio permanenza.';
+const MESSAGGIO_DATE_NON_COERENTI = 'Impossibile creare la richiesta: la data di fine permanenza deve essere '
+  + 'successiva alla data di inizio permanenza. Correggi le date e riprova.';
+const MESSAGGIO_CAMPI_MANCANTI = 'Selezionare città e zona e inserire entrambe le date.';
+
 export default function RichiestaAbitativaForm() {
   const navigate = useNavigate();
   const [aree, setAree] = useState([]);
@@ -72,13 +77,15 @@ export default function RichiestaAbitativaForm() {
     if (!dataFine) {
       errori.dataFine = 'Inserire la data di fine.';
     }
+    const campiMancanti = Object.keys(errori).length > 0;
     if (dataInizio && dataFine && dataFine <= dataInizio) {
-      errori.dataInizio = 'La data di fine deve essere successiva alla data di inizio.';
-      errori.dataFine = 'La data di fine deve essere successiva alla data di inizio.';
+      errori.dataInizio = MESSAGGIO_DATE_CAMPO;
+      errori.dataFine = MESSAGGIO_DATE_CAMPO;
     }
     setErroriCampi(errori);
     if (Object.keys(errori).length > 0) {
-      setErrore('Selezionare città e zona e inserire entrambe le date.');
+      // UC_GR_1 flusso 5.b, SC_GR_2: messaggio specifico quando l'unico errore è il periodo.
+      setErrore(campiMancanti ? MESSAGGIO_CAMPI_MANCANTI : MESSAGGIO_DATE_NON_COERENTI);
       return;
     }
 

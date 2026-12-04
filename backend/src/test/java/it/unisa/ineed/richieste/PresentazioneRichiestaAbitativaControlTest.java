@@ -3,6 +3,7 @@ package it.unisa.ineed.richieste;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -191,6 +192,68 @@ class PresentazioneRichiestaAbitativaControlTest {
                 any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "richiesta non consentita"));
 
+        mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void TC_GR_1_1_richiestaGiaAttivaBloccaLaPresentazione() throws Exception {
+        verificaBloccoDiPresentazione("Hai già una richiesta abitativa attiva.");
+    }
+
+    @Test
+    void TC_GR_1_2_convivenzaAttivaBloccaLaPresentazione() throws Exception {
+        verificaBloccoDiPresentazione("Hai già una convivenza attiva.");
+    }
+
+    @Test
+    void TC_GR_1_3_areaNonSelezionataRisponde400SenzaDelegareAlService() throws Exception {
+        mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messaggio").value("Selezionare un'area geografica."));
+
+        verify(richiestaAbitativaService, never()).creaRichiesta(
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class));
+    }
+
+    @Test
+    void TC_GR_1_5_dataDiFineUgualeAllaDataDiInizioRisponde400() throws Exception {
+        when(richiestaAbitativaService.creaRichiesta(
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new IllegalArgumentException("La data di fine deve essere successiva alla data di inizio."));
+
+        mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-02-01\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(richiestaAbitativaService).creaRichiesta(
+                argThat(guest -> "U-GUEST-01".equals(guest.getIdUtente())),
+                org.mockito.ArgumentMatchers.eq("AREA-MI-NAV"),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)));
+    }
+
+    /**
+     * Frame SG2 e SG3 al livello Control: la presentabilità restituisce il motivo
+     * del blocco e la registrazione è rifiutata con 409 (TCS §2.3, verifica
+     * eseguita all'avvio della presentazione).
+     */
+    private void verificaBloccoDiPresentazione(String motivo) throws Exception {
+        when(richiestaAbitativaService.motivoBloccoPresentazione(any(UtenteRegistrato.class))).thenReturn(motivo);
+        when(richiestaAbitativaService.creaRichiesta(
+                any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new BloccoPresentazioneException(motivo));
+
+        mockMvc.perform(get(PERCORSO + "/presentabilita")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.consentita").value(false))
+                .andExpect(jsonPath("$.motivo").value(motivo));
         mockMvc.perform(post(PERCORSO).header(HttpHeaders.AUTHORIZATION, "Bearer token-guest")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaId\":\"AREA-MI-NAV\",\"dataInizio\":\"2027-02-01\",\"dataFine\":\"2027-06-30\"}"))

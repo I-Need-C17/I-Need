@@ -1,6 +1,7 @@
 package it.unisa.ineed.matching;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -176,6 +178,72 @@ class AvvioPropostaAbbinamentoControlTest {
                 .andExpect(jsonPath("$.esitoGuest").value("IN_ATTESA"))
                 .andExpect(jsonPath("$.idOperator").value("U-OP-01"));
         verify(propostaAbbinamentoService).avviaProposta("RA-2027-0001", "U-HOST-01", operator);
+    }
+
+    @Test
+    void TC_GM_1_10_graduatoriaOrdinataEInvioAlPrimoHost() throws Exception {
+        verificaGraduatoriaConDueHostOrdinati();
+
+        inviaPropostaA("U-HOST-01");
+
+        verify(propostaAbbinamentoService).avviaProposta("RA-2027-0001", "U-HOST-01", operator);
+        verify(propostaAbbinamentoService, never()).avviaProposta("RA-2027-0001", "U-HOST-05", operator);
+    }
+
+    @Test
+    void TC_GM_1_11_consultazioneDiPiuDettagliEInvioAlSecondoHost() throws Exception {
+        verificaGraduatoriaConDueHostOrdinati();
+        for (String idHost : List.of("U-HOST-01", "U-HOST-05")) {
+            when(propostaAbbinamentoService.recuperaDettaglioHostIdoneo("RA-2027-0001", idHost))
+                    .thenReturn(new DettaglioHostDTO(idHost, "Test", "Account", idHost + "@example.test",
+                            LocalDate.of(1990, 5, 14), null, List.of()));
+            mockMvc.perform(get(PERCORSO + "/richieste/RA-2027-0001/host/" + idHost)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.idHost").value(idHost));
+        }
+
+        inviaPropostaA("U-HOST-05");
+
+        verify(propostaAbbinamentoService).avviaProposta("RA-2027-0001", "U-HOST-05", operator);
+        verify(propostaAbbinamentoService, never()).avviaProposta("RA-2027-0001", "U-HOST-01", operator);
+    }
+
+    /** Graduatoria HI4 con risposte controllate: Emanuele Russo (0,87) prima di Paolo Ferri (0,72). */
+    private void verificaGraduatoriaConDueHostOrdinati() throws Exception {
+        RichiestaAbitativa richiesta = richiesta(StatoRichiesta.ATTIVA);
+        when(richiestaAbitativaService.recuperaRichiesta("RA-2027-0001")).thenReturn(richiesta);
+        Map<UtenteRegistrato, Double> graduatoria = new LinkedHashMap<>();
+        graduatoria.put(utente("U-HOST-01", Ruolo.HOST), 0.87);
+        graduatoria.put(utente("U-HOST-05", Ruolo.HOST), 0.72);
+        when(matchingService.avviaRicercaHost(richiesta)).thenReturn(graduatoria);
+
+        mockMvc.perform(get(PERCORSO + "/richieste/RA-2027-0001/host-idonei")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hostIdonei.length()").value(2))
+                .andExpect(jsonPath("$.hostIdonei[0].idHost").value("U-HOST-01"))
+                .andExpect(jsonPath("$.hostIdonei[0].punteggio").value(0.87))
+                .andExpect(jsonPath("$.hostIdonei[1].idHost").value("U-HOST-05"))
+                .andExpect(jsonPath("$.hostIdonei[1].punteggio").value(0.72));
+    }
+
+    private void inviaPropostaA(String idHost) throws Exception {
+        RichiestaAbitativa richiesta = richiesta(StatoRichiesta.ATTIVA);
+        PropostaAbbinamento proposta = new PropostaAbbinamento(utente(idHost, Ruolo.HOST), richiesta, operator);
+        proposta.setCodice("PA-2027-0006");
+        proposta.setStato(StatoProposta.IN_ATTESA_RISPOSTA);
+        proposta.setEsitoHost(EsitoRisposta.IN_ATTESA);
+        proposta.setEsitoGuest(EsitoRisposta.IN_ATTESA);
+        when(propostaAbbinamentoService.avviaProposta("RA-2027-0001", idHost, operator)).thenReturn(proposta);
+
+        mockMvc.perform(post(PERCORSO + "/proposte")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-operator")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codiceRichiesta\":\"RA-2027-0001\",\"idHost\":\"" + idHost + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stato").value("IN_ATTESA_RISPOSTA"))
+                .andExpect(jsonPath("$.idHost").value(idHost));
     }
 
     @Test

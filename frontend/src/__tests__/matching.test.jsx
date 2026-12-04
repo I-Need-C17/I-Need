@@ -147,7 +147,16 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-01');
   });
 
-  it('TC_GM_1.10: ordina gli Host per punteggio e invia la proposta al primo Host', async () => {
+  it('TC_GM_1.10: consulta il dettaglio del primo Host con i fattori di compatibilità e gli invia la proposta', async () => {
+    const dettaglioPrimoHost = {
+      ...DETTAGLIO,
+      idHost: 'U-HOST-01',
+      nome: 'Emanuele',
+      cognome: 'Russo',
+      email: 'emanuele.russo@example.test',
+      alloggio: { ...DETTAGLIO.alloggio, codice: 'AL-2027-0001', tipologia: 'Stanza singola' },
+    };
+    recuperaDettaglioHost.mockResolvedValue(dettaglioPrimoHost);
     apri('/operator/richieste/RA-2027-0001');
 
     const righe = await screen.findAllByRole('row');
@@ -156,12 +165,30 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(within(righe[2]).getByText('Paolo Ferri')).toBeInTheDocument();
     expect(within(righe[2]).getByText('0.72')).toBeInTheDocument();
 
-    fireEvent.click(within(righe[1]).getByRole('button', {
-      name: 'Invia proposta di abbinamento',
-    }));
+    fireEvent.click(within(righe[1]).getByRole('link', { name: 'Visualizza dettaglio' }));
+    expect(await screen.findByText('Emanuele Russo')).toBeInTheDocument();
+    expect(screen.getByText('Alloggio AL-2027-0001')).toBeInTheDocument();
+    expect(screen.getByText('Milano, Navigli')).toBeInTheDocument();
+    const compatibilita = screen.getByRole('region', { name: 'Compatibilità con la richiesta' });
+    expect(within(compatibilita).getByText('0.87')).toBeInTheDocument();
+    expect(within(compatibilita).getByText('Posizione in graduatoria: 1 di 2')).toBeInTheDocument();
+    expect(screen.getByText('Non fumatore')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invia proposta di abbinamento' }));
     expect(await screen.findByText(/Proposta PA-2027-0006 inviata con successo/))
       .toBeInTheDocument();
+    expect(inviaProposta).toHaveBeenCalledTimes(1);
     expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-01');
+  });
+
+  // Test aggiuntivo, fuori CP: dettaglio aperto senza passare dalla graduatoria (per esempio dopo un ricaricamento).
+  it('dettaglio Host senza graduatoria: indica dove consultare il punteggio di compatibilità', async () => {
+    apri('/operator/richieste/RA-2027-0001/host/U-HOST-05');
+
+    const compatibilita = await screen.findByRole('region', { name: 'Compatibilità con la richiesta' });
+    expect(within(compatibilita)
+      .getByText('Il punteggio di compatibilità è disponibile nella graduatoria degli Host idonei.'))
+      .toBeInTheDocument();
   });
 
   it('TC_GM_1.11: consulta il dettaglio del primo Host, torna alla graduatoria e invia la proposta al secondo Host dal suo dettaglio', async () => {

@@ -1,0 +1,182 @@
+# =============================================================================
+# I-Need - Ambiente di test per il collaudo di sistema (issue #49)
+#
+# Stack separato da sviluppo e dimostrazione (TP §8.3, TCS §2.4): progetto
+# Compose "ineed-test", volumi e rete propri, database ineed_test con l'utente
+# applicativo ineed_test (non superutente, per le procedure REVOKE/GRANT dei
+# frame ST2) e porte su loopback diverse da quelle di compose.yml.
+#
+# Avvio, dalla root della repository (variabili in .env.test, vedi .env.test.example):
+#   docker compose -f compose.test.yml --env-file .env.test up -d --build --wait
+#
+# Guida completa: docs/test/collaudo/README.md
+# =============================================================================
+name: ineed-test
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      # Superutente usato solo dal tester (ripristino dei dataset, REVOKE/GRANT, query di verifica).
+      POSTGRES_USER: ${INEED_TEST_DB_ADMIN_USER:-ineed_admin}
+      POSTGRES_PASSWORD: ${INEED_TEST_DB_ADMIN_PASSWORD:?Impostare INEED_TEST_DB_ADMIN_PASSWORD in .env.test}
+      POSTGRES_DB: postgres
+      # Utente applicativo e database di test, creati da test-env/db-init al primo avvio.
+      INEED_TEST_DB_USER: ineed_test
+      INEED_TEST_DB_NAME: ineed_test
+      INEED_TEST_DB_PASSWORD: ${INEED_TEST_DB_PASSWORD:?Impostare INEED_TEST_DB_PASSWORD in .env.test}
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+      - ./test-env/db-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${INEED_TEST_DB_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d ineed_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - ineed-network
+
+  ai-service:
+    build:
+      context: ./ai-service
+    restart: unless-stopped
+    mem_reservation: 2g
+    environment:
+      HF_HOME: /cache/huggingface
+      AI_MODEL_NAME: ${AI_MODEL_NAME:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+    volumes:
+      - hf_model_cache_test:/cache/huggingface
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - ineed-network
+
+  # Server HTTP simulato del Modulo AI (TP §6.4, TCS §2.6, scelta MA2): risponde
+  # alla POST con un JSON non conforme al contratto. Il backend lo usa solo se
+  # avviato con INEED_TEST_AI_URL=http://ai-simulato:8000 (procedura di TC_GM_1.6).
+  ai-simulato:
+    image: python:3.11-slim
+    restart: unless-stopped
+    command: ["python", "/srv/ai-simulato/server.py"]
+    volumes:
+      - ./test-env/ai-simulato:/srv/ai-simulato:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ineed-network
+
+  # Intermediario registrante (TCS §2.6, oracolo di TC_GM_1.10, RNF_IN_1): il backend
+  # chiama questo servizio, che inoltra senza modifiche ogni richiesta al Modulo AI
+  # reale e registra richiesta e risposta. Il test di sistema le legge su
+  # http://127.0.0.1:${INEED_TEST_AI_CATTURA_PORT:-58000}/cattura (solo loopback).
+  ai-intermediario:
+    image: python:3.11-slim
+    restart: unless-stopped
+    command: ["python", "/srv/ai-intermediario/server.py"]
+    environment:
+      INEED_AI_DESTINAZIONE: http://ai-service:8000
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    volumes:
+      - ./test-env/ai-intermediario:/srv/ai-intermediario:ro
+    ports:
+      - "127.0.0.1:${INEED_TEST_AI_CATTURA_PORT:-58000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/cattura')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ineed-network
+
+  backend-api:
+    build:
+      context: ./backend
+    # Le immagini eclipse-temurin:17-*-alpine del Dockerfile esistono solo per
+    # linux/amd64: sui Mac con chip Apple il backend di test gira in emulazione
+    # (Rosetta in Docker Desktop), senza modificare il Dockerfile approvato.
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+      ai-simulato:
+        condition: service_healthy
+      ai-intermediario:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ineed_test
+      SPRING_DATASOURCE_USERNAME: ineed_test
+      SPRING_DATASOURCE_PASSWORD: ${INEED_TEST_DB_PASSWORD:?Impostare INEED_TEST_DB_PASSWORD in .env.test}
+      JWT_SECRET: ${INEED_TEST_JWT_SECRET:?Impostare INEED_TEST_JWT_SECRET in .env.test}
+      # Modulo AI reale tramite l'intermediario registrante per default;
+      # server simulato solo per la procedura MA2.
+      AI_SERVICE_URL: ${INEED_TEST_AI_URL:-http://ai-intermediario:8000}
+      # Database di test dedicato: lo schema è generato da Hibernate all'avvio.
+      JPA_DDL_AUTO: update
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - ineed-network
+
+  frontend-web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${INEED_TEST_HTTPS_PORT:-8443}:443"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -qO- https://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ineed-network
+
+volumes:
+  postgres_test_data:
+  hf_model_cache_test:
+
+networks:
+  ineed-network:
+    name: ineed-test-network
+    driver: bridge
