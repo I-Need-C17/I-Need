@@ -39,6 +39,8 @@ set -a
 . ./.env.test
 set +a
 mkdir -p "$ESITI"
+# Report ed evidenze di esecuzioni precedenti non devono confondersi con questa.
+rm -rf backend/target/system-test-reports backend/target/system-test-evidenze
 { echo "commit: $(git rev-parse HEAD 2>/dev/null || echo n/d)"; echo "inizio: $(date)";
   java -version 2>&1 | head -1; docker --version; } > "$ESITI/ambiente.txt"
 
@@ -76,6 +78,7 @@ PY
 
 for browser in "${BROWSER[@]}"; do
     echo "== Test di sistema su $browser (Modulo AI reale)"
+    rm -rf backend/target/system-test-reports/"$browser"
     (cd backend && ./mvnw -B -P collaudo test -Dineed.system.browser="$browser") \
         > "$ESITI/maven-$browser-reale.log" 2>&1
     echo "   esito Maven: $? (dettagli in $ESITI/maven-$browser-reale.log)"
@@ -87,6 +90,7 @@ INEED_TEST_AI_URL=http://ai-simulato:8000 "${COMPOSE[@]}" up -d --wait backend-a
     || errore "backend non riavviato con il server simulato."
 for browser in "${BROWSER[@]}"; do
     echo "== TC_GM_1.6 su $browser (Modulo AI simulato)"
+    rm -rf backend/target/system-test-reports/"$browser"
     (cd backend && ./mvnw -B -P collaudo test -Dineed.system.browser="$browser" \
         -Dineed.system.modulo-ai=simulato -Dtest='AvvioPropostaSystemTest#TC_GM_1_6*') \
         > "$ESITI/maven-$browser-ma2.log" 2>&1
