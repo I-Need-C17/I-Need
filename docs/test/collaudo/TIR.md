@@ -7,7 +7,7 @@
 | Voce | Valore |
 |---|---|
 | Identificativo | C17_TIR |
-| Revisione del software collaudata | `85c535dd823d96463f7e49bdc9a1d11ec673c114` (branch `49-task-integrazione-verifica-e-validazione-del-sistema`), da clone Git: riportata in `collaudo-esiti/20261204-190534/ambiente.txt`. Comprende applicazione, test di sistema, `collaudo.sh` e verifica di completezza; il commit che aggiorna TIR e TSR modifica solo `docs/test/collaudo/` |
+| Revisione del software collaudata | `85c535dd823d96463f7e49bdc9a1d11ec673c114` (branch `49-task-integrazione-verifica-e-validazione-del-sistema`), da clone Git: riportata in `collaudo-esiti/20261204-190534/ambiente.txt`. Comprende applicazione, test di sistema, `collaudo.sh` e verifica di completezza; i commit successivi modificano solo `docs/test/collaudo/` e la verifica di completezza `test-env/verifica/verifica_esiti.py` (estesa alle misure PR_P1 e rieseguita sugli esiti di `20261204-190534` con esito positivo) |
 | Ambiente | `compose.test.yml` (stack `ineed-test`), Modulo AI reale raggiunto tramite l'intermediario registrante `ai-intermediario`; server simulato solo per TC_GM_1.6 |
 | Browser e versioni | Google Chrome 158.0.8127.108 (arm64; 158.0.8127.91 nelle esecuzioni fino alle 17:38); Mozilla Firefox 161.0.1 (aarch64) (Selenium WebDriver 4.25.0, esecuzione headless); macOS su Apple Silicon, Docker 29.10.1, OpenJDK 17.0.21.1 |
 | Periodo di esecuzione | 04/12/2026, 16:41–19:15 ora italiana (CET, UTC+1). Esecuzione finale: 19:05–19:15 CET (18:05–18:15 UTC), cartella `collaudo-esiti/20261204-190534/`. Tutti gli orari di questo report sono in CET |
