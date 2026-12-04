@@ -46,6 +46,34 @@ echo "== Avvio dello stack di test (il primo avvio scarica il modello AI)"
 INEED_TEST_AI_URL=http://ai-service:8000 "${COMPOSE[@]}" up -d --build --wait \
     || errore "stack di test non avviato: vedere '${COMPOSE[*]} logs'."
 
+# Il servizio AI carica il modello alla prima richiesta (download e caricamento
+# superano il timeout di lettura di ModuloAIAdapter): lo si prepara prima dei test.
+echo "== Preparazione del Modulo AI (download e caricamento del modello)"
+"${COMPOSE[@]}" exec -T ai-service python - <<'PY' || errore "Modulo AI non pronto."
+import json
+import time
+import urllib.request
+
+corpo = json.dumps({
+    "domande": [{"idDomanda": "D-04", "testo": "Abitudini quotidiane", "opzioni": []}],
+    "risposteHost": [{"idDomanda": "D-04", "valore": "Lavoro da casa e cucino la sera."}],
+    "risposteGuest": [{"idDomanda": "D-04", "valore": "Studio in casa il pomeriggio."}],
+}).encode("utf-8")
+for tentativo in range(60):
+    try:
+        richiesta = urllib.request.Request(
+            "http://127.0.0.1:8000/api/v1/compatibility", data=corpo,
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(richiesta, timeout=600) as risposta:
+            print("Modulo AI pronto:", risposta.read().decode("utf-8"))
+            break
+    except Exception as errore:
+        print("In attesa del modello:", errore)
+        time.sleep(10)
+else:
+    raise SystemExit(1)
+PY
+
 for browser in "${BROWSER[@]}"; do
     echo "== Test di sistema su $browser (Modulo AI reale)"
     (cd backend && ./mvnw -B -P collaudo test -Dineed.system.browser="$browser") \

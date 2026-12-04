@@ -70,11 +70,15 @@ Proprietà disponibili, tutte con un valore predefinito nel profilo:
 | `ineed.system.headless` | `true` | `false` per vedere il browser durante l'esecuzione |
 | `ineed.system.url` | `https://localhost:8443` | Frontend dello stack di test |
 | `ineed.system.db.url` | `jdbc:postgresql://localhost:55432/ineed_test` | Database di test |
-| `ineed.system.modulo-ai` | `reale` | `simulato` solo per la procedura MA2 (§4.2) |
+| `ineed.system.modulo-ai` | `reale` | `simulato` solo per la procedura MA2 (§4.3) |
 
 Per eseguire una sola suite o un solo test case: `-Dtest=AvvioPropostaSystemTest` oppure `-Dtest='AvvioPropostaSystemTest#TC_GM_1_10*'`.
 
-### 4.1 Procedure automatizzate
+### 4.1 Preparazione del Modulo AI
+
+Il servizio AI carica il modello alla prima richiesta di compatibilità. Al primo avvio questo include il download del modello e supera il timeout di lettura di `ModuloAIAdapter` (8 secondi): senza preparazione i primi test di TC_GM_1 riceverebbero «Impossibile calcolare la compatibilità». `collaudo.sh` invia perciò una richiesta di compatibilità al servizio prima dei test e attende che il modello sia caricato. Lanciando i comandi a mano, inviare la stessa richiesta (vedi lo script) prima di `mvnw`. Anche le misure PR_P1 si riferiscono quindi al servizio con il modello già caricato: va riportato tra le varianze del TSR.
+
+### 4.2 Procedure automatizzate
 
 Ogni test case:
 
@@ -92,7 +96,7 @@ Sono automatizzate anche le procedure speciali delle schede:
 - **chiamate dirette all'API REST** (TC_GA_1.1, TC_GM_1.1, TC_GM_2.1, TC_GM_2.2): eseguite dal browser con il token JWT della sessione;
 - **PR_P1 per RNF_P_1** (metodi `PR_P1_TC_GM_1_9…`, `PR_P1_TC_GM_1_10…`, `PR_P1_TC_GM_1_11…`): 5 misure per frame tra il clic su «Cerca Host idonei» e la comparsa della graduatoria, con il dataset ripristinato prima di ogni ripetizione. I tempi sono in `PR_P1.csv`.
 
-### 4.2 Procedura MA2 (TC_GM_1.6)
+### 4.3 Procedura MA2 (TC_GM_1.6)
 
 TC_GM_1.6 richiede il backend collegato al server simulato. Gli altri frame di TC_GM_1 che calcolano una graduatoria richiedono il Modulo AI reale e vengono saltati in questa configurazione: un test saltato non è superato, va eseguito nell'altra configurazione.
 
@@ -109,7 +113,7 @@ Ripetere i comandi con `-Dineed.system.browser=firefox`.
 | Evidenza | Percorso |
 |---|---|
 | Esiti JUnit per browser | `backend/target/system-test-reports/<browser>/TEST-*.xml` |
-| Screenshot di ogni test case, con l'esito nel nome | `backend/target/system-test-evidenze/<browser>/<Classe>.<metodo>-<SUPERATO\|FALLITO>.png` |
+| Screenshot di ogni test case, con l'esito nel nome | `backend/target/system-test-evidenze/<browser>/<Classe>.<metodo>-<SUPERATO\|FALLITO\|SALTATO>.png` |
 | Misure PR_P1 | `backend/target/system-test-evidenze/<browser>/PR_P1.csv` |
 
 Nel TIR riportare per ogni test case la revisione collaudata (commit), il browser e i percorsi delle evidenze. `target/` non è versionato: archiviare le evidenze insieme ai report.
