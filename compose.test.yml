@@ -90,6 +90,10 @@ services:
   backend-api:
     build:
       context: ./backend
+    # Le immagini eclipse-temurin:17-*-alpine del Dockerfile esistono solo per
+    # linux/amd64: sui Mac con chip Apple il backend di test gira in emulazione
+    # (Rosetta in Docker Desktop), senza modificare il Dockerfile approvato.
+    platform: linux/amd64
     restart: unless-stopped
     depends_on:
       db:

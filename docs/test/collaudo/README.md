@@ -18,6 +18,7 @@ Cypress non è usato. I test di sistema non sono eseguiti dalla CI ordinaria: ri
 ## 2. Prerequisiti
 
 - Docker e Docker Compose (ultima versione stabile), con almeno 4 GB di RAM disponibili per lo stack.
+- Sui Mac con chip Apple il backend di test è eseguito come `linux/amd64`, perché le immagini `eclipse-temurin:17-*-alpine` non esistono per arm64. In Docker Desktop lasciare attiva l'opzione «Use Rosetta for x86_64/amd64 emulation on Apple Silicon» (Settings → General): la prima build del backend è più lenta.
 - Java 17 e il Maven Wrapper del backend.
 - Google Chrome e Mozilla Firefox, ultima versione stabile (RNF_I_1). Selenium Manager scarica il driver adatto al browser installato, quindi al primo avvio serve l'accesso a Internet.
 - Accesso a Internet al primo avvio del servizio AI per scaricare il modello `paraphrase-multilingual-MiniLM-L12-v2` nel volume `hf_model_cache_test`.
