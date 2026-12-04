@@ -213,6 +213,26 @@ class RegistrazioneAlloggioControlTest {
     }
 
     @Test
+    void TC_GA_1_4_dataDiFineUgualeAllaDataDiInizioRisponde400SenzaRegistrare() throws Exception {
+        when(alloggioService.creaAlloggio(
+                any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))
+                .thenThrow(new DatiAlloggioNonValidiException(
+                        List.of("La data di fine deve essere successiva alla data di inizio.")));
+
+        mockMvc.perform(post("/api/v1/abitazione")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-host")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(richiestaValida().replace("2027-06-30", "2027-02-01")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messaggio").value("La data di fine deve essere successiva alla data di inizio."));
+
+        verify(alloggioService).creaAlloggio(
+                any(), anyString(), anyString(), anyString(),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)),
+                org.mockito.ArgumentMatchers.eq(LocalDate.of(2027, 2, 1)));
+    }
+
+    @Test
     void TC_GA_1_1_hostConAlloggioGiaRegistratoRiceve409() throws Exception {
         when(alloggioService.creaAlloggio(
                 any(), anyString(), anyString(), anyString(), any(LocalDate.class), any(LocalDate.class)))

@@ -1,0 +1,123 @@
+package it.unisa.ineed.system;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
+import java.util.Objects;
+
+import javax.sql.DataSource;
+
+import org.openqa.selenium.support.ui.FluentWait;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import it.unisa.ineed.dataset.CaricatoreDataset;
+import it.unisa.ineed.dataset.CaricatoreDataset.ScriptSetup;
+import it.unisa.ineed.dataset.CaricatoreDataset.SuiteTest;
+
+/**
+ * Accesso del tester al database di test ineed_test (TCS §2.4–§2.6): ripristino
+ * del dataset della suite con gli script versionati della issue #40, query di
+ * sola lettura per lo stato finale e revoca temporanea dei permessi di scrittura
+ * all'utente applicativo ineed_test per i frame ST2. Usa il superutente del
+ * database di test definito in compose.test.yml.
+ */
+final class DatabaseDiTest {
+
+    /**
+     * Permessi revocati nei frame ST2 a livello di sistema (TCS §2.6): le letture
+     * restano possibili e il guasto avviene nel salvataggio.
+     */
+    enum PermessoRevocabile {
+        /** TC_GR_1.6. */
+        INSERT_RICHIESTA_ABITATIVA("REVOKE INSERT ON richiesta_abitativa FROM ineed_test"),
+        /** TC_GA_1.5. */
+        INSERT_ALLOGGIO("REVOKE INSERT ON alloggio FROM ineed_test"),
+        /** TC_GM_1.7. */
+        INSERT_PROPOSTA_ABBINAMENTO("REVOKE INSERT ON proposta_abbinamento FROM ineed_test"),
+        /** TC_GM_2.3. */
+        UPDATE_PROPOSTA_ABBINAMENTO("REVOKE UPDATE ON proposta_abbinamento FROM ineed_test");
+
+        private final String revoca;
+
+        PermessoRevocabile(String revoca) {
+            this.revoca = revoca;
+        }
+    }
+
+    private static final String RIPRISTINO_PERMESSI =
+            "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ineed_test";
+
+    private final DataSource dataSource;
+
+    DatabaseDiTest(ConfigurazioneCollaudo configurazione) {
+        DriverManagerDataSource sorgente = new DriverManagerDataSource(
+                configurazione.urlDatabase(),
+                configurazione.utenteAmministratore(),
+                configurazione.passwordAmministratore());
+        sorgente.setDriverClassName("org.postgresql.Driver");
+        this.dataSource = sorgente;
+    }
+
+    /** Svuota il database e carica il dataset comune e quello della suite (TCS §2.5). */
+    void ripristinaSuite(SuiteTest suite) {
+        new CaricatoreDataset(dataSource).ripristinaSuite(suite);
+    }
+
+    /** Applica uno script di setup di TC_GM_1 (setup_IP2.sql, setup_IP3.sql, setup_HI3.sql). */
+    void eseguiSetup(ScriptSetup setup) {
+        new CaricatoreDataset(dataSource).eseguiSetup(setup);
+    }
+
+    /** Revoca un permesso di scrittura all'utente ineed_test (procedura ST2). */
+    void revoca(PermessoRevocabile permesso) {
+        esegui(permesso.revoca);
+    }
+
+    /** Ripristina tutti i permessi di ineed_test sulle tabelle (GRANT dopo la procedura ST2). */
+    void ripristinaPermessi() {
+        esegui(RIPRISTINO_PERMESSI);
+    }
+
+    /** Numero restituito da una query di conteggio di sola lettura. */
+    long conta(String query, Object... parametri) {
+        String valore = valore(query, parametri);
+        return valore == null ? 0 : Long.parseLong(valore);
+    }
+
+    /** Primo valore della prima riga di una query di sola lettura, o null se non ci sono righe. */
+    String valore(String query, Object... parametri) {
+        try (Connection connessione = dataSource.getConnection();
+                PreparedStatement istruzione = connessione.prepareStatement(query)) {
+            connessione.setReadOnly(true);
+            for (int indice = 0; indice < parametri.length; indice++) {
+                istruzione.setObject(indice + 1, parametri[indice]);
+            }
+            try (ResultSet risultato = istruzione.executeQuery()) {
+                return risultato.next() ? risultato.getString(1) : null;
+            }
+        } catch (SQLException errore) {
+            throw new IllegalStateException("Query di verifica non riuscita: " + query, errore);
+        }
+    }
+
+    /** Attende che il database torni raggiungibile, per esempio dopo il riavvio del container. */
+    void attendiDisponibilita(Duration attesaMassima) {
+        new FluentWait<>(dataSource)
+                .withTimeout(attesaMassima)
+                .pollingEvery(Duration.ofSeconds(2))
+                .ignoring(IllegalStateException.class)
+                .until(sorgente -> Objects.equals(valore("select 1"), "1"));
+    }
+
+    private void esegui(String istruzioneSql) {
+        try (Connection connessione = dataSource.getConnection();
+                Statement istruzione = connessione.createStatement()) {
+            istruzione.execute(istruzioneSql);
+        } catch (SQLException errore) {
+            throw new IllegalStateException("Istruzione non riuscita sul database di test: " + istruzioneSql, errore);
+        }
+    }
+}

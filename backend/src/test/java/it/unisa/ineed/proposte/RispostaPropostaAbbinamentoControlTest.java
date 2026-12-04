@@ -1,5 +1,6 @@
 package it.unisa.ineed.proposte;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -264,6 +266,66 @@ class RispostaPropostaAbbinamentoControlTest {
 
         verify(autenticazioneService).getUtenteAutenticato("token-host");
         verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
+    }
+
+    @Test
+    void TC_GM_2_7_guestAccettaPerPrimoSenzaAttivareLaConvivenza() throws Exception {
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio(host));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/accetta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.convivenzaAttivata").value(false))
+                .andExpect(jsonPath("$.dettaglio.proposta.stato").value("IN_ATTESA_RISPOSTA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoHost").value("IN_ATTESA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoGuest").value("ACCETTATA"))
+                .andExpect(jsonPath("$.riepilogoConvivenza").doesNotExist());
+
+        verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
+        verify(convivenzaRepository, never()).saveAndFlush(any(Convivenza.class));
+    }
+
+    @Test
+    void TC_GM_2_8_guestRifiutaPerPrimoEChiudeLaProposta() throws Exception {
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenAnswer(invocazione -> invocazione.getArgument(0));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio(host));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/rifiuta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.convivenzaAttivata").value(false))
+                .andExpect(jsonPath("$.dettaglio.proposta.stato").value("RIFIUTATA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoHost").value("IN_ATTESA"))
+                .andExpect(jsonPath("$.dettaglio.proposta.esitoGuest").value("RIFIUTATA"))
+                .andExpect(jsonPath("$.dettaglio.puoRispondere").value(false));
+
+        verify(propostaAbbinamentoRepository).saveAndFlush(proposta);
+        verify(convivenzaRepository, never()).saveAndFlush(any(Convivenza.class));
+    }
+
+    @Test
+    void TC_GM_2_3_erroreTecnicoNellaRegistrazioneDellaRispostaRestituisce500() throws Exception {
+        proposta.setEsitoHost(EsitoRisposta.ACCETTATA);
+        when(propostaAbbinamentoRepository.findById("PA-2027-0005"))
+                .thenReturn(Optional.of(proposta));
+        when(propostaAbbinamentoRepository.saveAndFlush(any(PropostaAbbinamento.class)))
+                .thenThrow(new DataAccessResourceFailureException("database non disponibile"));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio(host));
+
+        mockMvc.perform(post("/api/v1/matching/proposte/PA-2027-0005/accetta")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-guest"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.messaggio", containsString("Riprova")));
+
+        verify(convivenzaRepository, never()).saveAndFlush(any(Convivenza.class));
+        verify(richiestaAbitativaService, never()).segnaAbbinata(any(RichiestaAbitativa.class));
     }
 
     @Test

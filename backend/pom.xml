@@ -21,6 +21,7 @@
         <java.version>17</java.version>
         <jjwt.version>0.12.6</jjwt.version>
         <jacoco.version>0.8.12</jacoco.version>
+        <selenium.version>4.25.0</selenium.version>
     </properties>
 
     <dependencies>
@@ -79,6 +80,13 @@
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Test di sistema (issue #49, TP §6.3 fase 7): eseguiti solo con il profilo "collaudo". -->
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>${selenium.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -91,6 +99,13 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- I test di sistema Selenium richiedono lo stack di compose.test.yml:
+                         esclusi dalla CI ordinaria, si eseguono con il profilo "collaudo". -->
+                    <excludes>
+                        <exclude>**/system/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -126,4 +141,50 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            Collaudo di sistema (issue #49): esegue solo i test Selenium di
+            src/test/java/it/unisa/ineed/system/ sullo stack di compose.test.yml.
+            Uso: ./mvnw -B -P collaudo test -Dineed.system.browser=chrome|firefox
+            Guida: docs/test/collaudo/README.md
+        -->
+        <profile>
+            <id>collaudo</id>
+            <properties>
+                <ineed.system.url>https://localhost:8443</ineed.system.url>
+                <ineed.system.browser>chrome</ineed.system.browser>
+                <ineed.system.headless>true</ineed.system.headless>
+                <ineed.system.modulo-ai>reale</ineed.system.modulo-ai>
+                <ineed.system.db.url>jdbc:postgresql://localhost:55432/ineed_test</ineed.system.db.url>
+                <ineed.system.db.admin-user>ineed_admin</ineed.system.db.admin-user>
+                <ineed.system.compose-file>${project.basedir}/../compose.test.yml</ineed.system.compose-file>
+                <ineed.system.evidenze>${project.build.directory}/system-test-evidenze</ineed.system.evidenze>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration combine.self="override">
+                            <includes>
+                                <include>**/system/**/*SystemTest.java</include>
+                            </includes>
+                            <reportsDirectory>${project.build.directory}/system-test-reports/${ineed.system.browser}</reportsDirectory>
+                            <systemPropertyVariables>
+                                <ineed.system.url>${ineed.system.url}</ineed.system.url>
+                                <ineed.system.browser>${ineed.system.browser}</ineed.system.browser>
+                                <ineed.system.headless>${ineed.system.headless}</ineed.system.headless>
+                                <ineed.system.modulo-ai>${ineed.system.modulo-ai}</ineed.system.modulo-ai>
+                                <ineed.system.db.url>${ineed.system.db.url}</ineed.system.db.url>
+                                <ineed.system.db.admin-user>${ineed.system.db.admin-user}</ineed.system.db.admin-user>
+                                <ineed.system.compose-file>${ineed.system.compose-file}</ineed.system.compose-file>
+                                <ineed.system.evidenze>${ineed.system.evidenze}</ineed.system.evidenze>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

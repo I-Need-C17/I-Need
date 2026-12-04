@@ -88,6 +88,10 @@ Per abilitare l'analisi, creare il progetto I-Need in SonarQube Cloud e configur
 
 Non versionare token o chiavi personali. Dopo aver configurato il progetto e le credenziali, avviare una CI ordinaria (push oppure Actions > CI > Run workflow) per ottenere un'analisi effettiva dopo il merge del workflow in `main`. Con `sonar.qualitygate.wait=true`, errori di analisi e Quality Gate negativo rendono fallito il workflow SonarQube Cloud e sono visibili nei log e nel riepilogo; non fanno parte del job né del check obbligatorio `repository-checks`, e non aggiungono condizioni di merge. L'esito del Quality Gate resta quindi informativo. Il workflow analizza i push e le CI ordinarie avviate tramite `workflow_dispatch` del repository; la decorazione automatica delle Pull Request dipende dal collegamento GitHub e dalle funzionalità del piano SonarQube Cloud adottato e va verificata nel progetto.
 
+### Collaudo di sistema (Selenium)
+
+I 44 test case di sistema della TCS sono automatizzati con Selenium WebDriver 4 in `backend/src/test/java/it/unisa/ineed/system/`. Girano su un ambiente di test isolato ([`compose.test.yml`](compose.test.yml), variabili in `.env.test` da [`.env.test.example`](.env.test.example)) con il profilo Maven `collaudo` (`./mvnw -B -P collaudo test -Dineed.system.browser=chrome|firefox`). La CI ordinaria li compila ma non li esegue. Procedure, evidenze e modelli di TIR e TSR sono in [docs/test/collaudo/](docs/test/collaudo/README.md).
+
 Le verifiche che richiedono l'avvio completo dello stack Docker Compose, il caricamento del modello NLP e l'inferenza reale sono eseguite localmente dai Team Member quando pertinenti alle modifiche introdotte, prima del push. Riportare nella PR i comandi utilizzati, gli esiti e le eventuali verifiche non svolte. La CI automatizzata non deve scaricare né caricare il modello NLP. Il volume Compose `hf_model_cache` persiste fra i riavvii locali.
 
 ### Verifica tecnica del modello AI
