@@ -62,6 +62,7 @@ class UtenteRegistratoRepository <<repository>> {
   + findById(id: String): Optional<UtenteRegistrato>
   + findByEmail(email: String): Optional<UtenteRegistrato>
   + findByRuolo(ruolo: Ruolo): List<UtenteRegistrato>
+  + findByIdForUpdate(id: String): Optional<UtenteRegistrato>
 }
 
 class UtenteRegistrato <<entity>> {

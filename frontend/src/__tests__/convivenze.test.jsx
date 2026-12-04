@@ -44,7 +44,7 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
 
   afterEach(cleanup);
 
-  it('mantiene i nominativi cercati, mostra risultati vuoti e consente di reimpostare i filtri', async () => {
+  it('TC_GC_1.5: con una ricerca senza risultati mantiene i filtri, mostra il messaggio e consente di reimpostarli', async () => {
     recuperaConvivenze
       .mockResolvedValueOnce([CONVIVENZA])
       .mockResolvedValueOnce([])
@@ -86,7 +86,7 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
     });
   });
 
-  it('mostra i criteri non validi senza sostituire i risultati precedenti', async () => {
+  it('TC_GC_1.1: mostra i criteri non validi senza sostituire i risultati precedenti', async () => {
     const messaggio = 'Periodo di inizio non valido: la data «al» non può precedere la data «dal».';
     recuperaConvivenze
       .mockResolvedValueOnce([CONVIVENZA])
@@ -107,7 +107,7 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
     expect(recuperaConvivenze).toHaveBeenCalledTimes(2);
   });
 
-  it('mostra l’errore tecnico senza presentare una lista vuota come esito valido', async () => {
+  it('TC_GC_1.2: mostra l’errore tecnico senza presentare una lista vuota come esito valido', async () => {
     const messaggio = "Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi.";
     recuperaConvivenze.mockRejectedValue({
       response: { data: { messaggio } },
@@ -125,7 +125,7 @@ describe('Consultazione stato convivenze (UC_GC_1, TC_GC_1.1–TC_GC_1.8)', () =
     expect(recuperaConvivenze).toHaveBeenCalledTimes(1);
   });
 
-  it('mostra il dettaglio dell’abitazione, del periodo e dello stato', async () => {
+  it('TC_GC_1.6: mostra il dettaglio dell’abitazione, del periodo e dello stato', async () => {
     recuperaDettaglioConvivenza.mockResolvedValue(DETTAGLIO);
     render(
       <MemoryRouter initialEntries={['/operator/convivenze/CV-2027-0001']}>

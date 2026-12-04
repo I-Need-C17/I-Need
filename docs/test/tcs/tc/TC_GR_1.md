@@ -58,7 +58,7 @@ Totale: **8 test frame**, da TC_GR_1.1 a TC_GR_1.8, in accordo con il §9.1.1 de
 |---|---|
 | Test frame | SG2 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – vincolo di RF_GR_1 (nessuna altra richiesta attiva o proposta pendente) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_1 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_1 (JUnit). |
 
 **Pre-condizione**
 
@@ -94,7 +94,7 @@ Stato finale: per Luca esiste solo RA-2027-0004, invariata con stato ATTIVA; PA-
 |---|---|
 | Test frame | SG3 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – entry condition di UC_GR_1 (nessuna convivenza attiva) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_2 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_2 (JUnit). |
 
 **Pre-condizione**
 
@@ -129,7 +129,7 @@ Stato finale: nessuna nuova RichiestaAbitativa; CV-2027-0001 e RA-2027-0010 inva
 |---|---|
 | Test frame | CO2 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – flusso di errore 5.b (dati mancanti) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_3 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_3 (JUnit). |
 
 **Pre-condizione**
 
@@ -172,7 +172,7 @@ Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi.
 |---|---|
 | Test frame | PE2 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – flusso di errore 5.b (date non coerenti), scenario SC_GR_2 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_4 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_4 (JUnit). |
 
 **Pre-condizione**
 
@@ -228,7 +228,7 @@ Checkpoint 2, dopo il secondo invio: esattamente una RichiestaAbitativa associat
 |---|---|
 | Test frame | PE3 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – flusso di errore 5.b (valore di confine del periodo) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_5 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_5 (JUnit). |
 
 **Pre-condizione**
 
@@ -269,7 +269,7 @@ Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi.
 |---|---|
 | Test frame | ST2 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – flusso di errore 6.c (errore tecnico) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_6 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_6 (JUnit). |
 
 **Pre-condizione**
 
@@ -316,7 +316,7 @@ Stato finale: nessuna `RichiestaAbitativa` associata a Marco Rossi, nessun salva
 |---|---|
 | Test frame | AF2 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – flusso alternativo 3.a (annullamento) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_7 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_7 (JUnit). |
 
 **Pre-condizione**
 
@@ -355,7 +355,7 @@ Stato finale: nessuna RichiestaAbitativa associata a Marco Rossi; registra non v
 |---|---|
 | Test frame | SG1-CO1-PE1-ST1-AF1 |
 | Test item | UC_GR_1 – Presentazione richiesta abitativa – flusso principale, scenario SC_GR_1; RNF_U_1, RNF_U_2 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/service/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_8 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RichiestaAbitativaSystemTest.java, metodo TC_GR_1_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Guest» → «Le mie richieste». Service: src/test/java/it/unisa/ineed/richieste/ – classi di test di RichiestaAbitativaService, metodo TC_GR_1_8 (JUnit). |
 
 **Pre-condizione**
 

@@ -79,9 +79,6 @@ flowchart TB
         direction TB
         subgraph REPO["Repository — Spring Data JPA"]
             direction LR
-            R_HOST["<div style='width:255px'>HostRepository</div>"]
-            R_GUEST["<div style='width:255px'>GuestRepository</div>"]
-            R_OP["<div style='width:255px'>OperatorRepository</div>"]
             R_ALL["<div style='width:255px'>AlloggioRepository</div>"]
             R_AREA["<div style='width:255px'>AreaGeograficaRepository</div>"]
             R_RIC["<div style='width:255px'>RichiestaAbitativaRepository</div>"]
@@ -133,9 +130,7 @@ flowchart TB
     C_CON --> S_CON
 
     %% Repository → Entity (1:1)
-    R_HOST --> E_UR
-    R_GUEST --> E_UR
-    R_OP --> E_UR
+    R_UR --> E_UR
     R_ALL --> E_ALL
     R_AREA --> E_AREA
     R_RIC --> E_RIC

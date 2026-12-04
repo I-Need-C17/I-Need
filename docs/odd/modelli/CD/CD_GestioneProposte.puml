@@ -12,8 +12,6 @@ endlegend
 
 class PropostaAbbinamentoService <<service>> {
   - utenteRegistratoRepository: UtenteRegistratoRepository
-  - questionarioPreferenzeRepository: QuestionarioPreferenzeRepository
-  - domandaRepository: DomandaRepository
   - rispostaRepository: RispostaRepository
   - propostaAbbinamentoRepository: PropostaAbbinamentoRepository
   - convivenzaRepository: ConvivenzaRepository
@@ -102,6 +100,7 @@ class UtenteRegistratoRepository <<repository>> {
   + findById(id: String): Optional<UtenteRegistrato>
   + findByEmail(email: String): Optional<UtenteRegistrato>
   + findByRuolo(ruolo: Ruolo): List<UtenteRegistrato>
+  + findByIdForUpdate(id: String): Optional<UtenteRegistrato>
 }
 
 class UtenteRegistrato <<entity>> {
@@ -234,12 +233,6 @@ class Risposta <<entity>> {
   + setDomanda(domanda: Domanda): void
 }
 
-class DomandaRepository <<repository>> {
-  + save(e: Domanda): Domanda
-  + findById(id: String): Optional<Domanda>
-  + findByQuestionario(q: QuestionarioPreferenze): List<Domanda>
-}
-
 class Domanda <<entity>> {
   - idDomanda: String
   - testo: String
@@ -255,12 +248,6 @@ class Domanda <<entity>> {
   + setOpzioni(opzioni: String {JSONB}): void
   + getQuestionario(): QuestionarioPreferenze
   + setQuestionario(questionario: QuestionarioPreferenze): void
-}
-
-class QuestionarioPreferenzeRepository <<repository>> {
-  + save(e: QuestionarioPreferenze): QuestionarioPreferenze
-  + findById(id: String): Optional<QuestionarioPreferenze>
-  + findAll(): List<QuestionarioPreferenze>
 }
 
 class QuestionarioPreferenze <<entity>> {
@@ -349,14 +336,6 @@ note right of RispostaRepository
   extends JpaRepository<Risposta, String>
 end note
 
-note right of DomandaRepository
-  extends JpaRepository<Domanda, String>
-end note
-
-note right of QuestionarioPreferenzeRepository
-  extends JpaRepository<QuestionarioPreferenze, String>
-end note
-
 PropostaAbbinamentoService ..> AlloggioService : <<use>>
 PropostaAbbinamentoService ..> MatchingService : <<use>>
 PropostaAbbinamentoService ..> RichiestaAbitativaService : <<use>>
@@ -364,14 +343,10 @@ UtenteRegistratoRepository ..> UtenteRegistrato : <<use>>
 PropostaAbbinamentoRepository ..> PropostaAbbinamento : <<use>>
 ConvivenzaRepository ..> Convivenza : <<use>>
 RispostaRepository ..> Risposta : <<use>>
-DomandaRepository ..> Domanda : <<use>>
-QuestionarioPreferenzeRepository ..> QuestionarioPreferenze : <<use>>
 PropostaAbbinamentoService ..> UtenteRegistratoRepository : <<use>>
 PropostaAbbinamentoService ..> PropostaAbbinamentoRepository : <<use>>
 PropostaAbbinamentoService ..> ConvivenzaRepository : <<use>>
 PropostaAbbinamentoService ..> RispostaRepository : <<use>>
-PropostaAbbinamentoService ..> DomandaRepository : <<use>>
-PropostaAbbinamentoService ..> QuestionarioPreferenzeRepository : <<use>>
 Domanda "1" -- "0..*" Risposta : riceve
 QuestionarioPreferenze "1" *-- "1..*" Domanda : contiene
 UtenteRegistrato "1 host" -- "0..1" Alloggio : registra

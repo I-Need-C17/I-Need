@@ -58,7 +58,7 @@ Totale: **8 test frame**, da TC_GC_1.1 a TC_GC_1.8, in accordo con il §9.5.1 de
 |---|---|
 | Test frame | PI3 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso alternativo 3.a, validazione dei criteri (RNF_A_2) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_1 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_1 (JUnit). |
 
 **Pre-condizione**
 
@@ -99,7 +99,7 @@ Nessuna modifica ai dati.
 |---|---|
 | Test frame | ST2 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso di errore 2.c (errore tecnico) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_2 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_2 (JUnit). |
 
 **Pre-condizione**
 
@@ -135,7 +135,7 @@ Dopo il riavvio del database le convivenze sono invariate.
 |---|---|
 | Test frame | PI2 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso alternativo 3.a, filtro sul periodo di inizio |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_3 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_3 (JUnit). |
 
 **Pre-condizione**
 
@@ -174,7 +174,7 @@ CV-2027-0002 (inizio 01/03/2027) e CV-2026-0001 (inizio 01/03/2026) non compaion
 |---|---|
 | Test frame | FN2 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso alternativo 3.a, filtro sul nominativo |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_4 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_4 (JUnit). |
 
 **Pre-condizione**
 
@@ -213,7 +213,7 @@ Le convivenze con altri Host non compaiono; i filtri restano compilati.
 |---|---|
 | Test frame | RS2 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso alternativo 3.b, scenario SC_GC_2 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_5 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_5 (JUnit). |
 
 **Pre-condizione**
 
@@ -263,7 +263,7 @@ Al passo 5 la pagina «Dettaglio convivenza» mostra codice CV-2027-0001, Host M
 |---|---|
 | Test frame | FS1-PI1-FN1-RS1-ST1 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso principale, scenario SC_GC_1 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_6 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_6 (JUnit). |
 
 **Pre-condizione**
 
@@ -297,7 +297,7 @@ Al passo 3 il sistema riapre «Elenco convivenze» con la tabella completa.
 |---|---|
 | Test frame | FS2-PI1-FN1-RS1-ST1 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso alternativo 3.a, filtro di stato ATTIVA |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_7 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_7 (JUnit). |
 
 **Pre-condizione**
 
@@ -334,7 +334,7 @@ CV-2026-0001 (CONCLUSA) non compare; i filtri restano compilati.
 |---|---|
 | Test frame | FS3-PI1-FN1-RS1-ST1 |
 | Test item | UC_GC_1 – Consultazione stato convivenze – flusso alternativo 3.a, filtro di stato CONCLUSA; RNF_A_3 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/service/ – classi di test di ConvivenzaService, metodo TC_GC_1_8 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/ConsultazioneConvivenzeSystemTest.java, metodo TC_GC_1_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Convivenze». Service: src/test/java/it/unisa/ineed/convivenza/ – classi di test di ConvivenzaService, metodo TC_GC_1_8 (JUnit). |
 
 **Pre-condizione**
 

@@ -266,7 +266,7 @@ class PropostaAbbinamentoServiceTest {
     }
 
     @Test
-    void TC_GM_1_4_e_TC_GM_1_5_distinguonoLIndisponibilitaDiHostEDelGuest() {
+    void TC_GM_1_4_rifiutaLInvioSeLHostNonEPiuDisponibile() {
         configuraHostERichiesta();
         when(matchingService.corrisponde(area, area)).thenReturn(true);
         when(alloggioService.coprePeriodo(alloggio, INIZIO, FINE)).thenReturn(true);
@@ -277,6 +277,14 @@ class PropostaAbbinamentoServiceTest {
                 .satisfies(eccezione -> assertThat(((ResponseStatusException) eccezione).getStatusCode())
                         .isEqualTo(HttpStatus.CONFLICT))
                 .hasMessageContaining("Host");
+        verify(propostaAbbinamentoRepository, never()).saveAndFlush(any(PropostaAbbinamento.class));
+    }
+
+    @Test
+    void TC_GM_1_5_rifiutaLInvioSeIlGuestHaGiaUnaPropostaPendente() {
+        configuraHostERichiesta();
+        when(matchingService.corrisponde(area, area)).thenReturn(true);
+        when(alloggioService.coprePeriodo(alloggio, INIZIO, FINE)).thenReturn(true);
 
         when(matchingService.verificaAssenzaImpegni(host, INIZIO, FINE)).thenReturn(true);
         when(matchingService.verificaAssenzaImpegni(guest, INIZIO, FINE)).thenReturn(false);

@@ -43,9 +43,9 @@ node "«device»\n<u>:UserClient</u>\n{type = PC, Tablet, Smartphone}" as Client
 }
 
 ' =====================================================================
-' NODO 2: SERVER CLOUD VPS
+' NODO 2: NODO SERVER (deployment attuale locale, target futuro VPS)
 ' =====================================================================
-node "«device»\n<u>:VPSCloudServer</u>\n{vCPU >= 2, RAM >= 4 GB}" as VPSServer {
+node "«device»\n<u>:ServerNode</u>\n{deployment attuale = host locale (Docker Compose),\ntarget futuro = VPS Cloud Linux,\nvCPU >= 2, RAM >= 4 GB}" as VPSServer {
 
   node "«executionEnvironment»\n<u>:LinuxOS</u>" as LinuxOS {
 
@@ -110,7 +110,8 @@ SpringContainer " 1 " -- " 1 " DBContainer : "«TCP/IP»\nDriver JDBC\n(ineed-ne
 ' =====================================================================
 note as SecurityNote
   <b>Isolamento Rete Bridge (ineed-network):</b>
-  Solo il container <i>frontend-web</i> espone la porta :443 all'esterno.
+  Solo il container <i>frontend-web</i> espone la porta :443
+  (in locale sul loopback 127.0.0.1, nel target futuro VPS verso la rete esterna).
   I container <i>backend-api</i> (:8080), <i>ai-service</i> (:8000) e <i>db</i> (:5432)
   sono isolati sulla rete interna Docker. Il Modulo AI non accede
   al Database: riceve i dati da Spring Boot in formato JSON.

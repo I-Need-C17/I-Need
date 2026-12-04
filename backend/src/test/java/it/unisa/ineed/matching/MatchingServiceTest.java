@@ -111,7 +111,7 @@ class MatchingServiceTest {
     }
 
     @Test
-    void TC_GM_1_2_e_TC_GM_1_3_escludonoGliHostNonIdoneiSenzaInvocareIlModuloAI() {
+    void TC_GM_1_3_escludeHostConPropostaPendenteSenzaInvocareIlModuloAI() {
         AreaGeografica area = area("AREA-MI-NAV", "Milano", "Navigli");
         RichiestaAbitativa richiesta = richiesta(area);
         UtenteRegistrato hostImpegnato = utente("U-HOST-01", Ruolo.HOST);
@@ -128,8 +128,18 @@ class MatchingServiceTest {
                 org.mockito.ArgumentMatchers.anyList(),
                 org.mockito.ArgumentMatchers.anyList(),
                 org.mockito.ArgumentMatchers.anyList());
+    }
 
+    @Test
+    void TC_GM_1_2_escludeHostConPeriodoNonCompatibileSenzaInvocareIlModuloAI() {
+        AreaGeografica area = area("AREA-MI-NAV", "Milano", "Navigli");
+        RichiestaAbitativa richiesta = richiesta(area);
+        UtenteRegistrato host = utente("U-HOST-01", Ruolo.HOST);
+        Alloggio alloggio = alloggio(host, area);
+        when(utenteRegistratoRepository.findByRuolo(Ruolo.HOST)).thenReturn(List.of(host));
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
         lenient().when(alloggioService.coprePeriodo(alloggio, INIZIO, FINE)).thenReturn(false);
+
         assertThat(service.avviaRicercaHost(richiesta)).isEmpty();
         verify(moduloAIClient, never()).calcolaCompatibilita(
                 org.mockito.ArgumentMatchers.anyList(),

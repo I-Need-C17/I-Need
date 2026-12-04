@@ -175,17 +175,28 @@ class RichiestaAbitativaServiceTest {
     }
 
     @Test
-    void verificaDatiRifiutaZonaMancanteEDateInvertiteEOguali() {
+    void TC_GR_1_3_verificaDatiRifiutaZonaMancante() {
         AreaGeografica senzaZona = area("Milano", "");
         senzaZona.setIdArea("AREA-MI-EMPTY");
 
         assertThat(service.verificaDati(senzaZona, INIZIO, FINE)).isNotEmpty();
+    }
+
+    @Test
+    void TC_GR_1_4_verificaDatiRifiutaDateInvertite() {
         AreaGeografica valida = area("Milano", "Navigli");
         preparaArea(valida);
 
         assertThat(service.verificaDati(valida, FINE, INIZIO))
                 .anyMatch(messaggio -> messaggio.toLowerCase()
                         .contains("la data di fine deve essere successiva alla data di inizio"));
+    }
+
+    @Test
+    void TC_GR_1_5_verificaDatiRifiutaDataDiFineUgualeAllaDataDiInizio() {
+        AreaGeografica valida = area("Milano", "Navigli");
+        preparaArea(valida);
+
         assertThat(service.verificaDati(valida, INIZIO, INIZIO))
                 .anyMatch(messaggio -> messaggio.toLowerCase()
                         .contains("la data di fine deve essere successiva alla data di inizio"));

@@ -60,7 +60,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     }
 
     @Test
-    void TC_GR_1_controlSenzaTokenRisponde401() throws Exception {
+    void controlSenzaTokenRisponde401() throws Exception {
         mockMvc.perform(get(PERCORSO + "/aree"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get(PERCORSO + "/presentabilita"))
@@ -73,7 +73,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     }
 
     @Test
-    void TC_GR_1_controlRifiutaUnRuoloDiversoDalGuest() throws Exception {
+    void controlRifiutaUnRuoloDiversoDalGuest() throws Exception {
         mockMvc.perform(get(PERCORSO + "/aree").header(HttpHeaders.AUTHORIZATION, "Bearer token-host"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get(PERCORSO + "/presentabilita")
@@ -90,7 +90,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     }
 
     @Test
-    void TC_GR_1_utenteGuestConsultaAreeEProprieRichieste() throws Exception {
+    void utenteGuestConsultaAreeEProprieRichieste() throws Exception {
         AreaGeografica area = new AreaGeografica();
         area.setIdArea("AREA-MI-NAV");
         area.setCitta("Milano");
@@ -151,7 +151,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     }
 
     @Test
-    void datiRichiestaNonValidiRispondono400DopoLaDelegaAlService() throws Exception {
+    void TC_GR_1_4_dateInvertiteRispondono400DopoLaDelegaAlService() throws Exception {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.creaRichiesta(
                 any(UtenteRegistrato.class), anyString(),
@@ -170,7 +170,7 @@ class PresentazioneRichiestaAbitativaControlTest {
     }
 
     @Test
-    void erroreTecnicoDuranteLaRegistrazioneRisponde5xxSulPost() throws Exception {
+    void TC_GR_1_6_erroreTecnicoDuranteLaRegistrazioneRisponde5xxSulPost() throws Exception {
         when(richiestaAbitativaService.elencaAree()).thenReturn(List.of(area()));
         when(richiestaAbitativaService.creaRichiesta(
                 any(UtenteRegistrato.class), anyString(), any(LocalDate.class), any(LocalDate.class)))

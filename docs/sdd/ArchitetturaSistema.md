@@ -61,11 +61,13 @@ L’accesso ai dati è invece comune a tutti i sottosistemi ed è affidato a:
 
 Le dipendenze puntuali tra Service e repository sono riportate nella tabella seguente:
 
-| Service\Repository | Utente Registrato Repository | Host Repository | Guest Repository | Operator Repository | Alloggio Repository | Area Geografica Repository | Richiesta Abitativa Repository | Questionario Preferenze Repository | Domanda Repository | Risposta Repository | Proposta Abbinamento Repository | Convivenza Repository | Modulo AI (servizio esterno) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RichiestaAbitativaService |  |  | X |  |  | X | X |  |  |  | X | X |  |
-| AlloggioService |  | X |  |  | X | X |  |  |  |  |  |  |  |
-| MatchingService |  | X | X |  | X | X | X | X | X | X | X |  | X |
-| PropostaAbbinamentoService |  | X | X | X | X |  | X | X | X | X | X | X |  |
-| ConvivenzaService |  | X | X | X | X |  |  |  |  |  |  | X |  |
-| AutenticazioneService | X |  |  |  |  |  |  |  |  |  |  |  |  |
+| Service\Repository | Utente Registrato Repository | Alloggio Repository | Area Geografica Repository | Richiesta Abitativa Repository | Questionario Preferenze Repository | Domanda Repository | Risposta Repository | Proposta Abbinamento Repository | Convivenza Repository | Modulo AI (servizio esterno) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RichiestaAbitativaService |  |  | X | X |  | X | X | X | X |  |
+| AlloggioService |  | X | X |  |  |  |  |  |  |  |
+| MatchingService | X |  |  |  | X | X | X | X | X | X |
+| PropostaAbbinamentoService | X |  |  |  |  |  | X | X | X |  |
+| ConvivenzaService | X | X |  |  |  |  |  |  | X |  |
+| AutenticazioneService | X |  |  |  |  |  |  |  |  |  |
+
+Le dipendenze riportate sono quelle definite nei Class Diagram dei sottosistemi dell'ODD. Host, Guest e Operator sono rappresentati dall'unica entity `UtenteRegistrato` con attributo `ruolo` (§3.4.2), a cui si accede tramite `UtenteRegistratoRepository`; la separazione delle funzioni per ruolo è applicata nei Control e nei Service tramite il controllo del ruolo dell'utente autenticato. Le collaborazioni tra sottosistemi avvengono tramite i rispettivi Service (pattern Façade): MatchingService usa AlloggioService; PropostaAbbinamentoService usa AlloggioService, MatchingService e RichiestaAbitativaService.
