@@ -57,6 +57,7 @@ final class DatabaseDiTest {
             "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ineed_test";
 
     private final DataSource dataSource;
+    private final java.nio.file.Path registroRevoche;
 
     DatabaseDiTest(ConfigurazioneCollaudo configurazione) {
         DriverManagerDataSource sorgente = new DriverManagerDataSource(
@@ -65,6 +66,7 @@ final class DatabaseDiTest {
                 configurazione.passwordAmministratore());
         sorgente.setDriverClassName("org.postgresql.Driver");
         this.dataSource = sorgente;
+        this.registroRevoche = configurazione.cartellaEvidenze().resolve("ST2-revoche.csv");
     }
 
     /** Svuota il database e carica il dataset comune e quello della suite (TCS §2.5). */
@@ -82,12 +84,32 @@ final class DatabaseDiTest {
         esegui(permesso.revoca());
         // ineed_test è proprietario delle tabelle generate da Hibernate: in PostgreSQL il
         // proprietario può perdere i propri privilegi ordinari con REVOKE. Si verifica
-        // comunque che la revoca sia effettiva, così il guasto ST2 è dimostrato e non presunto.
+        // comunque che la revoca sia effettiva, così il guasto ST2 è dimostrato e non presunto,
+        // e l'esito è registrato tra le evidenze (ST2-revoche.csv).
+        String proprietario = valore("select tableowner from pg_tables where schemaname = 'public' and tablename = ?",
+                permesso.tabella);
         String effettivo = valore("select has_table_privilege('ineed_test', ?, ?)", permesso.tabella,
                 permesso.privilegio);
+        registraRevoca(permesso, proprietario, effettivo);
         if (!"f".equals(effettivo) && !"false".equals(effettivo)) {
             throw new IllegalStateException("La revoca " + permesso.revoca()
                     + " non ha effetto: ineed_test conserva il privilegio. Il guasto ST2 non sarebbe simulato.");
+        }
+    }
+
+    private void registraRevoca(PermessoRevocabile permesso, String proprietario, String effettivo) {
+        try {
+            java.nio.file.Files.createDirectories(registroRevoche.getParent());
+            if (!java.nio.file.Files.exists(registroRevoche)) {
+                java.nio.file.Files.writeString(registroRevoche,
+                        "istante;istruzione;proprietario_tabella;privilegio_dopo_revoca\n");
+            }
+            java.nio.file.Files.writeString(registroRevoche,
+                    java.time.OffsetDateTime.now() + ";" + permesso.revoca() + ";" + proprietario + ";"
+                            + effettivo + "\n",
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (java.io.IOException errore) {
+            throw new IllegalStateException("Evidenza della revoca non registrata: " + registroRevoche, errore);
         }
     }
 

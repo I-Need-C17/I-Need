@@ -21,6 +21,9 @@ cd "$RADICE"
 COMPOSE=(docker compose -f compose.test.yml --env-file .env.test)
 ESITI="$RADICE/collaudo-esiti/$(date +%Y%m%d-%H%M%S)"
 BROWSER=(chrome firefox)
+# Esito complessivo: 0 solo se tutte le esecuzioni Maven terminano con successo.
+# Un test fallito non interrompe la raccolta delle evidenze, ma rende lo script non positivo.
+ESITO_COMPLESSIVO=0
 
 errore() { echo "Errore: $*" >&2; exit 1; }
 
@@ -82,7 +85,9 @@ for browser in "${BROWSER[@]}"; do
     rm -rf backend/target/system-test-reports/"$browser"
     (cd backend && ./mvnw -B -P collaudo test -Dineed.system.browser="$browser") \
         > "$ESITI/maven-$browser-reale.log" 2>&1
-    echo "   esito Maven: $? (dettagli in $ESITI/maven-$browser-reale.log)"
+    esito=$?
+    [[ $esito -eq 0 ]] || ESITO_COMPLESSIVO=1
+    echo "   esito Maven: $esito (dettagli in $ESITI/maven-$browser-reale.log)"
     cp -R backend/target/system-test-reports/"$browser" "$ESITI/report-$browser-reale" 2>/dev/null
 done
 
@@ -95,7 +100,9 @@ for browser in "${BROWSER[@]}"; do
     (cd backend && ./mvnw -B -P collaudo test -Dineed.system.browser="$browser" \
         -Dineed.system.modulo-ai=simulato -Dtest='AvvioPropostaSystemTest#TC_GM_1_6*') \
         > "$ESITI/maven-$browser-ma2.log" 2>&1
-    echo "   esito Maven: $? (dettagli in $ESITI/maven-$browser-ma2.log)"
+    esito=$?
+    [[ $esito -eq 0 ]] || ESITO_COMPLESSIVO=1
+    echo "   esito Maven: $esito (dettagli in $ESITI/maven-$browser-ma2.log)"
     cp -R backend/target/system-test-reports/"$browser" "$ESITI/report-$browser-ma2" 2>/dev/null
 done
 
@@ -117,3 +124,9 @@ for cartella in "$ESITI"/report-*; do
     done
 done | tee "$ESITI/riepilogo.txt"
 echo "Esiti in: $ESITI"
+if [[ $ESITO_COMPLESSIVO -ne 0 ]]; then
+    echo "ESITO COMPLESSIVO: NON POSITIVO (almeno una esecuzione Maven non è terminata con successo)" \
+        | tee -a "$ESITI/riepilogo.txt"
+    exit 1
+fi
+echo "ESITO COMPLESSIVO: POSITIVO" | tee -a "$ESITI/riepilogo.txt"
