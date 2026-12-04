@@ -25,7 +25,7 @@ Il collaudo ha individuato 3 incident, tutti chiusi (TIR): INC-01 (TC_GM_1.10, f
 - **Browser in modalità headless**, come previsto dalla guida al collaudo.
 - **Intermediario del Modulo AI.** Nelle esecuzioni con il Modulo AI reale il backend lo raggiunge tramite `ai-intermediario`, che inoltra le richieste senza modificarle e le registra per verificare RNF_IN_1. Aggiunge un inoltro sulla rete interna, compreso nei tempi PR_P1.
 - **Verifica non automatizzata non ancora svolta:** etichette e testi diversi dalla TCS (README §8). Vedi TIR §4 e §8 di questo report.
-- **INC-01**: la TCS non specifica quali siano i «fattori di compatibilità»; il team ha deciso di mostrare il punteggio della graduatoria e la posizione dell'Host. L'interpretazione va confermata dal TM in review.
+- **INC-01**: la TCS non specifica quali siano i «fattori di compatibilità»; il team ha deciso di mostrare il punteggio della graduatoria e la posizione dell'Host. L'interpretazione è stata approvata dal TM Matteo Marotta (MM) il 04/12/2026.
 
 ## 4. Valutazione della completezza (TP §5.4)
 
