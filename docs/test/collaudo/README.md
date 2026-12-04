@@ -42,6 +42,14 @@ Per ripartire da zero: `docker compose -f compose.test.yml --env-file .env.test 
 
 ## 4. Esecuzione dei test di sistema
 
+Per eseguire tutto in un passaggio (stack, Chrome, Firefox, procedura MA2, raccolta di report ed evidenze in `collaudo-esiti/<data-ora>/`), dalla root della repository:
+
+```bash
+test-env/collaudo.sh
+```
+
+I comandi singoli sono i seguenti.
+
 Caricare le variabili di `.env.test` nella shell e lanciare il profilo `collaudo` dalla cartella `backend`:
 
 ```bash

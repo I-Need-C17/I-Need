@@ -55,3 +55,6 @@ venv/
 ai-service/test-results/
 ai-service/coverage.xml
 *.swp
+
+# Esiti locali del collaudo (test-env/collaudo.sh)
+collaudo-esiti/
