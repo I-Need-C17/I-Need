@@ -174,9 +174,9 @@ L'analisi statica del codice frontend e backend, confrontato con gli oracoli, pr
 
 | Test case | Oracolo o passo della TCS | Comportamento implementato | Effetto sul test |
 |---|---|---|---|
-| TC_GR_1.4 | Messaggio «Impossibile creare la richiesta: la data di fine permanenza deve essere successiva alla data di inizio permanenza. Correggi le date e riprova.» | In cima al modulo: «Selezionare città e zona e inserire entrambe le date.»; sotto i campi: «La data di fine deve essere successiva alla data di inizio.» | Fallisce |
-| TC_GR_1.5 | Messaggio con «… la data di fine permanenza deve essere successiva alla data di inizio permanenza …» | Stessi messaggi di TC_GR_1.4 | Fallisce |
-| TC_GR_1.7 | «Non hai ancora inserito richieste abitative» | «Non hai ancora presentato richieste abitative.» | Fallisce |
+| TC_GR_1.4 | Messaggio «Impossibile creare la richiesta: la data di fine permanenza deve essere successiva alla data di inizio permanenza. Correggi le date e riprova.» | In cima al modulo: «Selezionare città e zona e inserire entrambe le date.»; sotto i campi: «La data di fine deve essere successiva alla data di inizio.» | Corretto nel commit `8861f6a`, da confermare con l'esecuzione |
+| TC_GR_1.5 | Messaggio con «… la data di fine permanenza deve essere successiva alla data di inizio permanenza …» | Stessi messaggi di TC_GR_1.4 | Corretto nel commit `8861f6a`, da confermare con l'esecuzione |
+| TC_GR_1.7 | «Non hai ancora inserito richieste abitative» | «Non hai ancora presentato richieste abitative.» | Corretto nel commit `8861f6a`, da confermare con l'esecuzione |
 | TC_GM_1.10 | Il dettaglio Host mostra anche i «fattori di compatibilità» | `DettaglioHostView` mostra profilo, alloggio e preferenze, nessun fattore di compatibilità | Fallisce |
 | TC_GC_1.2 | Con il database arrestato: messaggio di errore e invito a riprovare | Il filtro JWT carica l'utente dal database a ogni richiesta: con il database arrestato l'esito (errore 500 o 401 con ritorno al login) va osservato | Da verificare |
 | Etichette (§2.3) | «Data di inizio/fine permanenza» (UC_GR_1); «Data di inizio/fine disponibilità» (UC_GA_1); «Torna alle proposte» (UC_GM_2); «Elenco convivenze» (UC_GC_1); «Dashboard Guest/Host/Operator» | «Data di inizio/fine»; «Data di inizio/fine disponibilita» (senza accento); «Torna all’elenco»; titolo «Convivenze»; titolo «Home Guest/Host/Operator» | Non verificate dai test: incident di gravità bassa |
