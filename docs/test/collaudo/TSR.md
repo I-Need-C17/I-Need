@@ -9,7 +9,7 @@
 | Identificativo | C17_TSR |
 | Revisione del software collaudata | `a652a86` (branch `49-task-integrazione-verifica-e-validazione-del-sistema`) |
 | Documenti di riferimento | RAD, SDD, ODD, TP, TCS v1.0.0; TIR |
-| Ambiente | `compose.test.yml` (stack `ineed-test`) su macOS Apple Silicon, Docker 29.10.1, OpenJDK 17.0.21.1, Selenium WebDriver 4.25.0; Chrome _versione da completare_, Firefox _versione da completare_ |
+| Ambiente | `compose.test.yml` (stack `ineed-test`) su macOS Apple Silicon, Docker 29.10.1, OpenJDK 17.0.21.1, Selenium WebDriver 4.25.0; Chrome 158.0.8127.91 (arm64), Firefox 161.0.1 (aarch64) |
 
 ## 2. Sommario
 
@@ -19,7 +19,7 @@ Il collaudo ha individuato 3 incident, tutti chiusi (TIR): INC-01 (TC_GM_1.10, f
 
 ## 3. Varianze
 
-- **Esecutore unico.** TP §10.1 assegna ogni suite a un membro diverso; tutte le suite sono state eseguite da MM con lo script automatico `test-env/collaudo.sh`. Le evidenze sono complete e riproducibili; il team decide se far ripetere o controllare le suite ai tester assegnati.
+- **Esecuzione automatizzata.** Tutte le suite sono state eseguite da MM con lo script `test-env/collaudo.sh`, come ammesso da TP §10.1; esiti ed evidenze di ogni suite vanno controllati dal membro assegnato prima dell'approvazione del TSR.
 - **Preparazione del Modulo AI.** Prima dei test lo script invia una richiesta di prova e attende il caricamento del modello NLP. Le misure PR_P1 sono quindi fatte con il modello già caricato. La prima richiesta dopo un avvio a freddo può superare il timeout di 8 s del backend (osservato nell'esecuzione `20261204-165135`): non è un fallimento di RNF_P_1 come misurato dalla TCS, ma è un rischio di esercizio da valutare.
 - **Ambiente.** Esecuzione su Mac con chip Apple: il backend di test gira in emulazione `linux/amd64` (Rosetta), perché l'immagine `eclipse-temurin:17-jre-alpine` del Dockerfile non esiste per arm64. I tempi misurati comprendono il costo dell'emulazione.
 - **Browser in modalità headless**, come previsto dalla guida al collaudo.

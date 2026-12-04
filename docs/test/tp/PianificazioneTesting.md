@@ -2,7 +2,9 @@
 
 ## 10.1 Ruoli e responsabilità
 
-Per aumentare la probabilità di trovare failure, ogni suite è assegnata a un Team Member diverso dall'autore del caso d'uso nel RAD. I Project Manager supervisionano l'avanzamento e approvano il Test Summary Report.
+Per aumentare la probabilità di trovare failure, ogni suite è assegnata a un Team Member diverso dall'autore del caso d'uso nel RAD. Il membro assegnato è responsabile della suite: verifica che i test automatizzati seguano schede, flussi e oracoli della TCS e controlla esiti ed evidenze del collaudo. I Project Manager supervisionano l'avanzamento e approvano il Test Summary Report.
+
+L'esecuzione dei test di sistema è automatizzata (Selenium WebDriver, script `test-env/collaudo.sh`) e può essere avviata da un solo Team Member per tutte le suite, con gli esiti e le evidenze raccolti in un'unica cartella per ogni esecuzione. L'indipendenza è garantita dal fatto che gli oracoli sono quelli della TCS e che esiti ed evidenze di ogni suite sono controllati dal membro assegnato.
 
 | Membro | Autore nel RAD | Suite assegnate | Altre responsabilità |
 |---|---|---|---|

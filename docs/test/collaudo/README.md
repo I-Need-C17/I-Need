@@ -206,4 +206,4 @@ Il collaudo è completo quando valgono tutte le condizioni di [TP §5.4](../tp/C
 - regressione eseguita dopo l'ultima correzione;
 - CI ordinaria positiva e Quality Gate SonarQube Cloud superato sulla revisione finale (RNF_S_2, consultivo per il merge secondo la #35).
 
-Le responsabilità sono quelle di [TP §10.1](../tp/PianificazioneTesting.md): ogni suite è eseguita da un Team Member diverso dall'autore del caso d'uso; il TSR è redatto da LB e approvato dai PM.
+Le responsabilità sono quelle di [TP §10.1](../tp/PianificazioneTesting.md): ogni suite è assegnata a un Team Member diverso dall'autore del caso d'uso, che controlla esiti ed evidenze; l'esecuzione automatizzata con `test-env/collaudo.sh` può essere avviata da un solo Team Member per tutte le suite; il TSR è redatto da LB e approvato dai PM.

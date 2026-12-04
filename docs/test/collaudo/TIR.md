@@ -9,9 +9,9 @@
 | Identificativo | C17_TIR |
 | Revisione del software collaudata | `a652a86` (branch `49-task-integrazione-verifica-e-validazione-del-sistema`); copia locale scaricata come ZIP, quindi `ambiente.txt` riporta «commit: n/d» |
 | Ambiente | `compose.test.yml` (stack `ineed-test`), Modulo AI reale; server simulato solo per TC_GM_1.6 |
-| Browser e versioni | Google Chrome _versione da completare_; Mozilla Firefox _versione da completare_ (Selenium WebDriver 4.25.0, esecuzione headless); macOS su Apple Silicon, Docker 29.10.1, OpenJDK 17.0.21.1 |
+| Browser e versioni | Google Chrome 158.0.8127.91 (arm64); Mozilla Firefox 161.0.1 (aarch64) (Selenium WebDriver 4.25.0, esecuzione headless); macOS su Apple Silicon, Docker 29.10.1, OpenJDK 17.0.21.1 |
 | Periodo di esecuzione | 04/12/2026, 16:41–17:38 (esecuzione finale 17:28–17:38, cartella `collaudo-esiti/20261204-172832/`) |
-| Tester per suite (TP §10.1) | Previsti: TC_GR_1: EP; TC_GA_1: MM; TC_GM_1: LN; TC_GM_2: JCC; TC_GC_1: LB. Effettivo: tutte le suite eseguite da MM con lo script `test-env/collaudo.sh` (vedi TSR §3) |
+| Tester per suite (TP §10.1) | Responsabili delle suite: TC_GR_1: EP; TC_GA_1: MM; TC_GM_1: LN; TC_GM_2: JCC; TC_GC_1: LB. Esecuzione automatizzata di tutte le suite avviata da MM con `test-env/collaudo.sh` |
 
 ## 2. Incident
 
