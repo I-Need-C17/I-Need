@@ -32,18 +32,24 @@ final class DatabaseDiTest {
      */
     enum PermessoRevocabile {
         /** TC_GR_1.6. */
-        INSERT_RICHIESTA_ABITATIVA("REVOKE INSERT ON richiesta_abitativa FROM ineed_test"),
+        INSERT_RICHIESTA_ABITATIVA("INSERT", "richiesta_abitativa"),
         /** TC_GA_1.5. */
-        INSERT_ALLOGGIO("REVOKE INSERT ON alloggio FROM ineed_test"),
+        INSERT_ALLOGGIO("INSERT", "alloggio"),
         /** TC_GM_1.7. */
-        INSERT_PROPOSTA_ABBINAMENTO("REVOKE INSERT ON proposta_abbinamento FROM ineed_test"),
+        INSERT_PROPOSTA_ABBINAMENTO("INSERT", "proposta_abbinamento"),
         /** TC_GM_2.3. */
-        UPDATE_PROPOSTA_ABBINAMENTO("REVOKE UPDATE ON proposta_abbinamento FROM ineed_test");
+        UPDATE_PROPOSTA_ABBINAMENTO("UPDATE", "proposta_abbinamento");
 
-        private final String revoca;
+        private final String privilegio;
+        private final String tabella;
 
-        PermessoRevocabile(String revoca) {
-            this.revoca = revoca;
+        PermessoRevocabile(String privilegio, String tabella) {
+            this.privilegio = privilegio;
+            this.tabella = tabella;
+        }
+
+        private String revoca() {
+            return "REVOKE " + privilegio + " ON " + tabella + " FROM ineed_test";
         }
     }
 
@@ -73,7 +79,16 @@ final class DatabaseDiTest {
 
     /** Revoca un permesso di scrittura all'utente ineed_test (procedura ST2). */
     void revoca(PermessoRevocabile permesso) {
-        esegui(permesso.revoca);
+        esegui(permesso.revoca());
+        // ineed_test è proprietario delle tabelle generate da Hibernate: in PostgreSQL il
+        // proprietario può perdere i propri privilegi ordinari con REVOKE. Si verifica
+        // comunque che la revoca sia effettiva, così il guasto ST2 è dimostrato e non presunto.
+        String effettivo = valore("select has_table_privilege('ineed_test', ?, ?)", permesso.tabella,
+                permesso.privilegio);
+        if (!"f".equals(effettivo) && !"false".equals(effettivo)) {
+            throw new IllegalStateException("La revoca " + permesso.revoca()
+                    + " non ha effetto: ineed_test conserva il privilegio. Il guasto ST2 non sarebbe simulato.");
+        }
     }
 
     /** Ripristina tutti i permessi di ineed_test sulle tabelle (GRANT dopo la procedura ST2). */

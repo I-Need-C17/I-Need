@@ -297,6 +297,7 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
         attendiTitolo(TITOLO_DETTAGLIO_HOST);
         attendiVisibile(By.xpath("//*[normalize-space()=" + letterale(host.get(0)) + "]"));
         verificaDettaglioHost(verifica, primo);
+        verificaFattoriDiCompatibilita(verifica, punteggi.get(0), 1, host.size());
         clicca(INVIA);
         verifica.assertThat(attendiMessaggio(CONFERMA_INVIO)).as("conferma dell'invio (RNF_U_2)").isNotBlank();
         verifica.assertThat(database.conta(PROPOSTA_REGISTRATA, RICHIESTA_MARCO, primo.idUtente())).isEqualTo(1);
@@ -409,10 +410,25 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
     private void verificaDettaglioHost(SoftAssertions verifica, HostDelDataset host) {
         String pagina = testoPagina();
         verifica.assertThat(pagina).as("alloggio di Milano").contains("Milano");
-        verifica.assertThat(pagina).as("fattori di compatibilità").containsIgnoringCase("compatibilit");
         verifica.assertThat(pagina).as("risposte chiuse del questionario dell'Host (TCS §2.5)")
                 .contains(host.risposteChiuse());
         verifica.assertThat(comandoPresente(INVIA)).isTrue();
+    }
+
+    /**
+     * Fattori di compatibilità nel dettaglio Host (oracolo di TC_GM_1.10, SC_GM_1). Decisione del
+     * team (INC-01): sono il punteggio di compatibilità calcolato per la graduatoria e la posizione
+     * dell'Host. Il punteggio deve coincidere con quello mostrato in graduatoria per lo stesso Host.
+     */
+    private void verificaFattoriDiCompatibilita(SoftAssertions verifica, double punteggioInGraduatoria,
+            int posizione, int totale) {
+        String riquadro = driver.findElement(
+                By.cssSelector("section[aria-label='Compatibilità con la richiesta']")).getText();
+        verifica.assertThat(riquadro).as("punteggio di compatibilità uguale a quello della graduatoria")
+                .contains("Punteggio di compatibilità: "
+                        + String.format(java.util.Locale.ROOT, "%.2f", punteggioInGraduatoria));
+        verifica.assertThat(riquadro).as("posizione dell'Host in graduatoria")
+                .contains("Posizione in graduatoria: " + posizione + " di " + totale);
     }
 
     private void verificaPropostaNellElencoDi(SoftAssertions verifica, String email, String codice) {
