@@ -115,7 +115,7 @@ Singola risposta chiusa del questionario delle preferenze dell'Host:
 ```json
 {
   "idDomanda": "D-01",
-  "testo": "Abitudine al fumo",
+  "testoDomanda": "Abitudine al fumo",
   "valore": "Non fumatore"
 }
 ```
@@ -145,17 +145,17 @@ Dettaglio completo di profilo, alloggio e preferenze dell'Host selezionato (`Pro
   "preferenze": [
     {
       "idDomanda": "D-01",
-      "testo": "Abitudine al fumo",
+      "testoDomanda": "Abitudine al fumo",
       "valore": "Non fumatore"
     },
     {
       "idDomanda": "D-02",
-      "testo": "Orari di quiete negli ambienti comuni",
+      "testoDomanda": "Orari di quiete negli ambienti comuni",
       "valore": "Preferisce mantenere tranquilli gli ambienti comuni dopo le 22:00"
     },
     {
       "idDomanda": "D-03",
-      "testo": "Condivisione degli spazi comuni",
+      "testoDomanda": "Condivisione degli spazi comuni",
       "valore": "Disponibile a condividere gli spazi comuni"
     }
   ]

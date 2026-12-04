@@ -28,6 +28,7 @@ class MatchingService <<service>> {
   + calcolaCompatibilita(elencoDomande: List<Domanda>, risposteHost: List<Risposta>, risposteGuest: List<Risposta>): Double
   + assegnaPunteggio(graduatoria: Map<UtenteRegistrato, Double>, h: UtenteRegistrato, punteggio: Double): void
   + ordinaPerPunteggioDecrescente(graduatoria: Map<UtenteRegistrato, Double>): Map<UtenteRegistrato, Double>
+  + recuperaAlloggioHost(host: UtenteRegistrato): Alloggio
 }
 
 class AlloggioService <<service>>
@@ -108,6 +109,7 @@ class UtenteRegistratoRepository <<repository>> {
   + findById(id: String): Optional<UtenteRegistrato>
   + findByEmail(email: String): Optional<UtenteRegistrato>
   + findByRuolo(ruolo: Ruolo): List<UtenteRegistrato>
+  + findByIdForUpdate(id: String): Optional<UtenteRegistrato>
 }
 
 class UtenteRegistrato <<entity>> {

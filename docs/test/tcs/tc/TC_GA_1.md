@@ -56,7 +56,7 @@ Totale: **7 test frame**, da TC_GA_1.1 a TC_GA_1.7, in accordo con il §9.2.1 de
 |---|---|
 | Test frame | AH2 |
 | Test item | UC_GA_1 – Registrazione alloggio – vincolo di molteplicità 0..1 tra Host e Alloggio |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_1 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_1 (JUnit). |
 
 **Pre-condizione**
 
@@ -99,7 +99,7 @@ Stato finale: per Giulia Bianchi esiste solo AL-2026-0001, con dati invariati; i
 |---|---|
 | Test frame | CO2 |
 | Test item | UC_GA_1 – Registrazione alloggio – flusso di errore 5.b (dati mancanti) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_2 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_2 (JUnit). |
 
 **Pre-condizione**
 
@@ -144,7 +144,7 @@ Stato finale: nessun Alloggio associato a Emanuele Russo.
 |---|---|
 | Test frame | PE2 |
 | Test item | UC_GA_1 – Registrazione alloggio – flusso di errore 5.b (periodo non valido), scenario SC_GA_2 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_3 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_3 (JUnit). |
 
 **Pre-condizione**
 
@@ -204,7 +204,7 @@ Checkpoint 2, dopo il secondo invio: esattamente un Alloggio associato a Emanuel
 |---|---|
 | Test frame | PE3 |
 | Test item | UC_GA_1 – Registrazione alloggio – flusso di errore 5.b (valore di confine del periodo) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_4 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_4 (JUnit). |
 
 **Pre-condizione**
 
@@ -247,7 +247,7 @@ Stato finale: nessun Alloggio associato a Emanuele Russo.
 |---|---|
 | Test frame | ST2 |
 | Test item | UC_GA_1 – Registrazione alloggio – flusso di errore 5.c (errore tecnico) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_5 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_5 (JUnit). |
 
 **Pre-condizione**
 
@@ -294,7 +294,7 @@ Stato finale: nessun Alloggio associato a Emanuele Russo, nessun salvataggio par
 |---|---|
 | Test frame | AF2 |
 | Test item | UC_GA_1 – Registrazione alloggio – flusso alternativo 4.a (annullamento) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_6 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_6 (JUnit). |
 
 **Pre-condizione**
 
@@ -335,7 +335,7 @@ Stato finale: nessun Alloggio associato a Emanuele Russo; registraAlloggio non v
 |---|---|
 | Test frame | AH1-CO1-PE1-ST1-AF1 |
 | Test item | UC_GA_1 – Registrazione alloggio – flusso principale, scenario SC_GA_1; RNF_U_2 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/service/ – classi di test di AlloggioService, metodo TC_GA_1_7 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RegistrazioneAlloggioSystemTest.java, metodo TC_GA_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Host» → «La mia abitazione». Service: src/test/java/it/unisa/ineed/abitazione/ – classi di test di AlloggioService, metodo TC_GA_1_7 (JUnit). |
 
 **Pre-condizione**
 

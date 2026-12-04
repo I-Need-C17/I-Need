@@ -70,7 +70,7 @@ Nel dataset della suite la richiesta RA-2027-0001 di Marco Rossi (Milano – Nav
 |---|---|
 | Test frame | SR2 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – precondizione «richiesta attiva» (RF_GM_1) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_1 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_1 (JUnit). |
 
 **Pre-condizione**
 
@@ -109,7 +109,7 @@ Stato finale: nessuna nuova PropostaAbbinamento; RA-2027-0010 resta ABBINATA.
 |---|---|
 | Test frame | HI1 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso di errore 4.c, scenario SC_GM_2 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_2 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_2 (JUnit). |
 
 **Pre-condizione**
 
@@ -149,7 +149,7 @@ Stato finale: nessuna PropostaAbbinamento creata; RA-2027-0003 resta ATTIVA.
 |---|---|
 | Test frame | HI2 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso di errore 4.c (Host impegnati, RF_GM_3) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_3 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_3 (JUnit). |
 
 **Pre-condizione**
 
@@ -183,7 +183,7 @@ Stato finale: nessuna PropostaAbbinamento creata; RA-2027-0006 resta ATTIVA; PA-
 |---|---|
 | Test frame | IP2 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – verifica della disponibilità dell'Host all'invio (passo 8, RF_GM_3) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_4 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_4 (JUnit). |
 
 **Pre-condizione**
 
@@ -224,7 +224,7 @@ Stato finale: per RA-2027-0001 non esiste alcuna PropostaAbbinamento; la richies
 |---|---|
 | Test frame | IP3 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – verifica della disponibilità del Guest all'invio (passo 8, RF_GM_3) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_5 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_5 (JUnit). |
 
 **Pre-condizione**
 
@@ -265,7 +265,7 @@ Stato finale: non esiste alcuna PropostaAbbinamento tra Emanuele Russo e Marco R
 |---|---|
 | Test frame | MA2 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso di errore 8.d (errore del Modulo AI); RNF_IN_1 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_6 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_6 (JUnit). |
 
 **Pre-condizione**
 
@@ -306,7 +306,7 @@ Stato finale: nessuna PropostaAbbinamento registrata; RA-2027-0001 resta ATTIVA;
 |---|---|
 | Test frame | ST2 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso di errore 8.d (mancato salvataggio della proposta) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_7 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_7 (JUnit). |
 
 **Pre-condizione**
 
@@ -351,7 +351,7 @@ Stato finale: nessuna PropostaAbbinamento registrata, nessun salvataggio parzial
 |---|---|
 | Test frame | AF2 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso alternativo 7.b (ritorno senza invio) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_8 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_8 (JUnit). |
 
 **Pre-condizione**
 
@@ -383,7 +383,7 @@ Stato finale: nessuna PropostaAbbinamento creata; RA-2027-0001 resta ATTIVA.
 |---|---|
 | Test frame | SR1-HI3-PG1-IP1-MA1-ST1-AF1 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso principale con un solo Host idoneo; RF_GM_1, RF_GM_2, RF_GM_3; RNF_P_1 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_9 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_9 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_9 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_9 (JUnit). |
 
 **Pre-condizione**
 
@@ -426,7 +426,7 @@ Il sistema registra la proposta con host Emanuele Russo, richiesta RA-2027-0001,
 |---|---|
 | Test frame | SR1-HI4-PG1-IP1-MA1-ST1-AF1 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso principale, scenario SC_GM_1; RNF_P_1, RNF_IN_1 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_10 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_10 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_10 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_10 (JUnit). |
 
 **Pre-condizione**
 
@@ -473,7 +473,7 @@ Al passo 5 la proposta compare nell'elenco «Proposte di abbinamento» sia dell'
 |---|---|
 | Test frame | SR1-HI4-PG2-IP1-MA1-ST1-AF1 |
 | Test item | UC_GM_1 – Avvio proposta di abbinamento – flusso alternativo 6.a e invio a un Host non primo; RNF_P_1 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_11 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_11 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/AvvioPropostaSystemTest.java, metodo TC_GM_1_11 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard Operator» → «Richieste abitative». Service: src/test/java/it/unisa/ineed/proposte/ e src/test/java/it/unisa/ineed/matching/ – classi di test di PropostaAbbinamentoService, MatchingService, metodo TC_GM_1_11 (JUnit). |
 
 **Pre-condizione**
 

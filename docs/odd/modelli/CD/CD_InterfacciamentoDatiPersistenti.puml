@@ -108,6 +108,7 @@ class UtenteRegistratoRepository <<repository>> {
   + findById(id: String): Optional<UtenteRegistrato>
   + findByEmail(email: String): Optional<UtenteRegistrato>
   + findByRuolo(ruolo: Ruolo): List<UtenteRegistrato>
+  + findByIdForUpdate(id: String): Optional<UtenteRegistrato>
 }
 
 class UtenteRegistrato <<entity>> {
@@ -327,6 +328,12 @@ end note
 
 note right of UtenteRegistratoRepository
   extends JpaRepository<UtenteRegistrato, String>
+end note
+
+note bottom of UtenteRegistratoRepository
+  findByIdForUpdate: lettura con blocco pessimistico
+  (PESSIMISTIC_WRITE), usata per serializzare l'avvio
+  di proposte concorrenti sugli stessi utenti.
 end note
 
 note right of PropostaAbbinamentoRepository

@@ -63,7 +63,7 @@ Totale: **10 test frame**, da TC_GM_2.1 a TC_GM_2.10, in accordo con il §9.4.1 
 |---|---|
 | Test frame | RC3 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – separazione dei permessi (RNF_A_1) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_1 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_1 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_1 (JUnit). |
 
 **Pre-condizione**
 
@@ -103,7 +103,7 @@ Stato finale: PA-2027-0005 invariata (IN_ATTESA_RISPOSTA, esitoHost ACCETTATA, e
 |---|---|
 | Test frame | SP2 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – proposta non più pendente |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_2 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_2 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_2 (JUnit). |
 
 **Pre-condizione**
 
@@ -140,7 +140,7 @@ Stato finale: PA-2027-0002 invariata; nessuna Convivenza creata (RNF_A_3: il rec
 |---|---|
 | Test frame | ST2 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso di errore 6.d (errore tecnico) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_3 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_3 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_3 (JUnit). |
 
 **Pre-condizione**
 
@@ -190,7 +190,7 @@ A livello di Service: accetta(p, c) restituisce false e avviaConvivenza e segnaA
 |---|---|
 | Test frame | RC2 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso alternativo 7.a, risposta dell'Host |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_4 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_4 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_4 (JUnit). |
 
 **Pre-condizione**
 
@@ -232,7 +232,7 @@ Stato finale: esitoGuest IN_ATTESA; RA-2027-0001 resta ATTIVA.
 |---|---|
 | Test frame | RE3 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – annullamento del rifiuto nella finestra di conferma |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_5 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_5 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_5 (JUnit). |
 
 **Pre-condizione**
 
@@ -269,7 +269,7 @@ rifiuta non viene invocato. Stato finale: PA-2027-0005 invariata (IN_ATTESA_RISP
 |---|---|
 | Test frame | RE4 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso alternativo 5.c (ritorno senza risposta) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_6 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_6 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_6 (JUnit). |
 
 **Pre-condizione**
 
@@ -304,7 +304,7 @@ accetta e rifiuta non vengono invocati. Stato finale: PA-2027-0005 invariata (es
 |---|---|
 | Test frame | RC1-SP1-EX1-RE1-ST1 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso alternativo 7.a, risposta del Guest; consultazione del Convivente proposto (RF_GM_9) |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_7 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_7 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_7 (JUnit). |
 
 **Pre-condizione**
 
@@ -342,7 +342,7 @@ Stato finale: esitoHost IN_ATTESA; RA-2027-0001 resta ATTIVA.
 |---|---|
 | Test frame | RC1-SP1-EX1-RE2-ST1 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso alternativo 5.b (rifiuto) con controparte in attesa; RF_GM_7 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_8 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_8 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_8 (JUnit). |
 
 **Pre-condizione**
 
@@ -382,7 +382,7 @@ Stato finale: i record di PA-2027-0006 (stato RIFIUTATA) e di RA-2027-0001 (stat
 |---|---|
 | Test frame | RC1-SP1-EX2-RE1-ST1 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso principale, scenario SC_GM_3; RF_GM_6, RNF_A_3 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_9 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_9 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_9 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_9 (JUnit). |
 
 **Pre-condizione**
 
@@ -422,7 +422,7 @@ Stato finale: i record di PA-2027-0005 (stato ACCETTATA) e di RA-2027-0004 (stat
 |---|---|
 | Test frame | RC1-SP1-EX2-RE2-ST1 |
 | Test item | UC_GM_2 – Risposta alla proposta di abbinamento – flusso alternativo 5.b, scenario SC_GM_4; RF_GM_7 |
-| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_10 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/service/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_10 (JUnit). |
+| Location | Sistema: src/test/java/it/unisa/ineed/system/RispostaPropostaSystemTest.java, metodo TC_GM_2_10 (Selenium), avviato da https://localhost/ (container frontend-web), pagina di partenza «Dashboard» del Convivente → «Proposte di abbinamento». Service: src/test/java/it/unisa/ineed/proposte/ – classi di test di PropostaAbbinamentoService, metodo TC_GM_2_10 (JUnit). |
 
 **Pre-condizione**
 
