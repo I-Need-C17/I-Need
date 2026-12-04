@@ -69,10 +69,16 @@ class ConvivenzaServiceTest {
     }
 
     @Test
-    void TC_GC_1_1_verificaGliIntervalliDiInizioEFineSeparatamente() {
+    void TC_GC_1_1_periodoDiInizioConAlPrecedenteADalNonEValido() {
         assertThat(service.verificaCriteri(
                 null, LocalDate.of(2027, 2, 28), LocalDate.of(2027, 2, 1),
                 null, null, null, null)).isFalse();
+    }
+
+    // Test aggiuntivo: intervalli validi di inizio (scelta PI2 della CP UC_GC_1) e periodo di fine,
+    // che non è una categoria della CP ma è un criterio del contratto uc-gc-1 (fuori CP).
+    @Test
+    void verificaCriteriSulPeriodoDiFineESugliIntervalliValidi() {
         assertThat(service.verificaCriteri(
                 null, null, null, LocalDate.of(2027, 8, 31), LocalDate.of(2027, 8, 1),
                 null, null)).isFalse();

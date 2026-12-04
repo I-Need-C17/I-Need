@@ -164,7 +164,18 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-01');
   });
 
-  it('TC_GM_1.11: consulta il dettaglio di un Host non primo, torna alla graduatoria e gli invia la proposta', async () => {
+  it('TC_GM_1.11: consulta il dettaglio del primo Host, torna alla graduatoria e invia la proposta al secondo Host dal suo dettaglio', async () => {
+    const dettaglioPrimoHost = {
+      ...DETTAGLIO,
+      idHost: 'U-HOST-01',
+      nome: 'Emanuele',
+      cognome: 'Russo',
+      email: 'emanuele.russo@example.test',
+      alloggio: { ...DETTAGLIO.alloggio, codice: 'AL-2027-0001', tipologia: 'Stanza singola' },
+    };
+    recuperaDettaglioHost.mockImplementation((codice, idHost) => Promise.resolve(
+      idHost === 'U-HOST-01' ? dettaglioPrimoHost : DETTAGLIO
+    ));
     apri('/operator/richieste/RA-2027-0001');
 
     const righe = await screen.findAllByRole('row');
@@ -173,28 +184,36 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(within(righe[2]).getByText('Paolo Ferri')).toBeInTheDocument();
     expect(within(righe[2]).getByText('0.72')).toBeInTheDocument();
 
-    fireEvent.click(within(righe[2]).getByRole('link', { name: 'Visualizza dettaglio' }));
+    fireEvent.click(within(righe[1]).getByRole('link', { name: 'Visualizza dettaglio' }));
     expect(await screen.findByRole('heading', { name: 'Dettaglio Host' })).toBeInTheDocument();
+    expect(await screen.findByText('Emanuele Russo')).toBeInTheDocument();
+    expect(screen.getByText('Alloggio AL-2027-0001')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Torna alla graduatoria' }));
+    const righeRipristinate = await screen.findAllByRole('row');
+    expect(within(righeRipristinate[1]).getByText('Emanuele Russo')).toBeInTheDocument();
+    expect(within(righeRipristinate[1]).getByText('0.87')).toBeInTheDocument();
+    expect(within(righeRipristinate[2]).getByText('Paolo Ferri')).toBeInTheDocument();
+    expect(within(righeRipristinate[2]).getByText('0.72')).toBeInTheDocument();
+
+    fireEvent.click(within(righeRipristinate[2]).getByRole('link', { name: 'Visualizza dettaglio' }));
     expect(await screen.findByText('Paolo Ferri')).toBeInTheDocument();
+    expect(screen.getByText('Alloggio AL-2027-0005')).toBeInTheDocument();
     expect(screen.getByText('Abitudine al fumo')).toBeInTheDocument();
     expect(screen.getByText('Orari di quiete')).toBeInTheDocument();
     expect(screen.getByText('Spazi comuni')).toBeInTheDocument();
     expect(screen.queryByText(/D-04|D-05/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Torna alla graduatoria' }));
-    const righeRipristinate = await screen.findAllByRole('row');
-    expect(within(righeRipristinate[1]).getByText('Emanuele Russo')).toBeInTheDocument();
-    expect(within(righeRipristinate[2]).getByText('Paolo Ferri')).toBeInTheDocument();
-
-    fireEvent.click(within(righeRipristinate[2]).getByRole('button', {
-      name: 'Invia proposta di abbinamento',
-    }));
+    fireEvent.click(screen.getByRole('button', { name: 'Invia proposta di abbinamento' }));
     expect(await screen.findByText(/Proposta PA-2027-0006 inviata con successo/))
       .toBeInTheDocument();
+    expect(recuperaDettaglioHost).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-01');
+    expect(recuperaDettaglioHost).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-05');
+    expect(inviaProposta).toHaveBeenCalledTimes(1);
     expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-05');
   });
 
-  it('flusso 7.b dalla graduatoria: torna alle richieste senza inviare una proposta', async () => {
+  it('TC_GM_1.8: dalla graduatoria torna alle richieste senza inviare una proposta', async () => {
     apri('/operator/richieste/RA-2027-0001');
     await screen.findByRole('heading', { name: 'Graduatoria Host idonei' });
 
@@ -205,7 +224,8 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(inviaProposta).not.toHaveBeenCalled();
   });
 
-  it('TC_GM_1.8: dal dettaglio Host torna alle richieste senza inviare una proposta', async () => {
+  // Test aggiuntivo: variante del frame AF2 (flusso 7.b) avviata dal dettaglio Host, non associata a una scheda.
+  it('flusso 7.b dal dettaglio Host: torna alle richieste senza inviare una proposta', async () => {
     apri('/operator/richieste/RA-2027-0001/host/U-HOST-05', [{
       pathname: '/operator/richieste/RA-2027-0001/host/U-HOST-05',
       state: { graduatoria: GRADUATORIA },
