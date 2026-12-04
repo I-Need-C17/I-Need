@@ -97,6 +97,7 @@ class ConvivenzaServiceTest {
                 null, null, null, null);
     }
 
+    // Test aggiuntivo (CP UC_GC_1, scelte FN2 + filtro su data di fine): normalizzazione dei nominativi.
     @Test
     void filtraConvivenzeNormalizzaNominativiEDelegaDateDiFineEGuest() {
         LocalDate fineDa = LocalDate.of(2027, 7, 1);
@@ -111,6 +112,7 @@ class ConvivenzaServiceTest {
                 "Marta Verdi", "Andrea Neri");
     }
 
+    // Test aggiuntivo (CP UC_GC_1, frame FS1-PI1-FN1-RS1-ST1): elenco completo senza filtri.
     @Test
     void recuperaConvivenzeDelegaLaConsultazioneSenzaFiltri() {
         when(convivenzaRepository.findByFiltri(null, null, null, null, null, null, null))
@@ -229,6 +231,7 @@ class ConvivenzaServiceTest {
                 .isEqualTo(StatoConvivenza.CONCLUSA);
     }
 
+    // Test aggiuntivo (CP UC_GC_1, scelta FN1 Vuoto): i nominativi vuoti non filtrano.
     @Test
     void filtriSenzaNominativiIgnoranoValoriVuoti() {
         service.filtraConvivenze(
@@ -238,6 +241,7 @@ class ConvivenzaServiceTest {
                 null, null, null, null, null, null, null);
     }
 
+    // Test aggiuntivo (CP UC_GC_1, scelte FN2 e RS2): omonimi tutti restituiti, nessuna corrispondenza → lista vuota.
     @Test
     void filtraConvivenzeConservaTutteLeCorrispondenzeOmonimeEOListaVuota() {
         Convivenza prima = new Convivenza();
@@ -257,6 +261,7 @@ class ConvivenzaServiceTest {
                 .isEmpty();
     }
 
+    // Test aggiuntivo fuori dalla CP: codice inesistente → 404, come da contratto uc-gc-1.
     @Test
     void recuperaDettaglioRestituisceLaConvivenzaOPassa404QuandoAssente() {
         Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.CONCLUSA);
@@ -273,7 +278,7 @@ class ConvivenzaServiceTest {
     }
 
     @Test
-    void recuperaDettaglioOttieneHostGuestEAlloggioTramiteIRepository() {
+    void TC_GC_1_6_dettaglioOttieneHostGuestEAlloggioTramiteIRepository() {
         Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
         when(convivenzaRepository.findById("CV-2027-0001")).thenReturn(Optional.of(convivenza));
         UtenteRegistrato host = utente(ID_HOST, "Marta", "Verdi", Ruolo.HOST);
@@ -295,6 +300,7 @@ class ConvivenzaServiceTest {
         verify(alloggioRepository).findById(CODICE_ALLOGGIO);
     }
 
+    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): dati collegati non disponibili nel dettaglio.
     @Test
     void recuperaDettaglioConAlloggioNonDisponibileSegnalaErroreTecnico() {
         Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
@@ -311,6 +317,7 @@ class ConvivenzaServiceTest {
                         .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
     }
 
+    // Test aggiuntivo (CP UC_GC_1, scelta [error] ST2): errore di accesso al repository degli utenti.
     @Test
     void recuperaDettaglioConErroreDiAccessoAgliUtentiSegnalaErroreTecnico() {
         Convivenza convivenza = convivenza("CV-2027-0001", StatoConvivenza.ATTIVA);
@@ -329,6 +336,7 @@ class ConvivenzaServiceTest {
         verify(alloggioRepository, never()).findById(CODICE_ALLOGGIO);
     }
 
+    // Test aggiuntivo fuori dalla CP: precondizione del caso d'uso (solo Operator autenticato).
     @Test
     void accessoSenzaOperatorVieneRifiutato() {
         SecurityContextHolder.clearContext();

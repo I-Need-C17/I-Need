@@ -227,6 +227,18 @@ describe('Risposta alla proposta di abbinamento (UC_GM_2)', () => {
 
   it.each([
     {
+      // Frame RC1-SP1-EX1-RE2-ST1: l’Host non ha ancora risposto.
+      titolo: 'TC_GM_2.8: il Guest rifiuta per primo la proposta e torna all’elenco con il messaggio previsto',
+      utente: UTENTE,
+      proposta: PROPOSTA_RICEVUTA,
+      dettaglio: {
+        ...DETTAGLIO_PROPOSTA,
+        proposta: { ...DETTAGLIO_PROPOSTA.proposta, esitoHost: 'IN_ATTESA', esitoGuest: 'IN_ATTESA' },
+      },
+      messaggio: 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.',
+    },
+    {
+      // Frame RC1-SP1-EX2-RE2-ST1: l’Host ha già accettato.
       titolo: 'TC_GM_2.10: il Guest rifiuta la proposta già accettata dall’Host e torna all’elenco con il messaggio previsto',
       utente: UTENTE,
       proposta: PROPOSTA_RICEVUTA,
@@ -234,7 +246,9 @@ describe('Risposta alla proposta di abbinamento (UC_GM_2)', () => {
       messaggio: 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.',
     },
     {
-      titolo: 'l’Host rifiuta la proposta ricevuta e torna all’elenco con il messaggio previsto',
+      // Variante di rifiuto del frame [single] RC2 (Host destinatario), coperto dalla scheda
+      // TC_GM_2.4 con l’accettazione: test aggiuntivo, non associato a una scheda TCS.
+      titolo: 'RC2 (variante): l’Host rifiuta la proposta ricevuta e torna all’elenco con il messaggio previsto',
       utente: UTENTE_HOST,
       proposta: PROPOSTA_RICEVUTA_HOST,
       dettaglio: DETTAGLIO_PROPOSTA_HOST,
