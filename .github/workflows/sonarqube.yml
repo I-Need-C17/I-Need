@@ -27,8 +27,49 @@ jobs:
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     steps:
+      - name: Determina il contesto di analisi SonarQube
+        id: context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$CI_BRANCH" == "main" ]]; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+            echo 'args=-Dsonar.branch.name=main' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Il piano Free consente PR verso main, non analisi di branch secondari.
+          # Limita i valori trasferiti agli argomenti dello scanner a ref semplici.
+          if [[ ! "$CI_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo 'Branch con caratteri non supportati dagli argomenti dello scanner.' >&2
+            exit 1
+          fi
+          prs=$(gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f head="${GITHUB_REPOSITORY%%/*}:$CI_BRANCH" -f per_page=100 |
+            jq -s --arg repo "$GITHUB_REPOSITORY" --arg branch "$CI_BRANCH" --arg sha "$CI_SHA" \
+              '[.[][] | select(.state == "open" and .base.repo.full_name == $repo and .base.ref == "main" and .head.repo.full_name == $repo and .head.ref == $branch and .head.sha == $sha) | .number]')
+          count=$(jq 'length' <<< "$prs")
+          if [[ "$count" == 0 ]]; then
+            echo 'eligible=false' >> "$GITHUB_OUTPUT"
+            echo 'Nessuna PR interna aperta verso main per il commit CI; analisi non eseguita.'
+            exit 0
+          fi
+          if [[ "$count" != 1 ]]; then
+            echo 'Contesto PR ambiguo: analisi non eseguita.' >&2
+            exit 1
+          fi
+          pr=$(jq -r '.[0]' <<< "$prs")
+          [[ "$pr" =~ ^[1-9][0-9]*$ ]]
+          echo 'eligible=true' >> "$GITHUB_OUTPUT"
+          echo "args=-Dsonar.pullrequest.key=$pr -Dsonar.pullrequest.branch=$CI_BRANCH -Dsonar.pullrequest.base=main" >> "$GITHUB_OUTPUT"
+
       - name: Checkout del commit analizzato
+        if: steps.context.outputs.eligible == 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -37,6 +78,7 @@ jobs:
 
       - name: Verifica configurazione SonarQube Cloud
         id: configuration
+        if: steps.context.outputs.eligible == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
@@ -107,7 +149,7 @@ jobs:
             -Dsonar.host.url=${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.branch.name=${{ github.event.workflow_run.head_branch }}
+            ${{ steps.context.outputs.args }}
             -Dsonar.sources=backend/src/main/java,frontend/src,ai-service/app
             -Dsonar.tests=backend/src/test/java,frontend/src,frontend/tests,ai-service/tests
             -Dsonar.test.inclusions=backend/src/test/java/**/*.java,frontend/tests/**/*,frontend/src/**/*.test.js,frontend/src/**/*.test.jsx,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx,frontend/src/**/*.test.mjs,frontend/src/**/*.test.mjsx,frontend/src/**/*.test.mts,frontend/src/**/*.test.mtsx,frontend/src/**/*.test.cjs,frontend/src/**/*.test.cjsx,frontend/src/**/*.test.cts,frontend/src/**/*.test.ctsx,frontend/src/**/*.spec.js,frontend/src/**/*.spec.jsx,frontend/src/**/*.spec.ts,frontend/src/**/*.spec.tsx,frontend/src/**/*.spec.mjs,frontend/src/**/*.spec.mjsx,frontend/src/**/*.spec.mts,frontend/src/**/*.spec.mtsx,frontend/src/**/*.spec.cjs,frontend/src/**/*.spec.cjsx,frontend/src/**/*.spec.cts,frontend/src/**/*.spec.ctsx,frontend/src/**/__tests__/**/*,ai-service/tests/**/*.py
@@ -122,6 +164,7 @@ jobs:
       - name: Pubblica esito analisi
         if: always()
         env:
+          ELIGIBLE: ${{ steps.context.outputs.eligible }}
           CONFIGURED: ${{ steps.configuration.outputs.configured }}
           SCAN_OUTCOME: ${{ steps.scan.outcome }}
           ANALYZED_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -130,7 +173,9 @@ jobs:
             echo "## SonarQube Cloud"
             echo
             echo "Commit analizzato: \`$ANALYZED_SHA\`."
-            if [[ "$CONFIGURED" == "false" ]]; then
+            if [[ "$ELIGIBLE" == "false" ]]; then
+              echo "Stato: non eseguita; nessuna PR interna aperta verso main corrispondente al commit CI."
+            elif [[ "$CONFIGURED" == "false" ]]; then
               echo "Stato: non eseguita; configurazione mancante."
             elif [[ "$CONFIGURED" != "true" ]]; then
               echo "Stato: non eseguita; un passaggio di setup è fallito prima della scansione."
