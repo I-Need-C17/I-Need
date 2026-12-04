@@ -164,22 +164,83 @@ describe('Risposta alla proposta di abbinamento (UC_GM_2)', () => {
     expect(rifiutaProposta).not.toHaveBeenCalled();
   });
 
+  it('TC_GM_2.7: il Guest accetta per primo e la proposta resta in attesa della risposta dell’Host', async () => {
+    const dettaglioHostInAttesa = {
+      ...DETTAGLIO_PROPOSTA,
+      proposta: { ...DETTAGLIO_PROPOSTA.proposta, esitoHost: 'IN_ATTESA', esitoGuest: 'IN_ATTESA' },
+    };
+    recuperaDettaglioProposta.mockResolvedValue(dettaglioHostInAttesa);
+    accettaProposta.mockResolvedValue({
+      convivenzaAttivata: false,
+      dettaglio: {
+        ...dettaglioHostInAttesa,
+        proposta: { ...dettaglioHostInAttesa.proposta, esitoGuest: 'ACCETTATA' },
+        puoRispondere: false,
+      },
+      riepilogoConvivenza: null,
+    });
+
+    await apriDettaglio(UTENTE);
+    fireEvent.click(screen.getByRole('button', { name: 'Accetta proposta' }));
+
+    expect(await screen.findByText(
+      'Accettazione registrata. È ancora necessaria la risposta dell’altra parte.'
+    )).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Riepilogo convivenza attivata' }))
+      .not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accetta proposta' })).not.toBeInTheDocument();
+    expect(accettaProposta).toHaveBeenCalledTimes(1);
+    expect(accettaProposta).toHaveBeenCalledWith('PA-2027-0005');
+    expect(rifiutaProposta).not.toHaveBeenCalled();
+  });
+
+  it('TC_GM_2.9: il Guest accetta la proposta già accettata dall’Host e la convivenza viene attivata', async () => {
+    accettaProposta.mockResolvedValue({
+      convivenzaAttivata: true,
+      dettaglio: {
+        ...DETTAGLIO_PROPOSTA,
+        proposta: { ...DETTAGLIO_PROPOSTA.proposta, stato: 'ACCETTATA', esitoGuest: 'ACCETTATA' },
+        puoRispondere: false,
+      },
+      riepilogoConvivenza: {
+        codice: 'CV-2027-0005',
+        stato: 'ATTIVA',
+        dataInizio: '2027-02-01',
+        dataFinePrevista: '2027-06-30',
+      },
+    });
+
+    await apriDettaglio(UTENTE);
+    fireEvent.click(screen.getByRole('button', { name: 'Accetta proposta' }));
+
+    expect(await screen.findByText(
+      'Proposta di abbinamento accettata con successo. Entrambi i conviventi hanno accettato la proposta e la convivenza è stata attivata.'
+    )).toBeInTheDocument();
+    const riepilogo = screen.getByRole('region', { name: 'Riepilogo convivenza attivata' });
+    expect(riepilogo).toHaveTextContent('CV-2027-0005');
+    expect(riepilogo).toHaveTextContent('dal 01/02/2027 al 30/06/2027');
+    expect(screen.queryByRole('button', { name: 'Accetta proposta' })).not.toBeInTheDocument();
+    expect(accettaProposta).toHaveBeenCalledTimes(1);
+    expect(accettaProposta).toHaveBeenCalledWith('PA-2027-0005');
+    expect(rifiutaProposta).not.toHaveBeenCalled();
+  });
+
   it.each([
     {
-      ruolo: 'Guest',
+      titolo: 'TC_GM_2.10: il Guest rifiuta la proposta già accettata dall’Host e torna all’elenco con il messaggio previsto',
       utente: UTENTE,
       proposta: PROPOSTA_RICEVUTA,
       dettaglio: DETTAGLIO_PROPOSTA,
       messaggio: 'Proposta di abbinamento rifiutata con successo. La tua richiesta abitativa è nuovamente disponibile per futuri abbinamenti.',
     },
     {
-      ruolo: 'Host',
+      titolo: 'l’Host rifiuta la proposta ricevuta e torna all’elenco con il messaggio previsto',
       utente: UTENTE_HOST,
       proposta: PROPOSTA_RICEVUTA_HOST,
       dettaglio: DETTAGLIO_PROPOSTA_HOST,
       messaggio: 'Hai rifiutato la proposta di abbinamento ricevuta da Marco Verdi (Guest).',
     },
-  ])('$ruolo rifiuta la proposta ricevuta e torna all’elenco con il messaggio previsto', async ({
+  ])('$titolo', async ({
     utente,
     proposta,
     dettaglio,

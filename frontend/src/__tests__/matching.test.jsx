@@ -194,7 +194,7 @@ describe('Avvio proposta di abbinamento (UC_GM_1, TC_GM_1.1–TC_GM_1.11)', () =
     expect(inviaProposta).toHaveBeenCalledWith('RA-2027-0001', 'U-HOST-05');
   });
 
-  it('TC_GM_1.8: torna alle richieste senza inviare una proposta', async () => {
+  it('flusso 7.b dalla graduatoria: torna alle richieste senza inviare una proposta', async () => {
     apri('/operator/richieste/RA-2027-0001');
     await screen.findByRole('heading', { name: 'Graduatoria Host idonei' });
 

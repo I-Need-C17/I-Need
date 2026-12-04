@@ -66,7 +66,7 @@ Le dipendenze puntuali tra Service e repository sono riportate nella tabella seg
 | RichiestaAbitativaService |  |  | X | X |  | X | X | X | X |  |
 | AlloggioService |  | X | X |  |  |  |  |  |  |  |
 | MatchingService | X |  |  |  | X | X | X | X | X | X |
-| PropostaAbbinamentoService | X |  |  |  | X | X | X | X | X |  |
+| PropostaAbbinamentoService | X |  |  |  |  |  | X | X | X |  |
 | ConvivenzaService | X | X |  |  |  |  |  |  | X |  |
 | AutenticazioneService | X |  |  |  |  |  |  |  |  |  |
 
