@@ -251,8 +251,10 @@ class AlloggioServiceTest {
         alloggio.setHost(host);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.registraAlloggio(alloggio))
-                .isInstanceOf(DatiAlloggioNonValidiException.class);
+                .isInstanceOf(DatiAlloggioNonValidiException.class)
+                .hasMessage("Selezionare un'area geografica.");
 
+        assertThat(host.getAlloggio()).isNull();
         verify(areaRepository, never()).findById(any());
         verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
     }
@@ -265,8 +267,10 @@ class AlloggioServiceTest {
         alloggio.setHost(host);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.registraAlloggio(alloggio))
-                .isInstanceOf(DatiAlloggioNonValidiException.class);
+                .isInstanceOf(DatiAlloggioNonValidiException.class)
+                .hasMessage("Selezionare un'area geografica valida.");
 
+        assertThat(host.getAlloggio()).isNull();
         verify(areaRepository, never()).findById(any());
         verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
     }
