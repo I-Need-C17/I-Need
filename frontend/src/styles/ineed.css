@@ -122,7 +122,7 @@ select {
   gap: 0.375rem;
 }
 
-.btn:active:not(:disabled):not(.disabled) {
+.btn:active:not(:disabled):not(.disabled):not([aria-disabled='true']) {
   transform: scale(0.98);
 }
 
@@ -156,6 +156,21 @@ select {
   color: #475467;
   opacity: 1;
   cursor: not-allowed;
+}
+
+.btn-primary[aria-disabled='true']:hover,
+.btn-dark[aria-disabled='true']:hover,
+.btn-primary[aria-disabled='true']:active,
+.btn-dark[aria-disabled='true']:active {
+  background-color: #cbd5e1;
+  border-color: #cbd5e1;
+  color: #475467;
+}
+
+.btn-primary.disabled,
+.btn-dark.disabled,
+.btn-primary:disabled,
+.btn-dark:disabled {
   pointer-events: none;
 }
 
@@ -652,7 +667,7 @@ select {
   }
 
   .ineed-home-card:hover,
-  .btn:active:not(:disabled):not(.disabled) {
+  .btn:active:not(:disabled):not(.disabled):not([aria-disabled='true']) {
     transform: none !important;
   }
 }

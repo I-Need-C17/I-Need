@@ -49,7 +49,7 @@ export default function RichiesteAbitativeView() {
         <h1 className="ineed-page-title">Le mie richieste abitative</h1>
         <Link
           to="/guest/richieste/nuova"
-          className={`btn btn-primary${disabilitata ? ' disabled' : ''}`}
+          className="btn btn-primary"
           aria-disabled={disabilitata}
           tabIndex={disabilitata ? -1 : undefined}
           onClick={(evento) => {

@@ -271,6 +271,9 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(await screen.findByRole('heading', { name: 'Le mie richieste abitative' })).toBeInTheDocument();
     expect(await screen.findByText('Esiste già una richiesta abitativa attiva')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nuova richiesta' })).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(screen.getByRole('link', { name: 'Nuova richiesta' }));
+    expect(screen.getByRole('heading', { name: 'Le mie richieste abitative' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Crea richiesta abitativa' })).not.toBeInTheDocument();
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
