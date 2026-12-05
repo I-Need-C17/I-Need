@@ -63,11 +63,13 @@ public final class CaricatoreDataset {
      * inizio/fine stringa, underscore o trattino, senza backtracking superlineare.
      */
     private static boolean isNomeDbDiTest(String nome) {
-        if (nome == null || nome.isBlank()) {
+        if (nome == null || nome.isBlank()
+                || nome.chars().anyMatch(c -> c == '\n' || c == '\r'
+                    || c == 0x85 || c == 0x2028 || c == 0x2029)) {
             return false;
         }
-        for (String segmento : nome.split("[_\\-]", -1)) {
-            if ("test".equalsIgnoreCase(segmento)) {
+        for (String segmento : nome.split("[_-]", -1)) {
+            if (segmento.matches("[tT][eE][sS][tT]")) {
                 return true;
             }
         }

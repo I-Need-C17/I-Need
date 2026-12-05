@@ -11,9 +11,14 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import it.unisa.ineed.persistence.entity.Alloggio;
@@ -227,6 +232,55 @@ class AlloggioServiceTest {
         assertThat(service.coprePeriodo(alloggio, INIZIO.minusDays(1), FINE)).isFalse();
         assertThat(service.coprePeriodo(alloggio, INIZIO, FINE.plusDays(1))).isFalse();
         assertThat(service.coprePeriodo(alloggio, FINE, INIZIO)).isFalse();
+    }
+
+    static Stream<AreaGeografica> areeConIdentificativoNonValido() {
+        AreaGeografica conIdNull = new AreaGeografica();
+        // idArea rimane null
+        AreaGeografica conIdVuoto = new AreaGeografica();
+        conIdVuoto.setIdArea("");
+        AreaGeografica conIdSpazi = new AreaGeografica();
+        conIdSpazi.setIdArea("   ");
+        return Stream.of(conIdNull, conIdVuoto, conIdSpazi);
+    }
+
+    @Test
+    void registraAlloggioRifiutaAreaGeograficaAssente() {
+        Alloggio alloggio = nuovoAlloggio();
+        alloggio.setAreaGeografica(null);
+        alloggio.setHost(host);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.registraAlloggio(alloggio))
+                .isInstanceOf(DatiAlloggioNonValidiException.class);
+
+        verify(areaRepository, never()).findById(any());
+        verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
+    }
+
+    @ParameterizedTest
+    @MethodSource("areeConIdentificativoNonValido")
+    void registraAlloggioRifiutaAreaConIdentificativoNonValido(AreaGeografica areaConIdNonValido) {
+        Alloggio alloggio = nuovoAlloggio();
+        alloggio.setAreaGeografica(areaConIdNonValido);
+        alloggio.setHost(host);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.registraAlloggio(alloggio))
+                .isInstanceOf(DatiAlloggioNonValidiException.class);
+
+        verify(areaRepository, never()).findById(any());
+        verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void creaAlloggioRifiutaAreaIdAssenteONonValida(String areaId) {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.creaAlloggio(
+                        host, areaId, "Via Ripa di Porta Ticinese 25", TIPOLOGIA, INIZIO, FINE))
+                .isInstanceOf(DatiAlloggioNonValidiException.class);
+
+        verify(areaRepository, never()).findById(any());
+        verify(alloggioRepository, never()).saveAndFlush(any(Alloggio.class));
     }
 
     private Alloggio nuovoAlloggio() {

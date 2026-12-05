@@ -128,6 +128,32 @@ class ModuloAIAdapterTest {
     }
 
     @Test
+    void costruttoreNormalizzaUrlConSlashFinali() throws Exception {
+        try (SimulatedModuloAIServer server = new SimulatedModuloAIServer()) {
+            List<Domanda> domande = List.of(creaDomanda("D-01", "Fumo", "[]"));
+            UtenteRegistrato host = creaUtente("U-HOST-01", Ruolo.HOST);
+            UtenteRegistrato guest = creaUtente("U-GUEST-01", Ruolo.GUEST);
+            List<Risposta> rh = List.of(creaRisposta("R-1", host, domande.get(0), "v"));
+            List<Risposta> rg = List.of(creaRisposta("R-2", guest, domande.get(0), "v"));
+
+            // senza slash finale
+            server.respondWithScore(0.5);
+            new ModuloAIAdapter(server.getBaseUrl(), objectMapper).calcolaCompatibilita(domande, rh, rg);
+            assertThat(server.getLastRequestPath()).isEqualTo("/api/v1/compatibility");
+
+            // con uno slash finale
+            server.respondWithScore(0.5);
+            new ModuloAIAdapter(server.getBaseUrl() + "/", objectMapper).calcolaCompatibilita(domande, rh, rg);
+            assertThat(server.getLastRequestPath()).isEqualTo("/api/v1/compatibility");
+
+            // con più slash finali
+            server.respondWithScore(0.5);
+            new ModuloAIAdapter(server.getBaseUrl() + "///", objectMapper).calcolaCompatibilita(domande, rh, rg);
+            assertThat(server.getLastRequestPath()).isEqualTo("/api/v1/compatibility");
+        }
+    }
+
+    @Test
     void stubModuloAIClientSupportsTcGm1ScoresAndErrorMode() {
         StubModuloAIClient stub = StubModuloAIClient.forTcGm1();
         List<Domanda> domande = List.of(creaDomanda("D-01", "Fumo", "[\"Non fumatore\"]"));

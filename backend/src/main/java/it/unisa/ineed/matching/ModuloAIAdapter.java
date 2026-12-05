@@ -48,10 +48,11 @@ public class ModuloAIAdapter implements ModuloAIClient {
         if (baseUrl == null || baseUrl.isBlank()) {
             throw new IllegalArgumentException("ineed.ai-service.url non può essere vuoto");
         }
-        String normalizedBaseUrl = baseUrl;
-        while (normalizedBaseUrl.endsWith("/")) {
-            normalizedBaseUrl = normalizedBaseUrl.substring(0, normalizedBaseUrl.length() - 1);
+        int end = baseUrl.length();
+        while (end > 0 && baseUrl.charAt(end - 1) == '/') {
+            end--;
         }
+        String normalizedBaseUrl = baseUrl.substring(0, end);
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
         requestFactory.setReadTimeout(READ_TIMEOUT);
