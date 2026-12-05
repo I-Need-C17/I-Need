@@ -1,0 +1,13 @@
+* text=auto
+
+*.sh text eol=lf
+mvnw text eol=lf
+Dockerfile text eol=lf
+nginx.conf text eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.pdf binary
+*.jar binary
