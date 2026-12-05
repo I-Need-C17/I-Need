@@ -141,7 +141,7 @@ Legenda: **S** test di unità dei Service (JUnit + Mockito); **I** integrazione 
 | TC_GA_1.5 | ✓ | — | ✓ | ✓ | ✓ |
 | TC_GA_1.6 | — | — | — | ✓ | ✓ |
 | TC_GA_1.7 | ✓ | — | ✓ | ✓ | ✓ |
-| TC_GM_1.1 | ✓ | — | ✓ | ✓ | ✓ |
+| TC_GM_1.1 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_1.2 | ✓ | — | ✓ | ✓ | ✓ |
 | TC_GM_1.3 | ✓ | — | ✓ | ✓ | ✓ |
 | TC_GM_1.4 | ✓ | — | ✓ | ✓ | ✓ |
@@ -155,7 +155,7 @@ Legenda: **S** test di unità dei Service (JUnit + Mockito); **I** integrazione 
 | TC_GM_2.1 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_2.2 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_2.3 | — | ✓ | ✓ | — | ✓ |
-| TC_GM_2.4 | ✓ | — | ✓ | ✓ | ✓ |
+| TC_GM_2.4 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_2.5 | — | — | — | ✓ | ✓ |
 | TC_GM_2.6 | — | — | — | ✓ | ✓ |
 | TC_GM_2.7 | ✓ | — | ✓ | ✓ | ✓ |

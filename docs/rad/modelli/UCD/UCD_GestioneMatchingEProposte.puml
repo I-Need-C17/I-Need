@@ -38,16 +38,17 @@ actor Operator
 package GestioneMatchingEProposte {
   ' RF_GM_1, RF_GM_2
   usecase "VisualizzazioneHostIdonei"     as UC_HostIdonei
-  ' RF_GM_3
+  ' RF_GM_3 (UC_GM_1)
   usecase "AvvioPropostaAbbinamento"      as UC_Invio
-   usecase "AnnullamentoPropostaAbbinamento"      as UC_Ann
-  ' RF_GM_10
+  ' RF_GM_4
+  usecase "AnnullamentoPropostaAbbinamento"      as UC_Ann
+  ' RF_GM_8
   usecase "ConsultazioneStatoProposte" as UC_ElencoProp
-  ' RF_GM_4, RF_GM_5
+  ' RF_GM_5
   usecase "ConsultazioneProposteRicevute" as UC_ConsProp
-  ' RF_GM_6, RF_GM_7, RF_GM_8, RF_GM_9 (UC_GM_2)
+  ' RF_GM_6, RF_GM_7 (UC_GM_2)
   usecase "RispostaPropostaAbbinamento"   as UC_Risposta
-  ' RF_GM_11, RF_GM_12
+  ' RF_GM_9
   usecase "ConsultazioneProfiloAbbinato"  as UC_ProfAbb
 
 }

@@ -186,7 +186,7 @@ La creazione dell'entità, la verifica applicativa e la registrazione sono respo
 | `409 Conflict` | Operazione non consentita per lo stato del Guest | Esiste almeno una condizione ostativa alla presentazione (questionario non compilato, richiesta ATTIVA, proposta pendente o convivenza ATTIVA) |
 | `5xx Server Error` | Errore tecnico | Errore imprevisto o impossibilità tecnica di completare la registrazione |
 
-Per il `POST`, una condizione ostativa deve impedire la persistenza e produrre `409 Conflict`; i dati non validi producono `400 Bad Request`; un errore tecnico durante la registrazione produce una risposta `5xx`. Il corpo delle risposte di errore segue il gestore comune.
+Per il `POST`, una condizione ostativa deve impedire la persistenza e produrre `409 Conflict`; i dati non validi producono `400 Bad Request`; un errore tecnico durante la registrazione produce una risposta `5xx`. Il corpo delle risposte di errore segue il gestore comune: su `POST /api/v1/richieste-abitative`, le `ResponseStatusException` (`400`/`409`) mantengono lo status previsto con il messaggio comune `Richiesta non valida.`, mentre i motivi ostativi specifici sono esposti alla UI in anticipo da `GET /api/v1/richieste-abitative/presentabilita`.
 
 ## Vincoli e responsabilità
 

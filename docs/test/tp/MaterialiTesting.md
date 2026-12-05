@@ -23,4 +23,4 @@
 ## 8.3 Ambienti
 
 - **Ambiente di sviluppo**: frontend eseguito localmente con hot-reload e backend avviato dall'IDE; usato per i test di unità.
-- **Ambiente di test**: stack Docker Compose che replica la configurazione di produzione descritta nell'SDD (frontend-web, backend-api, ai-service, db sulla rete ineed-network), con un database di test separato da quello di sviluppo; usato per i test di integrazione e di sistema.
+- **Ambiente di test**: stack Docker Compose che replica la configurazione di produzione descritta nell'SDD (frontend-web, backend-api, ai-service, db sulla rete dedicata ineed-test-network, definita come ineed-network in compose.test.yml), con un database di test separato da quello di sviluppo; usato per i test di integrazione e di sistema.

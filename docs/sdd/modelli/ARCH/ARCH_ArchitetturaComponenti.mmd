@@ -6,7 +6,6 @@ flowchart TB
             direction LR
             RichiesteAbitativeView
             RichiestaAbitativaForm
-            RichiesteAbitativeView
         end
         subgraph GUI_GA["GUI Gestione abitazione"]
             direction LR
@@ -30,7 +29,7 @@ flowchart TB
             ConvivenzeView
             DettaglioConvivenzaView
         end
-        LoginView
+        LoginPage
     end
 
     subgraph BL["Business Layer — Spring Boot"]
@@ -119,7 +118,7 @@ flowchart TB
     ConfermaRifiutoDialog --> C_RIS
     ConvivenzeView --> C_CON
     DettaglioConvivenzaView --> C_CON
-    LoginView --> C_AUT
+    LoginPage --> C_AUT
 
     %% Control → Service
     C_RIC --> S_RIC
@@ -127,6 +126,7 @@ flowchart TB
     C_RIS --> S_PROP
     C_AVV --> S_PROP
     C_AVV --> S_MAT
+    C_AVV --> S_RIC
     C_CON --> S_CON
 
     %% Repository → Entity (1:1)

@@ -190,7 +190,7 @@ Restituisce il dettaglio di una proposta ricevuta dal Convivente autenticato.
 - **Parametro di percorso:** `{codice}` — codice della proposta nel formato `PA-AAAA-NNNN`.
 - **Successo:** `200 OK`.
 - **Response:** `DettaglioPropostaDTO`.
-- **Semantica:** il campo `puoRispondere` indica se i pulsanti «Accetta proposta» e «Rifiuta proposta» devono essere resi disponibili nella UI; se `false`, il solo comando disponibile è «Torna alle proposte».
+- **Semantica:** il campo `puoRispondere` indica se i pulsanti «Accetta proposta» e «Rifiuta proposta» devono essere resi disponibili nella UI; se `false`, il solo comando disponibile è «Torna all’elenco».
 
 Esempio di risposta `200 OK`:
 
