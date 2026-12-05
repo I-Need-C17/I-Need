@@ -114,7 +114,7 @@ Campi:
 - `alloggio`: oggetto `AlloggioSintesiDTO`.
 - `controparte`: oggetto `ControparteDTO` con i dati della controparte (Host per il Guest, Guest per l'Host).
 - `dataInizio`, `dataFine`: periodo di permanenza della richiesta associata.
-- `preferenze`: elenco di `PreferenzaHostDTO` con le risposte visibili del questionario della controparte (domande D-01, D-02, D-03 con opzioni chiuse).
+- `preferenze`: elenco di `PreferenzaHostDTO` con le risposte visibili del questionario della controparte (domande a risposta chiusa con `opzioni` non vuote, ordinate per `idDomanda`; in `QP-01` corrispondono a `D-01`, `D-02`, `D-03`).
 - `puoRispondere`: `true` se il Convivente autenticato può ancora rispondere alla proposta (proposta `IN_ATTESA_RISPOSTA` e risposta personale ancora `IN_ATTESA`).
 
 ### `RiepilogoConvivenzaDTO`
