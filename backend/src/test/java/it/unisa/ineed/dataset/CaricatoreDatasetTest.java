@@ -2,6 +2,7 @@ package it.unisa.ineed.dataset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -106,7 +107,8 @@ class CaricatoreDatasetTest {
 
     @Test
     void ammetteIlDatasetDiTestSeNonCiSonoDatiDimostrativi() throws SQLException {
-        CaricatoreDataset.verificaAssenzaDatiDimostrativi(connessioneA("ineed_test", 0));
+        Connection connessione = connessioneA("ineed_test", 0);
+        assertDoesNotThrow(() -> CaricatoreDataset.verificaAssenzaDatiDimostrativi(connessione));
     }
 
     @Test

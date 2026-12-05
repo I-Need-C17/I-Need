@@ -7,8 +7,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.regex.Pattern;
-
 import javax.sql.DataSource;
 
 import org.springframework.core.io.ClassPathResource;
@@ -60,7 +58,21 @@ public final class CaricatoreDataset {
     /** Variabile d'ambiente con i nomi di database ammessi oltre a quelli di test. */
     static final String VARIABILE_DB_AMMESSI = "INEED_DATASET_DB_AMMESSI";
 
-    private static final Pattern NOME_DB_DI_TEST = Pattern.compile("(?i)(^|.*[_-])test([_-].*|$)");
+    /**
+     * Indica se il nome contiene {@code test} come segmento autonomo delimitato da
+     * inizio/fine stringa, underscore o trattino, senza backtracking superlineare.
+     */
+    private static boolean isNomeDbDiTest(String nome) {
+        if (nome == null || nome.isBlank()) {
+            return false;
+        }
+        for (String segmento : nome.split("[_\\-]", -1)) {
+            if ("test".equalsIgnoreCase(segmento)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     static final String PERCORSO_TEST = "dataset/test/";
     static final String PERCORSO_DEMO = "dataset/demo/";
@@ -206,7 +218,7 @@ public final class CaricatoreDataset {
         if (nomeDatabase == null || nomeDatabase.isBlank()) {
             return false;
         }
-        if (NOME_DB_DI_TEST.matcher(nomeDatabase).matches()) {
+        if (isNomeDbDiTest(nomeDatabase)) {
             return true;
         }
         return ammessi != null && Arrays.stream(ammessi.split(","))

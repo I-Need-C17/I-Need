@@ -158,7 +158,11 @@ public class AlloggioService {
             throw new AlloggioGiaRegistratoException("L'Host possiede gia un alloggio registrato.");
         }
 
-        String idArea = alloggio.getAreaGeografica().getIdArea();
+        AreaGeografica areaInput = alloggio.getAreaGeografica();
+        if (areaInput == null || areaInput.getIdArea() == null || areaInput.getIdArea().isBlank()) {
+            throw new DatiAlloggioNonValidiException(List.of("Selezionare un'area geografica valida."));
+        }
+        String idArea = areaInput.getIdArea();
         AreaGeografica area = areaGeograficaRepository.findById(idArea.trim())
                 .orElseThrow(() -> new DatiAlloggioNonValidiException(
                         List.of("Selezionare un'area geografica valida.")));
