@@ -45,11 +45,27 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/.mvn/wrapper/maven-wrapper.properties
+      - name: Inizializza Maven Wrapper (retry solo provisioning)
+        working-directory: backend
+        run: |
+          for attempt in 1 2 3; do
+            if MVNW_VERBOSE=true bash ./mvnw -v; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 3 ]]; then
+              echo "Inizializzazione Maven fallita (tentativo $attempt/3). Nuovo tentativo..."
+              sleep $((attempt * 5))
+            fi
+          done
+          exit 1
       - name: Build e test backend (Maven verify, con PostgreSQL)
         id: maven
         working-directory: backend
@@ -79,6 +95,16 @@ jobs:
               cp -R "$classes/." "ci-reports/$classes/"
             fi
           done
+      - name: Raccogli librerie Java per SonarQube
+        if: success()
+        continue-on-error: true
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          bash ./mvnw -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=compile -DoutputDirectory=target/sonar-libraries/main
+          bash ./mvnw -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=test -DoutputDirectory=target/sonar-libraries/test
+          mkdir -p ../ci-reports/backend/target/sonar-libraries
+          cp -R target/sonar-libraries/. ../ci-reports/backend/target/sonar-libraries/
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:

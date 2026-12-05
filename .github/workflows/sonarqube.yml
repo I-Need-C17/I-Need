@@ -137,6 +137,31 @@ jobs:
           cp "$REPORTS_DIR/frontend/coverage/lcov.info" frontend/coverage/lcov.info
           cp "$REPORTS_DIR/ai-service/coverage.xml" ai-service/coverage.xml
 
+      - name: Prepara librerie Java per SonarQube
+        id: libraries
+        if: steps.configuration.outputs.configured == 'true'
+        env:
+          REPORTS_DIR: ${{ runner.temp }}/ineed-ci-reports
+        run: |
+          set -euo pipefail
+          args=()
+          for scope in main test; do
+            source="$REPORTS_DIR/backend/target/sonar-libraries/$scope"
+            if [[ ! -d "$source" ]] || ! compgen -G "$source/*.jar" > /dev/null; then
+              echo "::warning::Librerie Java ($scope) non disponibili nella run CI; analisi con bytecode."
+              continue
+            fi
+            dest="backend/target/sonar-libraries/$scope"
+            mkdir -p "$dest"
+            find "$source" -maxdepth 1 -type f -name '*.jar' -exec cp -- {} "$dest/" \;
+            if [[ "$scope" == main ]]; then
+              args+=("-Dsonar.java.libraries=$dest/*.jar")
+            else
+              args+=("-Dsonar.java.test.libraries=$dest/*.jar")
+            fi
+          done
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+
       - name: Analisi e Quality Gate SonarQube Cloud
         id: scan
         if: steps.configuration.outputs.configured == 'true'
@@ -160,6 +185,9 @@ jobs:
             -Dsonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
             -Dsonar.python.coverage.reportPaths=ai-service/coverage.xml
             -Dsonar.qualitygate.wait=true
+            -Dsonar.java.source=17
+            -Dsonar.python.version=3.11
+            ${{ steps.libraries.outputs.args }}
 
       - name: Pubblica esito analisi
         if: always()
