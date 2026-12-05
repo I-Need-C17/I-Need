@@ -35,9 +35,7 @@ function nomeRuolo(ruolo) {
 }
 
 function riferimentoControparte(ruolo) {
-  if (ruolo === 'HOST') return "dell'Host";
-  if (ruolo === 'GUEST') return 'del Guest';
-  return `di ${nomeRuolo(ruolo)}`;
+  return ruolo === 'HOST' ? "dell'Host" : 'del Guest';
 }
 
 function messaggioErroreRisposta(errore, azione) {

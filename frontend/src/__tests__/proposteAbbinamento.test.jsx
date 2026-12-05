@@ -286,6 +286,11 @@ describe('Risposta alla proposta di abbinamento (UC_GM_2)', () => {
     expect(dialogo).toHaveTextContent(
       `${dettaglio.controparte.nome} ${dettaglio.controparte.cognome}`
     );
+    const riferimentoAtteso = dettaglio.controparte.ruolo === 'HOST' ? "dell'Host" : 'del Guest';
+    expect(dialogo).toHaveTextContent(
+      `Sei sicuro di voler rifiutare la proposta ${proposta.codice} ${riferimentoAtteso} `
+      + `${dettaglio.controparte.nome} ${dettaglio.controparte.cognome}?`
+    );
     recuperaProposteRicevute.mockResolvedValueOnce([{ ...proposta, stato: 'RIFIUTATA' }]);
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Conferma', exact: true }));
 
