@@ -7,7 +7,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -51,8 +50,6 @@ import it.unisa.ineed.richieste.RichiestaAbitativaService;
 @Service
 @Transactional(readOnly = true)
 public class PropostaAbbinamentoService {
-
-    private static final Set<String> DOMANDE_PREFERENZE_VISIBILI = Set.of("D-01", "D-02", "D-03");
 
     private final UtenteRegistratoRepository utenteRegistratoRepository;
     private final RispostaRepository rispostaRepository;
@@ -399,7 +396,7 @@ public class PropostaAbbinamentoService {
     private List<PreferenzaHostDTO> preferenzeVisibili(UtenteRegistrato convivente) {
         return rispostaRepository.findByConvivente(convivente).stream()
                 .filter(risposta -> risposta != null && risposta.getDomanda() != null
-                        && DOMANDE_PREFERENZE_VISIBILI.contains(risposta.getDomanda().getIdDomanda())
+                        && risposta.getDomanda().getIdDomanda() != null
                         && rispostaChiusa(risposta.getDomanda()))
                 .sorted(Comparator.comparing(risposta -> risposta.getDomanda().getIdDomanda()))
                 .map(risposta -> new PreferenzaHostDTO(risposta.getDomanda().getIdDomanda(),
