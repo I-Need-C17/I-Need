@@ -2,6 +2,7 @@ package it.unisa.ineed.dataset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -35,7 +36,8 @@ class CaricatoreDatasetTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ineed_test", "test", "ineed-test-2", "TEST_ci", "ineed_test_locale"})
+    @ValueSource(strings = {"ineed_test", "test", "ineed-test-2", "TEST_ci", "ineed_test_locale",
+            "INEED_TEST", "Ineed_Test_local", "ineed__test", "ineed--test-ci"})
     void ammetteIDatabaseDiTest(String nome) {
         assertThat(CaricatoreDataset.databaseAmmesso(nome, null)).isTrue();
     }
@@ -43,6 +45,19 @@ class CaricatoreDatasetTest {
     @ParameterizedTest
     @ValueSource(strings = {"ineed", "ineed_dev", "postgres", "contest", "testimonianze", "ineed_tests", " "})
     void rifiutaIDatabaseDiSviluppoODimostrativi(String nome) {
+        assertThat(CaricatoreDataset.databaseAmmesso(nome, null)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ineed_teſt", "teſt"})
+    void rifiutaNomiConSLungaUnicode(String nome) {
+        assertThat(CaricatoreDataset.databaseAmmesso(nome, null)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"test\n", "test\r", "test\u0085", "test ", "test ",
+            "in\need_test", "ineed_te\nst"})
+    void rifiutaNomiConTerminatoriDiRiga(String nome) {
         assertThat(CaricatoreDataset.databaseAmmesso(nome, null)).isFalse();
     }
 
@@ -106,7 +121,8 @@ class CaricatoreDatasetTest {
 
     @Test
     void ammetteIlDatasetDiTestSeNonCiSonoDatiDimostrativi() throws SQLException {
-        CaricatoreDataset.verificaAssenzaDatiDimostrativi(connessioneA("ineed_test", 0));
+        Connection connessione = connessioneA("ineed_test", 0);
+        assertDoesNotThrow(() -> CaricatoreDataset.verificaAssenzaDatiDimostrativi(connessione));
     }
 
     @Test

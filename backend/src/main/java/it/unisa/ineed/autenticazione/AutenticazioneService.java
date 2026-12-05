@@ -38,12 +38,16 @@ public class AutenticazioneService {
     static final String EMITTENTE = "ineed-backend";
     static final String CLAIM_RUOLO = "ruolo";
 
-    /** Hash BCrypt fittizio, usato per uniformare i tempi di risposta quando l'email non esiste. */
-    private static final String HASH_FITTIZIO = "$2a$10$evCg7rG7TCmXEjtT6hKKROBCeWh7dHGXHodXjeaA6zNSgKCOkx3DC";
-
     private final UtenteRegistratoRepository utenteRegistratoRepository;
     private final PasswordEncoder passwordEncoder;
     private final ConfigurazioneToken configurazioneToken;
+
+    /**
+     * Hash BCrypt generato una sola volta all'inizializzazione su un valore casuale
+     * non associato a nessun utente reale: usato per uniformare i tempi di risposta
+     * quando l'email non esiste, senza esporre un hash hardcoded.
+     */
+    private final String hashFittizio;
 
     /** Token revocati con logout: identificativo (jti) e scadenza, per la pulizia. */
     private final Map<String, Instant> tokenRevocati = new ConcurrentHashMap<>();
@@ -53,6 +57,7 @@ public class AutenticazioneService {
         this.utenteRegistratoRepository = Objects.requireNonNull(utenteRegistratoRepository);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
         this.configurazioneToken = Objects.requireNonNull(configurazioneToken);
+        this.hashFittizio = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /**
@@ -66,7 +71,7 @@ public class AutenticazioneService {
         }
         UtenteRegistrato utente = utenteRegistratoRepository.findByEmail(email.trim()).orElse(null);
         if (utente == null || utente.getPassword() == null) {
-            passwordEncoder.matches(password, HASH_FITTIZIO);
+            passwordEncoder.matches(password, hashFittizio);
             throw new BadCredentialsException(CREDENZIALI_NON_VALIDE);
         }
         if (!passwordEncoder.matches(password, utente.getPassword()) || utente.getRuolo() == null) {

@@ -70,7 +70,8 @@ public class AlloggioService {
         }
         if (area == null) {
             errori.add("Selezionare un'area geografica.");
-        } else if (area.getIdArea() == null || area.getIdArea().isBlank()) {
+        }
+        if (area != null && (area.getIdArea() == null || area.getIdArea().isBlank())) {
             errori.add("Selezionare un'area geografica valida.");
         }
         if (dataInizio == null) {
@@ -158,7 +159,8 @@ public class AlloggioService {
             throw new AlloggioGiaRegistratoException("L'Host possiede gia un alloggio registrato.");
         }
 
-        String idArea = alloggio.getAreaGeografica().getIdArea();
+        AreaGeografica areaInput = alloggio.getAreaGeografica();
+        String idArea = areaInput.getIdArea();
         AreaGeografica area = areaGeograficaRepository.findById(idArea.trim())
                 .orElseThrow(() -> new DatiAlloggioNonValidiException(
                         List.of("Selezionare un'area geografica valida.")));
