@@ -172,7 +172,7 @@ export default function RichiestaAbitativaForm() {
                   {!citta && <div id="aiuto-zona" className="form-text">Seleziona prima la città per scegliere la zona.</div>}
                 </div>
                 <div className="col-md-6">
-                  <label htmlFor="dataInizio" className="form-label">Data di inizio</label>
+                  <label htmlFor="dataInizio" className="form-label">Data di inizio permanenza</label>
                   <input
                     id="dataInizio"
                     type="date"
@@ -193,7 +193,7 @@ export default function RichiestaAbitativaForm() {
                   {erroriCampi.dataInizio && <div id="errore-dataInizio" className="invalid-feedback">{erroriCampi.dataInizio}</div>}
                 </div>
                 <div className="col-md-6">
-                  <label htmlFor="dataFine" className="form-label">Data di fine</label>
+                  <label htmlFor="dataFine" className="form-label">Data di fine permanenza</label>
                   <input
                     id="dataFine"
                     type="date"

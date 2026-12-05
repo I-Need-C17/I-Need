@@ -34,6 +34,12 @@ function nomeRuolo(ruolo) {
   return ruolo === 'HOST' ? 'Host' : ruolo === 'GUEST' ? 'Guest' : ruolo;
 }
 
+function riferimentoControparte(ruolo) {
+  if (ruolo === 'HOST') return "dell'Host";
+  if (ruolo === 'GUEST') return 'del Guest';
+  return `di ${nomeRuolo(ruolo)}`;
+}
+
 function messaggioErroreRisposta(errore, azione) {
   if (errore?.response?.status === 409) {
     return messaggioErrore(
@@ -252,8 +258,8 @@ export default function DettaglioPropostaView() {
             >
               <h2 id="titolo-conferma-rifiuto" className="h5 fw-bold mb-1">Conferma rifiuto proposta</h2>
               <p className="mb-2">
-                Sei sicuro di voler rifiutare la proposta {proposta.codice} ricevuta da{' '}
-                {nome} ({nomeRuolo(dettaglio.controparte.ruolo)})?
+                Sei sicuro di voler rifiutare la proposta {proposta.codice}{' '}
+                {riferimentoControparte(dettaglio.controparte.ruolo)} {nome}?
               </p>
               <div className="d-flex flex-wrap gap-2">
                 <button
