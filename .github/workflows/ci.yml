@@ -95,6 +95,16 @@ jobs:
               cp -R "$classes/." "ci-reports/$classes/"
             fi
           done
+      - name: Raccogli librerie Java per SonarQube
+        if: success()
+        continue-on-error: true
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          bash ./mvnw -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=compile -DoutputDirectory=target/sonar-libraries/main
+          bash ./mvnw -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=test -DoutputDirectory=target/sonar-libraries/test
+          mkdir -p ../ci-reports/backend/target/sonar-libraries
+          cp -R target/sonar-libraries/. ../ci-reports/backend/target/sonar-libraries/
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
