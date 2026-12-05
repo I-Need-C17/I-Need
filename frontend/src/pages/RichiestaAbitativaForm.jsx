@@ -109,108 +109,127 @@ export default function RichiestaAbitativaForm() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Crea richiesta abitativa</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Crea richiesta abitativa</h1>
+      </div>
       {errore && <AreaMessaggi tipo="errore" testo={errore} />}
       {presentabilita?.consentita !== true ? (
-        <>
+        <div className="ineed-card p-4">
           {presentabilita && <AreaMessaggi tipo="info" testo={presentabilita.motivo} />}
           <button type="button" className="btn btn-outline-secondary" onClick={() => navigate('/guest/richieste')}>
             Torna alle richieste
           </button>
-        </>
+        </div>
       ) : (
-        <form onSubmit={gestisciInvio} noValidate>
-          <fieldset disabled={invio}>
-            <legend className="h5 mb-3">Area geografica e periodo di permanenza</legend>
-            <div className="row g-3 mb-4">
-              <div className="col-md-6">
-                <label htmlFor="citta" className="form-label">Città</label>
-                <select
-                  id="citta"
-                  className={`form-select${erroriCampi.citta ? ' is-invalid' : ''}`}
-                  value={citta}
-                  onChange={(evento) => {
-                    setCitta(evento.target.value);
-                    setZona('');
-                    setErroriCampi((precedenti) => ({ ...precedenti, citta: undefined, zona: undefined }));
-                  }}
-                  required
+        <div className="ineed-card p-4">
+          <form onSubmit={gestisciInvio} noValidate>
+            <fieldset disabled={invio}>
+              <legend className="h5 fw-semibold mb-3">Area geografica e periodo di permanenza</legend>
+              <div className="row g-3 mb-4">
+                <div className="col-md-6">
+                  <label htmlFor="citta" className="form-label">Città</label>
+                  <select
+                    id="citta"
+                    className={`form-select${erroriCampi.citta ? ' is-invalid' : ''}`}
+                    aria-invalid={Boolean(erroriCampi.citta)}
+                    aria-describedby={erroriCampi.citta ? 'errore-citta' : undefined}
+                    value={citta}
+                    onChange={(evento) => {
+                      setCitta(evento.target.value);
+                      setZona('');
+                      setErroriCampi((precedenti) => ({ ...precedenti, citta: undefined, zona: undefined }));
+                    }}
+                    required
+                  >
+                    <option value="">Seleziona una città</option>
+                    {cittaDisponibili.map((valore) => <option key={valore} value={valore}>{valore}</option>)}
+                  </select>
+                  {erroriCampi.citta && <div id="errore-citta" className="invalid-feedback">{erroriCampi.citta}</div>}
+                </div>
+                <div className="col-md-6">
+                  <label htmlFor="zona" className="form-label">Zona o quartiere</label>
+                  <select
+                    id="zona"
+                    className={`form-select${erroriCampi.zona ? ' is-invalid' : ''}`}
+                    aria-invalid={Boolean(erroriCampi.zona)}
+                    aria-describedby={
+                      [erroriCampi.zona ? 'errore-zona' : null, !citta ? 'aiuto-zona' : null]
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                    }
+                    value={zona}
+                    onChange={(evento) => {
+                      setZona(evento.target.value);
+                      setErroriCampi((precedenti) => ({ ...precedenti, zona: undefined }));
+                    }}
+                    disabled={!citta}
+                    required
+                  >
+                    <option value="">Seleziona una zona</option>
+                    {zoneDisponibili.map((area) => <option key={area.id} value={area.zona}>{area.zona}</option>)}
+                  </select>
+                  {erroriCampi.zona && <div id="errore-zona" className="invalid-feedback">{erroriCampi.zona}</div>}
+                  {!citta && <div id="aiuto-zona" className="form-text">Seleziona prima la città per scegliere la zona.</div>}
+                </div>
+                <div className="col-md-6">
+                  <label htmlFor="dataInizio" className="form-label">Data di inizio</label>
+                  <input
+                    id="dataInizio"
+                    type="date"
+                    className={`form-control${erroriCampi.dataInizio ? ' is-invalid' : ''}`}
+                    aria-invalid={Boolean(erroriCampi.dataInizio)}
+                    aria-describedby={erroriCampi.dataInizio ? 'errore-dataInizio' : undefined}
+                    value={dataInizio}
+                    onChange={(evento) => {
+                      setDataInizio(evento.target.value);
+                      setErroriCampi((precedenti) => ({
+                        ...precedenti,
+                        dataInizio: undefined,
+                        dataFine: undefined,
+                      }));
+                    }}
+                    required
+                  />
+                  {erroriCampi.dataInizio && <div id="errore-dataInizio" className="invalid-feedback">{erroriCampi.dataInizio}</div>}
+                </div>
+                <div className="col-md-6">
+                  <label htmlFor="dataFine" className="form-label">Data di fine</label>
+                  <input
+                    id="dataFine"
+                    type="date"
+                    className={`form-control${erroriCampi.dataFine ? ' is-invalid' : ''}`}
+                    aria-invalid={Boolean(erroriCampi.dataFine)}
+                    aria-describedby={erroriCampi.dataFine ? 'errore-dataFine' : undefined}
+                    value={dataFine}
+                    onChange={(evento) => {
+                      setDataFine(evento.target.value);
+                      setErroriCampi((precedenti) => ({
+                        ...precedenti,
+                        dataInizio: undefined,
+                        dataFine: undefined,
+                      }));
+                    }}
+                    required
+                  />
+                  {erroriCampi.dataFine && <div id="errore-dataFine" className="invalid-feedback">{erroriCampi.dataFine}</div>}
+                </div>
+              </div>
+              <div className="d-flex flex-wrap gap-2">
+                <button type="submit" className="btn btn-primary" disabled={invio}>
+                  {invio ? 'Registrazione in corso…' : 'Conferma richiesta'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  disabled={invio}
+                  onClick={() => navigate('/guest/richieste')}
                 >
-                  <option value="">Seleziona una città</option>
-                  {cittaDisponibili.map((valore) => <option key={valore} value={valore}>{valore}</option>)}
-                </select>
-                {erroriCampi.citta && <div className="invalid-feedback">{erroriCampi.citta}</div>}
+                  Annulla
+                </button>
               </div>
-              <div className="col-md-6">
-                <label htmlFor="zona" className="form-label">Zona o quartiere</label>
-                <select
-                  id="zona"
-                  className={`form-select${erroriCampi.zona ? ' is-invalid' : ''}`}
-                  value={zona}
-                  onChange={(evento) => {
-                    setZona(evento.target.value);
-                    setErroriCampi((precedenti) => ({ ...precedenti, zona: undefined }));
-                  }}
-                  disabled={!citta}
-                  required
-                >
-                  <option value="">Seleziona una zona</option>
-                  {zoneDisponibili.map((area) => <option key={area.id} value={area.zona}>{area.zona}</option>)}
-                </select>
-                {erroriCampi.zona && <div className="invalid-feedback">{erroriCampi.zona}</div>}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="dataInizio" className="form-label">Data di inizio</label>
-                <input
-                  id="dataInizio"
-                  type="date"
-                  className={`form-control${erroriCampi.dataInizio ? ' is-invalid' : ''}`}
-                  value={dataInizio}
-                  onChange={(evento) => {
-                    setDataInizio(evento.target.value);
-                    setErroriCampi((precedenti) => ({
-                      ...precedenti,
-                      dataInizio: undefined,
-                      dataFine: undefined,
-                    }));
-                  }}
-                  required
-                />
-                {erroriCampi.dataInizio && <div className="invalid-feedback">{erroriCampi.dataInizio}</div>}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="dataFine" className="form-label">Data di fine</label>
-                <input
-                  id="dataFine"
-                  type="date"
-                  className={`form-control${erroriCampi.dataFine ? ' is-invalid' : ''}`}
-                  value={dataFine}
-                  onChange={(evento) => {
-                    setDataFine(evento.target.value);
-                    setErroriCampi((precedenti) => ({
-                      ...precedenti,
-                      dataInizio: undefined,
-                      dataFine: undefined,
-                    }));
-                  }}
-                  required
-                />
-                {erroriCampi.dataFine && <div className="invalid-feedback">{erroriCampi.dataFine}</div>}
-              </div>
-            </div>
-            <button type="submit" className="btn btn-dark me-2" disabled={invio}>
-              {invio ? 'Registrazione in corso…' : 'Conferma richiesta'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              disabled={invio}
-              onClick={() => navigate('/guest/richieste')}
-            >
-              Annulla
-            </button>
-          </fieldset>
-        </form>
+            </fieldset>
+          </form>
+        </div>
       )}
     </>
   );

@@ -86,7 +86,7 @@ export default function AlloggioForm() {
     setErrori(erroriValidazione);
     if (Object.keys(erroriValidazione).length > 0) {
       setTipoMessaggio('errore');
-      setMessaggio('Valorizzare tutti i campi dell\'abitazione.');
+      setMessaggio('Compilare tutti i campi obbligatori dell\'abitazione.');
       return;
     }
     if (dati.dataFineDisponibilita <= dati.dataInizioDisponibilita) {
@@ -109,66 +109,141 @@ export default function AlloggioForm() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Inserisci abitazione</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Inserisci abitazione</h1>
+      </div>
       <AreaMessaggi tipo={tipoMessaggio} testo={messaggio} />
-      <form className="row g-3" onSubmit={conferma} data-uc="UC_GA_1" data-boundary="AlloggioForm">
-        <div className="col-md-6">
-          <label className="form-label" htmlFor="idCitta">Città</label>
-          <select className={`form-select${errori.citta ? ' is-invalid' : ''}`} id="idCitta" name="citta"
-            value={citta} onChange={aggiornaCitta} aria-invalid={Boolean(errori.citta)}>
-            <option value="">Seleziona una città</option>
-            {[...new Set(aree.map((area) => area.citta))].map((nomeCitta) => (
-              <option key={nomeCitta} value={nomeCitta}>{nomeCitta}</option>
-            ))}
-          </select>
-          {errori.citta && <div className="invalid-feedback">{errori.citta}</div>}
-        </div>
-        <div className="col-md-6">
-          <label className="form-label" htmlFor="idZona">Zona o quartiere</label>
-          <select className={`form-select${errori.idArea ? ' is-invalid' : ''}`} id="idZona" name="idArea"
-            value={dati.idArea} onChange={aggiornaZona} aria-invalid={Boolean(errori.idArea)}>
-            <option value="">Seleziona una zona o un quartiere</option>
-            {aree.filter((area) => area.citta === citta).map((area) => (
-              <option key={area.idArea} value={area.idArea}>{area.zona}</option>
-            ))}
-          </select>
-          {errori.idArea && <div className="invalid-feedback">{errori.idArea}</div>}
-        </div>
-        <div className="col-md-6">
-          <label className="form-label" htmlFor="indirizzo">Indirizzo</label>
-          <input className={`form-control${errori.indirizzo ? ' is-invalid' : ''}`} id="indirizzo" name="indirizzo"
-            value={dati.indirizzo} onChange={aggiorna} aria-invalid={Boolean(errori.indirizzo)} />
-          {errori.indirizzo && <div className="invalid-feedback">{errori.indirizzo}</div>}
-        </div>
-        <div className="col-md-6">
-          <label className="form-label" htmlFor="tipologia">Tipologia di alloggio</label>
-          <select className={`form-select${errori.tipologia ? ' is-invalid' : ''}`} id="tipologia" name="tipologia"
-            value={dati.tipologia} onChange={aggiorna} aria-invalid={Boolean(errori.tipologia)}>
-            <option value="">Seleziona una tipologia</option>
-            {TIPOLOGIE.map((tipologia) => <option key={tipologia} value={tipologia}>{tipologia}</option>)}
-          </select>
-          {errori.tipologia && <div className="invalid-feedback">{errori.tipologia}</div>}
-        </div>
-        <div className="col-md-3">
-          <label className="form-label" htmlFor="dataInizioDisponibilita">Data di inizio disponibilita</label>
-          <input className={`form-control${errori.dataInizioDisponibilita || errori.periodo ? ' is-invalid' : ''}`} type="date"
-            id="dataInizioDisponibilita" name="dataInizioDisponibilita" value={dati.dataInizioDisponibilita}
-            onChange={aggiorna} aria-invalid={Boolean(errori.dataInizioDisponibilita || errori.periodo)} />
-          {errori.dataInizioDisponibilita && <div className="invalid-feedback">{errori.dataInizioDisponibilita}</div>}
-        </div>
-        <div className="col-md-3">
-          <label className="form-label" htmlFor="dataFineDisponibilita">Data di fine disponibilita</label>
-          <input className={`form-control${errori.dataFineDisponibilita || errori.periodo ? ' is-invalid' : ''}`} type="date"
-            id="dataFineDisponibilita" name="dataFineDisponibilita" value={dati.dataFineDisponibilita}
-            onChange={aggiorna} aria-invalid={Boolean(errori.dataFineDisponibilita || errori.periodo)} />
-          {errori.dataFineDisponibilita && <div className="invalid-feedback">{errori.dataFineDisponibilita}</div>}
-          {errori.periodo && <div className="invalid-feedback">{errori.periodo}</div>}
-        </div>
-        <div className="col-12 d-flex gap-2">
-          <button type="submit" className="btn btn-primary">Conferma inserimento</button>
-          <button type="button" className="btn btn-outline-secondary" onClick={() => navigate('/host/abitazione')}>Annulla</button>
-        </div>
-      </form>
+      <div className="ineed-card p-4">
+        <form className="row g-3" onSubmit={conferma} data-uc="UC_GA_1" data-boundary="AlloggioForm">
+          <div className="col-md-6">
+            <label className="form-label" htmlFor="idCitta">Città</label>
+            <select
+              className={`form-select${errori.citta ? ' is-invalid' : ''}`}
+              id="idCitta"
+              name="citta"
+              value={citta}
+              onChange={aggiornaCitta}
+              aria-invalid={Boolean(errori.citta)}
+              aria-describedby={errori.citta ? 'errore-citta' : undefined}
+            >
+              <option value="">Seleziona una città</option>
+              {[...new Set(aree.map((area) => area.citta))].map((nomeCitta) => (
+                <option key={nomeCitta} value={nomeCitta}>{nomeCitta}</option>
+              ))}
+            </select>
+            {errori.citta && <div id="errore-citta" className="invalid-feedback">{errori.citta}</div>}
+          </div>
+          <div className="col-md-6">
+            <label className="form-label" htmlFor="idZona">Zona o quartiere</label>
+            <select
+              className={`form-select${errori.idArea ? ' is-invalid' : ''}`}
+              id="idZona"
+              name="idArea"
+              value={dati.idArea}
+              onChange={aggiornaZona}
+              disabled={!citta}
+              aria-invalid={Boolean(errori.idArea)}
+              aria-describedby={
+                [errori.idArea ? 'errore-idArea' : null, !citta ? 'aiuto-idZona' : null]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
+            >
+              <option value="">Seleziona una zona o un quartiere</option>
+              {aree.filter((area) => area.citta === citta).map((area) => (
+                <option key={area.idArea} value={area.idArea}>{area.zona}</option>
+              ))}
+            </select>
+            {errori.idArea && <div id="errore-idArea" className="invalid-feedback">{errori.idArea}</div>}
+            {!citta && <div id="aiuto-idZona" className="form-text">Seleziona prima una città per abilitare le zone.</div>}
+          </div>
+          <div className="col-md-6">
+            <label className="form-label" htmlFor="indirizzo">Indirizzo</label>
+            <input
+              className={`form-control${errori.indirizzo ? ' is-invalid' : ''}`}
+              id="indirizzo"
+              name="indirizzo"
+              value={dati.indirizzo}
+              onChange={aggiorna}
+              aria-invalid={Boolean(errori.indirizzo)}
+              aria-describedby={errori.indirizzo ? 'errore-indirizzo' : undefined}
+            />
+            {errori.indirizzo && <div id="errore-indirizzo" className="invalid-feedback">{errori.indirizzo}</div>}
+          </div>
+          <div className="col-md-6">
+            <label className="form-label" htmlFor="tipologia">Tipologia di alloggio</label>
+            <select
+              className={`form-select${errori.tipologia ? ' is-invalid' : ''}`}
+              id="tipologia"
+              name="tipologia"
+              value={dati.tipologia}
+              onChange={aggiorna}
+              aria-invalid={Boolean(errori.tipologia)}
+              aria-describedby={errori.tipologia ? 'errore-tipologia' : undefined}
+            >
+              <option value="">Seleziona una tipologia</option>
+              {TIPOLOGIE.map((tipologia) => <option key={tipologia} value={tipologia}>{tipologia}</option>)}
+            </select>
+            {errori.tipologia && <div id="errore-tipologia" className="invalid-feedback">{errori.tipologia}</div>}
+          </div>
+          <div className="col-md-6 col-lg-3">
+            <label className="form-label" htmlFor="dataInizioDisponibilita">Data di inizio disponibilità</label>
+            <input
+              className={`form-control${errori.dataInizioDisponibilita || errori.periodo ? ' is-invalid' : ''}`}
+              type="date"
+              id="dataInizioDisponibilita"
+              name="dataInizioDisponibilita"
+              value={dati.dataInizioDisponibilita}
+              onChange={aggiorna}
+              aria-invalid={Boolean(errori.dataInizioDisponibilita || errori.periodo)}
+              aria-describedby={
+                errori.dataInizioDisponibilita
+                  ? 'errore-dataInizioDisponibilita'
+                  : errori.periodo
+                    ? 'errore-periodo'
+                    : undefined
+              }
+            />
+            {errori.dataInizioDisponibilita && (
+              <div id="errore-dataInizioDisponibilita" className="invalid-feedback">
+                {errori.dataInizioDisponibilita}
+              </div>
+            )}
+          </div>
+          <div className="col-md-6 col-lg-3">
+            <label className="form-label" htmlFor="dataFineDisponibilita">Data di fine disponibilità</label>
+            <input
+              className={`form-control${errori.dataFineDisponibilita || errori.periodo ? ' is-invalid' : ''}`}
+              type="date"
+              id="dataFineDisponibilita"
+              name="dataFineDisponibilita"
+              value={dati.dataFineDisponibilita}
+              onChange={aggiorna}
+              aria-invalid={Boolean(errori.dataFineDisponibilita || errori.periodo)}
+              aria-describedby={
+                [
+                  errori.dataFineDisponibilita ? 'errore-dataFineDisponibilita' : null,
+                  errori.periodo ? 'errore-periodo' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
+            />
+            {errori.dataFineDisponibilita && (
+              <div id="errore-dataFineDisponibilita" className="invalid-feedback">
+                {errori.dataFineDisponibilita}
+              </div>
+            )}
+            {errori.periodo && <div id="errore-periodo" className="invalid-feedback">{errori.periodo}</div>}
+          </div>
+          <div className="col-12 d-flex flex-wrap gap-2 pt-2">
+            <button type="submit" className="btn btn-primary">Conferma inserimento</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => navigate('/host/abitazione')}>
+              Annulla
+            </button>
+          </div>
+        </form>
+      </div>
     </>
   );
 }

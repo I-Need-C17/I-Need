@@ -23,7 +23,7 @@ import DettaglioConvivenzaView from './pages/DettaglioConvivenzaView.jsx';
 function VersoHome() {
   const { stato, utente } = useAutenticazione();
   if (stato === 'verifica') {
-    return <Caricamento testo="Verifica dell'accesso in corso…" />;
+    return <Caricamento testo="Verifica dell'accesso in corso…" pienaPagina />;
   }
   return <Navigate to={utente ? homeDelRuolo(utente.ruolo) : '/login'} replace />;
 }

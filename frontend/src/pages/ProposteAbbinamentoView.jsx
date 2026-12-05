@@ -6,6 +6,7 @@ import { useAutenticazione } from '../hooks/useAutenticazione.js';
 import { NAVIGAZIONE } from '../navigazione.js';
 import { messaggioErrore } from '../services/apiClient.js';
 import { recuperaProposteRicevute } from '../services/proposteAbbinamentoService.js';
+import { classeBadgeProposta } from '../utils/formattazione.js';
 
 const ETICHETTE_STATO = {
   IN_ATTESA_RISPOSTA: 'In attesa delle risposte',
@@ -52,7 +53,9 @@ export default function ProposteAbbinamentoView() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Proposte di abbinamento</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Proposte di abbinamento</h1>
+      </div>
       {messaggioRifiuto && <AreaMessaggi tipo="successo" testo={messaggioRifiuto} />}
       {errore && <AreaMessaggi tipo="errore" testo={errore} />}
       {caricamento ? (
@@ -61,34 +64,40 @@ export default function ProposteAbbinamentoView() {
         <AreaMessaggi tipo="info" testo="Non hai ricevuto proposte di abbinamento." />
       ) : (
         <section aria-label="Elenco proposte di abbinamento">
-          <div className="table-responsive">
-            <table className="table table-striped align-middle">
-              <thead>
-                <tr>
-                  <th scope="col">Codice proposta</th>
-                  <th scope="col">Controparte</th>
-                  <th scope="col">Stato</th>
-                  <th scope="col">Operazioni</th>
-                </tr>
-              </thead>
-              <tbody>
-                {proposte.map((proposta) => (
-                  <tr key={proposta.codice}>
-                    <td>{proposta.codice}</td>
-                    <td>{nomeControparte(proposta, utente?.ruolo)}</td>
-                    <td>{ETICHETTE_STATO[proposta.stato] ?? proposta.stato}</td>
-                    <td>
-                      <Link
-                        className="btn btn-dark btn-sm"
-                        to={`${percorso}/${encodeURIComponent(proposta.codice)}`}
-                      >
-                        Visualizza dettaglio
-                      </Link>
-                    </td>
+          <div className="ineed-table-card">
+            <div className="table-responsive">
+              <table className="table ineed-table align-middle">
+                <thead>
+                  <tr>
+                    <th scope="col">Codice proposta</th>
+                    <th scope="col">Controparte</th>
+                    <th scope="col">Stato</th>
+                    <th scope="col">Operazioni</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {proposte.map((proposta) => (
+                    <tr key={proposta.codice}>
+                      <td className="fw-semibold ineed-tabular">{proposta.codice}</td>
+                      <td>{nomeControparte(proposta, utente?.ruolo)}</td>
+                      <td>
+                        <span className={`ineed-badge ${classeBadgeProposta(proposta.stato)}`}>
+                          {ETICHETTE_STATO[proposta.stato] ?? proposta.stato}
+                        </span>
+                      </td>
+                      <td>
+                        <Link
+                          className="btn btn-primary btn-sm"
+                          to={`${percorso}/${encodeURIComponent(proposta.codice)}`}
+                        >
+                          Visualizza dettaglio
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       )}

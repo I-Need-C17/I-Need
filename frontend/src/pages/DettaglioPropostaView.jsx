@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import Caricamento from '../components/Caricamento.jsx';
@@ -10,6 +10,7 @@ import {
   recuperaDettaglioProposta,
   rifiutaProposta,
 } from '../services/proposteAbbinamentoService.js';
+import { classeBadgeProposta } from '../utils/formattazione.js';
 
 function dataItaliana(data) {
   return data
@@ -60,7 +61,22 @@ export default function DettaglioPropostaView() {
   const [errore, setErrore] = useState('');
   const [messaggio, setMessaggio] = useState('');
   const [confermaRifiuto, setConfermaRifiuto] = useState(false);
+  const dialogoRifiutoRef = useRef(null);
   const percorsoElenco = `${NAVIGAZIONE[utente?.ruolo]?.home ?? ''}/proposte`;
+
+  useEffect(() => {
+    if (!confermaRifiuto) {
+      return undefined;
+    }
+    dialogoRifiutoRef.current?.focus();
+    const gestisciEscape = (evento) => {
+      if (evento.key === 'Escape' && !operazione) {
+        setConfermaRifiuto(false);
+      }
+    };
+    window.addEventListener('keydown', gestisciEscape);
+    return () => window.removeEventListener('keydown', gestisciEscape);
+  }, [confermaRifiuto, operazione]);
 
   useEffect(() => {
     let attivo = true;
@@ -130,125 +146,144 @@ export default function DettaglioPropostaView() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Dettaglio proposta di abbinamento</h1>
-      <span className="visually-hidden" data-uc="UC_GM_2">UC_GM_2</span>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Dettaglio proposta di abbinamento</h1>
+      </div>
+      <span className="visually-hidden" data-uc="UC_GM_2" aria-hidden="true">UC_GM_2</span>
       {errore && <AreaMessaggi tipo="errore" testo={errore} />}
       {messaggio && <AreaMessaggi tipo="successo" testo={messaggio} />}
       {caricamento ? (
         <Caricamento testo="Caricamento del dettaglio della proposta…" />
       ) : dettaglio && (
         <>
-          <section className="card mb-4" aria-label="Informazioni sulla proposta">
-            <div className="card-body">
-              <h2 className="h5">Informazioni sulla proposta</h2>
-              <dl className="row mb-0">
-                <dt className="col-sm-4">Codice proposta</dt>
-                <dd className="col-sm-8">{proposta.codice}</dd>
-                <dt className="col-sm-4">Richiesta abitativa</dt>
-                <dd className="col-sm-8">{proposta.codiceRichiesta}</dd>
-                <dt className="col-sm-4">Stato</dt>
-                <dd className="col-sm-8">{statoProposta(proposta.stato)}</dd>
-                <dt className="col-sm-4">Risposta Host</dt>
-                <dd className="col-sm-8">{esitoRisposta(proposta.esitoHost)}</dd>
-                <dt className="col-sm-4">Risposta Guest</dt>
-                <dd className="col-sm-8">{esitoRisposta(proposta.esitoGuest)}</dd>
-                <dt className="col-sm-4">Periodo di permanenza</dt>
-                <dd className="col-sm-8">
-                  Dal {dataItaliana(dettaglio.dataInizio)} al {dataItaliana(dettaglio.dataFine)}
-                </dd>
-              </dl>
+          <section className="ineed-card p-4 mb-4" aria-label="Informazioni sulla proposta">
+            <div className="pb-2 mb-3 border-bottom">
+              <h2 className="h5 fw-bold mb-0">Informazioni sulla proposta</h2>
             </div>
+            <dl className="ineed-dl">
+              <dt>Codice proposta</dt>
+              <dd className="fw-semibold ineed-tabular">{proposta.codice}</dd>
+              <dt>Richiesta abitativa</dt>
+              <dd className="ineed-tabular">{proposta.codiceRichiesta}</dd>
+              <dt>Stato</dt>
+              <dd>
+                <span className={`ineed-badge ${classeBadgeProposta(proposta.stato)}`}>
+                  {statoProposta(proposta.stato)}
+                </span>
+              </dd>
+              <dt>Risposta Host</dt>
+              <dd>
+                <span className={`ineed-badge ${classeBadgeProposta(proposta.esitoHost)}`}>
+                  {esitoRisposta(proposta.esitoHost)}
+                </span>
+              </dd>
+              <dt>Risposta Guest</dt>
+              <dd>
+                <span className={`ineed-badge ${classeBadgeProposta(proposta.esitoGuest)}`}>
+                  {esitoRisposta(proposta.esitoGuest)}
+                </span>
+              </dd>
+              <dt>Periodo di permanenza</dt>
+              <dd className="ineed-tabular">
+                Dal {dataItaliana(dettaglio.dataInizio)} al {dataItaliana(dettaglio.dataFine)}
+              </dd>
+            </dl>
           </section>
           <div className="row g-4 mb-4">
             <div className="col-lg-6">
-              <section className="card h-100" aria-label={`Informazioni su ${nomeRuolo(dettaglio.controparte.ruolo)}`}>
-                <div className="card-body">
-                  <h2 className="h5">Informazioni sul{dettaglio.controparte.ruolo === 'HOST' ? 'l’Host' : ' Guest'}</h2>
-                  <p className="mb-1">{nome}</p>
-                  <p className="mb-3">Ruolo: {nomeRuolo(dettaglio.controparte.ruolo)}</p>
-                  <h3 className="h6">Preferenze</h3>
-                  {dettaglio.preferenze.length === 0 ? (
-                    <p className="mb-0 text-muted">Non sono disponibili preferenze a risposta chiusa.</p>
-                  ) : (
-                    <dl className="row mb-0">
-                      {dettaglio.preferenze.map((preferenza) => (
-                        <div className="row mb-2" key={preferenza.idDomanda}>
-                          <dt className="col-md-7">{preferenza.testoDomanda}</dt>
-                          <dd className="col-md-5 mb-0">{preferenza.valore}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </div>
+              <section className="ineed-card p-4 h-100" aria-label={`Informazioni su ${nomeRuolo(dettaglio.controparte.ruolo)}`}>
+                <h2 className="h5 fw-bold pb-2 mb-3 border-bottom">
+                  Informazioni sul{dettaglio.controparte.ruolo === 'HOST' ? 'l’Host' : ' Guest'}
+                </h2>
+                <p className="fw-semibold mb-1">{nome}</p>
+                <p className="text-muted small mb-3">Ruolo: {nomeRuolo(dettaglio.controparte.ruolo)}</p>
+                <h3 className="h6 fw-semibold mb-2">Preferenze</h3>
+                {dettaglio.preferenze.length === 0 ? (
+                  <p className="mb-0 text-muted">Non sono disponibili preferenze a risposta chiusa.</p>
+                ) : (
+                  <dl className="ineed-dl">
+                    {dettaglio.preferenze.map((preferenza) => (
+                      <div style={{ display: 'contents' }} key={preferenza.idDomanda}>
+                        <dt>{preferenza.testoDomanda}</dt>
+                        <dd>{preferenza.valore}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </section>
             </div>
             <div className="col-lg-6">
-              <section className="card h-100" aria-label="Dettagli dell’alloggio">
-                <div className="card-body">
-                  <h2 className="h5">Dettagli dell’alloggio</h2>
-                  <p className="mb-1">{dettaglio.alloggio.tipologia}</p>
-                  <p className="mb-1">{dettaglio.alloggio.indirizzo}</p>
-                  <p className="mb-1">{dettaglio.alloggio.citta}, {dettaglio.alloggio.zona}</p>
-                  <p className="mb-0">
+              <section className="ineed-card p-4 h-100" aria-label="Dettagli dell’alloggio">
+                <h2 className="h5 fw-bold pb-2 mb-3 border-bottom">Dettagli dell’alloggio</h2>
+                <dl className="ineed-dl">
+                  <dt>Tipologia</dt>
+                  <dd>{dettaglio.alloggio.tipologia}</dd>
+                  <dt>Indirizzo</dt>
+                  <dd>{dettaglio.alloggio.indirizzo}</dd>
+                  <dt>Area</dt>
+                  <dd>{dettaglio.alloggio.citta}, {dettaglio.alloggio.zona}</dd>
+                  <dt>Disponibilità</dt>
+                  <dd className="ineed-tabular">
                     Disponibile dal {dataItaliana(dettaglio.alloggio.dataInizioDisponibilita)} al{' '}
                     {dataItaliana(dettaglio.alloggio.dataFineDisponibilita)}
-                  </p>
-                </div>
+                  </dd>
+                </dl>
               </section>
             </div>
           </div>
           {riepilogoConvivenza && (
-            <section className="card border-success mb-4" aria-label="Riepilogo convivenza attivata">
-              <div className="card-body">
-                <h2 className="h5">Convivenza attivata</h2>
-                <p className="mb-1">Codice: {riepilogoConvivenza.codice}</p>
-                <p className="mb-1">Stato: {riepilogoConvivenza.stato}</p>
-                <p className="mb-0">
-                  Periodo: dal {dataItaliana(riepilogoConvivenza.dataInizio)} al{' '}
-                  {dataItaliana(riepilogoConvivenza.dataFinePrevista)}
-                </p>
-              </div>
+            <section className="ineed-alert alert-success flex-column align-items-stretch mb-4" aria-label="Riepilogo convivenza attivata">
+              <h2 className="h5 fw-bold mb-2">Convivenza attivata</h2>
+              <p className="mb-1 ineed-tabular">Codice: {riepilogoConvivenza.codice}</p>
+              <p className="mb-1">Stato: {riepilogoConvivenza.stato}</p>
+              <p className="mb-0 ineed-tabular">
+                Periodo: dal {dataItaliana(riepilogoConvivenza.dataInizio)} al{' '}
+                {dataItaliana(riepilogoConvivenza.dataFinePrevista)}
+              </p>
             </section>
           )}
           {confermaRifiuto && (
-            <section className="alert alert-warning" role="dialog" aria-modal="true" aria-labelledby="titolo-conferma-rifiuto">
-              <h2 id="titolo-conferma-rifiuto" className="h5">Conferma rifiuto proposta</h2>
-              <p>
+            <section
+              ref={dialogoRifiutoRef}
+              tabIndex={-1}
+              className="alert ineed-alert alert-warning flex-column align-items-stretch mb-4"
+              role="dialog"
+              aria-labelledby="titolo-conferma-rifiuto"
+            >
+              <h2 id="titolo-conferma-rifiuto" className="h5 fw-bold mb-1">Conferma rifiuto proposta</h2>
+              <p className="mb-2">
                 Sei sicuro di voler rifiutare la proposta {proposta.codice} ricevuta da{' '}
                 {nome} ({nomeRuolo(dettaglio.controparte.ruolo)})?
               </p>
-              <button
-                type="button"
-                className="btn btn-danger me-2"
-                disabled={Boolean(operazione)}
-                onClick={gestisciRifiuto}
-              >
-                Conferma
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                disabled={Boolean(operazione)}
-                onClick={() => setConfermaRifiuto(false)}
-              >
-                Annulla
-              </button>
-            </section>
-          )}
-          <div className="d-flex flex-wrap gap-2">
-            {dettaglio.puoRispondere && !confermaRifiuto && (
-              <>
+              <div className="d-flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="btn btn-dark"
+                  className="btn btn-danger"
                   disabled={Boolean(operazione)}
-                  onClick={gestisciAccettazione}
+                  onClick={gestisciRifiuto}
                 >
-                  {operazione === 'accetta' ? 'Registrazione in corso…' : 'Accetta proposta'}
+                  Conferma
                 </button>
                 <button
                   type="button"
                   className="btn btn-outline-secondary"
+                  disabled={Boolean(operazione)}
+                  onClick={() => setConfermaRifiuto(false)}
+                >
+                  Annulla
+                </button>
+              </div>
+            </section>
+          )}
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+            <Link className="btn btn-outline-secondary" to={percorsoElenco}>
+              Torna all’elenco
+            </Link>
+            {dettaglio.puoRispondere && !confermaRifiuto && (
+              <div className="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-outline-danger"
                   disabled={Boolean(operazione)}
                   onClick={() => {
                     setErrore('');
@@ -257,11 +292,16 @@ export default function DettaglioPropostaView() {
                 >
                   Rifiuta proposta
                 </button>
-              </>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={Boolean(operazione)}
+                  onClick={gestisciAccettazione}
+                >
+                  {operazione === 'accetta' ? 'Registrazione in corso…' : 'Accetta proposta'}
+                </button>
+              </div>
             )}
-            <Link className="btn btn-outline-secondary" to={percorsoElenco}>
-              Torna all’elenco
-            </Link>
           </div>
         </>
       )}
