@@ -76,7 +76,7 @@ Modifiche conformi al requisito e ai modelli, Test Frame coperti da test o prove
 ## Documenti di riferimento
 
 - [Indice degli artefatti](docs/README.md).
-- [RAD](docs/rad/C17_RequirementsAnalysisDocument_RAD.pdf), [SDD](docs/sdd/C17_SystemDesignDocument_SDD.pdf), [ODD](docs/odd/C17_ObjectDesignDocument_ODD.pdf).
+- [RAD](docs/rad/README.md), [SDD](docs/sdd/README.md), [ODD](docs/odd/README.md), [TP](docs/test/tp/README.md), [TCS](docs/test/tcs/README.md).
 - [Architettura SDD](docs/sdd/ArchitetturaSistema.md), [deployment SDD](docs/sdd/MappingHardwareSoftware.md), [indice ODD](docs/odd/README.md).
 - [Guida operativa](docs/agentic-workflow-iterazioni.md).
 
