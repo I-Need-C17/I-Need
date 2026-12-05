@@ -211,13 +211,13 @@ La risposta `200 OK` è quella riportata come esempio di `DettaglioConvivenzaDTO
 |---|---|---|---|
 | `200 OK` | Lettura completata | Elenco (anche vuoto) o dettaglio restituiti | — |
 | `400 Bad Request` | Criteri non validi | Periodo di inizio o di fine con «al» precedente a «dal» (TC_GC_1.1) | Messaggi della sezione `GET /api/v1/convivenze` |
-| `400 Bad Request` | Parametri malformati | `stato` diverso da `ATTIVA`/`CONCLUSA`, data non nel formato `YYYY-MM-DD` | `Richiesta non valida.` |
+| `400 Bad Request` (validazione dominio) / `500 Internal Server Error` (binding query) | Parametri malformati | `stato` diverso da `ATTIVA`/`CONCLUSA`, data non nel formato `YYYY-MM-DD` (nota: su chiamata HTTP diretta, `MethodArgumentTypeMismatchException` ricade nel gestore generico con `500`) | `Richiesta non valida.` (se `400`) / messaggio `500` comune |
 | `401 Unauthorized` | Autenticazione assente o non valida | Nessun principal autenticato valido | `Autenticazione richiesta: effettuare l'accesso.` |
 | `403 Forbidden` | Ruolo non autorizzato | Utente autenticato con ruolo `HOST` o `GUEST` | `Operazione non consentita per il tuo ruolo.` |
 | `404 Not Found` | Convivenza inesistente | `{codice}` non presente | `Convivenza non trovata.` |
 | `500 Internal Server Error` | Errore tecnico | Impossibilità di recuperare i dati (flusso 2.c, TC_GC_1.2) | `Si è verificato un errore tecnico: impossibile completare l'operazione. Riprova più tardi.` |
 
-Il corpo delle risposte di errore segue il formato comune `RispostaErroreDTO` gestito da `GestoreEccezioniApi`; i messaggi di `401`, `403`, `400` per parametri malformati e `500` sono quelli comuni già definiti dall'applicazione.
+Il corpo delle risposte di errore segue il formato comune `RispostaErroreDTO` gestito da `GestoreEccezioniApi`; i messaggi di `401`, `403`, `400` di validazione generica e `500` (incluso eventuale mismatch di binding query su parametri enum/date, non producibile dalla UI) sono quelli comuni definiti dall'applicazione.
 
 ## Vincoli e responsabilità
 

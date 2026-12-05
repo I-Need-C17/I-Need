@@ -71,7 +71,7 @@ Le definizioni di dominio (Host, Guest, Convivente, Operator, FHS) sono quelle d
 - Requirements Analysis Document (C17_RAD), versione 1.0.0, Progetto I-Need.
 - System Design Document (C17_SDD), versione 1.0.0, Progetto I-Need.
 - Object Design Document (C17_ODD), versione 1.0.0, Progetto I-Need.
-- Test Plan (C17_TestPlan_TP), versione 0.2.0, Progetto I-Need.
+- Test Plan (C17_TestPlan_TP), versione 1.0.0, Progetto I-Need.
 
 ## 1.5 Organizzazione del documento
 

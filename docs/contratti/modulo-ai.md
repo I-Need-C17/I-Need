@@ -103,7 +103,7 @@ Calcola il punteggio di compatibilità tra un Host e un Guest a partire dalle do
   - payload JSON sintatticamente o strutturalmente non valido (es. `domande` vuoto, `idDomanda` duplicato o vuoto, `peso <= 0`);
   - risposta a una domanda chiusa non appartenente alle `opzioni` ammesse della domanda (dopo normalizzazione);
   - nessuna coppia di risposte confrontabili tra Host e Guest (né strutturate né a testo libero).
-- **`500 Internal Server Error` / `503 Service Unavailable`**: errore interno durante l'elaborazione o indisponibilità del modello NLP.
+- **`500 Internal Server Error`**: errore interno durante l'elaborazione o caricamento del modello NLP in `ai-service` (il backend Java tramite `ModuloAIAdapter` / `GestoreEccezioniApi` traduce in `503 Service Unavailable` verso il client l'indisponibilità o risposta non conforme di `ai-service`).
 
 ---
 

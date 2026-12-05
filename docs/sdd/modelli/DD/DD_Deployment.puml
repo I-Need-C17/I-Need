@@ -76,7 +76,7 @@ node "«device»\n<u>:ServerNode</u>\n{deployment attuale = host locale (Docker 
       ' 3. Container Microservizio AI FastAPI (:8000)
       node "«executionEnvironment»\n<u>ai-service : FastAPIContainer</u>\n{image = python:3.11-slim,\nruntime = FastAPI (ASGI / Python 3.11+),\nport = 8000 (interna), RAM >= 2 GB}" as AIContainer {
 
-        artifact "«artifact»\nai-service.py\n{libs = Pydantic, scikit-learn,\nsentence-transformers}" as AIScript {
+        artifact "«artifact»\napp/main.py\n{libs = Pydantic, scikit-learn,\nsentence-transformers}" as AIScript {
           component "Modulo AI" as CompAI
         }
 
@@ -88,7 +88,7 @@ node "«device»\n<u>:ServerNode</u>\n{deployment attuale = host locale (Docker 
       ' 4. Container Database PostgreSQL (:5432)
       node "«executionEnvironment»\n<u>db : PostgreSQLContainer</u>\n{image = postgres:15-alpine,\nruntime = PostgreSQL 15,\nport = 5432 (interna)}" as DBContainer {
 
-        artifact "«artifact»\npostgres_data (Docker Volume)\n{schema = ineed_db, properties = ACID, JSONB}" as PGVolume {
+        artifact "«artifact»\npostgres_data (Docker Volume)\n{database = ineed, properties = ACID, JSONB}" as PGVolume {
           component "Storage" as CompStorage
         }
       }

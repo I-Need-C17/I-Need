@@ -24,15 +24,15 @@ Ogni test case è legato al test frame, al flusso del caso d'uso del RAD che ese
 | TC_GR_1.3 | CO2 | 5.b | RNF_A_2 | S, C, Sis |
 | TC_GR_1.4 | PE2 | 5.b (SC_GR_2) | RNF_A_2 | S, C, Sis |
 | TC_GR_1.5 | PE3 | 5.b | RNF_A_2 | S, C, Sis |
-| TC_GR_1.6 | ST2 | 6.c | RNF_U_2 | S (guasto in scrittura), Sis (database arrestato) |
-| TC_GR_1.7 | AF2 | 3.a | RF_GR_1 | S, C, Sis |
+| TC_GR_1.6 | ST2 | 6.c | RNF_U_2 | S, I, C, F (guasto in scrittura), Sis (revoca privilegi DB ST2) |
+| TC_GR_1.7 | AF2 | 3.a | RF_GR_1 | F, Sis |
 | TC_GR_1.8 | SG1-CO1-PE1-ST1-AF1 | Principale (SC_GR_1) | RF_GR_1, RNF_U_1, RNF_U_2 | S, C, Sis |
 | TC_GA_1.1 | AH2 | Vincolo 0..1 (ODD) | RF_GA_1, RNF_U_2 | S, C, Sis |
 | TC_GA_1.2 | CO2 | 5.b | RNF_A_2 | S, C, Sis |
 | TC_GA_1.3 | PE2 | 5.b (SC_GA_2) | RNF_A_2 | S, C, Sis |
 | TC_GA_1.4 | PE3 | 5.b | RNF_A_2 | S, C, Sis |
-| TC_GA_1.5 | ST2 | 5.c | RNF_U_2 | S (guasto in scrittura), Sis (database arrestato) |
-| TC_GA_1.6 | AF2 | 4.a | RF_GA_1 | S, C, Sis |
+| TC_GA_1.5 | ST2 | 5.c | RNF_U_2 | S, C, F (guasto in scrittura), Sis (revoca privilegi DB ST2) |
+| TC_GA_1.6 | AF2 | 4.a | RF_GA_1 | F, Sis |
 | TC_GA_1.7 | AH1-CO1-PE1-ST1-AF1 | Principale (SC_GA_1) | RF_GA_1, RNF_U_2 | S, C, Sis |
 | TC_GM_1.1 | SR2 | Entry condition | RF_GM_1 | S, C, Sis |
 | TC_GM_1.2 | HI1 | 4.c (SC_GM_2) | RF_GM_1, RNF_U_2 | S, C, Sis |
@@ -40,17 +40,17 @@ Ogni test case è legato al test frame, al flusso del caso d'uso del RAD che ese
 | TC_GM_1.4 | IP2 | Passo 8 | RF_GM_3, RNF_U_2 | S, C, Sis |
 | TC_GM_1.5 | IP3 | Passo 8 | RF_GM_3, RNF_U_2 | S, C, Sis |
 | TC_GM_1.6 | MA2 | 8.d | RNF_IN_1, RNF_I_2 | S/C (stub in errore), I fase 6 e Sis (server HTTP simulato) |
-| TC_GM_1.7 | ST2 | 8.d | RNF_U_2 | S (guasto in scrittura), Sis (database arrestato) |
-| TC_GM_1.8 | AF2 | 7.b | RF_GM_3 | S, C, Sis |
+| TC_GM_1.7 | ST2 | 8.d | RNF_U_2 | S, I, C, F (guasto in scrittura), Sis (revoca privilegi DB ST2) |
+| TC_GM_1.8 | AF2 | 7.b | RF_GM_3 | F, Sis |
 | TC_GM_1.9 | SR1-HI3-PG1-IP1-MA1-ST1-AF1 | Principale | RF_GM_1, RF_GM_2, RF_GM_3, RNF_P_1, RNF_IN_1, RNF_U_2 | S e C (stub), I fase 6 e Sis (Modulo AI reale, PR_P1) |
 | TC_GM_1.10 | SR1-HI4-PG1-IP1-MA1-ST1-AF1 | Principale (SC_GM_1) | RF_GM_1, RF_GM_2, RF_GM_3, RNF_P_1, RNF_IN_1, RNF_U_2 | S e C (stub), I fase 6 e Sis (Modulo AI reale, PR_P1) |
-| TC_GM_1.11 | SR1-HI4-PG2-IP1-MA1-ST1-AF1 | 6.a | RF_GM_2, RF_GM_3, RNF_P_1, RNF_IN_1 | S e C (stub), I fase 6 e Sis (Modulo AI reale, PR_P1) |
-| TC_GM_2.1 | RC3 | Permessi | RNF_A_1 | C (tutti gli endpoint), Sis |
+| TC_GM_1.11 | SR1-HI4-PG2-IP1-MA1-ST1-AF1 | 6.a | RF_GM_2, RF_GM_3, RNF_P_1, RNF_IN_1 | C (stub), F, I fase 6 e Sis (Modulo AI reale, PR_P1) |
+| TC_GM_2.1 | RC3 | Permessi | RNF_A_1 | S, C (tutti gli endpoint), Sis |
 | TC_GM_2.2 | SP2 | Statechart proposta | RF_GM_6, RF_GM_7 | S, C, Sis |
-| TC_GM_2.3 | ST2 | 6.d | RNF_U_2 | S (guasto in scrittura), I (atomicità), Sis (database arrestato) |
+| TC_GM_2.3 | ST2 | 6.d | RNF_U_2 | I (atomicità), C (guasto in scrittura), Sis (revoca privilegi DB ST2) |
 | TC_GM_2.4 | RC2 | 7.a | RF_GM_6 | S, C, Sis |
-| TC_GM_2.5 | RE3 | 5.b (annullamento) | RF_GM_7 | S, C, Sis |
-| TC_GM_2.6 | RE4 | 5.c | RF_GM_5 | S, C, Sis |
+| TC_GM_2.5 | RE3 | 5.b (annullamento) | RF_GM_7 | F, Sis |
+| TC_GM_2.6 | RE4 | 5.c | RF_GM_5 | F, Sis |
 | TC_GM_2.7 | RC1-SP1-EX1-RE1-ST1 | 7.a | RF_GM_5, RF_GM_6, RF_GM_9, RNF_U_2 | S, C, Sis |
 | TC_GM_2.8 | RC1-SP1-EX1-RE2-ST1 | 5.b | RF_GM_7, RNF_U_2, RNF_A_3 | S, C, Sis |
 | TC_GM_2.9 | RC1-SP1-EX2-RE1-ST1 | Principale (SC_GM_3) | RF_GM_5, RF_GM_6, RNF_U_2, RNF_A_3 | S, C, Sis |
@@ -64,7 +64,7 @@ Ogni test case è legato al test frame, al flusso del caso d'uso del RAD che ese
 | TC_GC_1.7 | FS2-PI1-FN1-RS1-ST1 | 3.a | RF_GC_2 | S, C, Sis |
 | TC_GC_1.8 | FS3-PI1-FN1-RS1-ST1 | 3.a | RF_GC_2, RNF_A_3 (parziale) | S, C, Sis |
 
-Le abbreviazioni dei livelli seguono il §2.6: S = Service (JUnit, mock), I = integrazione con database o con il Modulo AI reale, C = Control (MockMvc), Sis = sistema (Selenium).
+Le abbreviazioni dei livelli seguono il §2.6: S = Service (JUnit, mock), I = integrazione con database o con il Modulo AI reale, C = Control (MockMvc), F = frontend (Vitest), Sis = sistema (Selenium).
 
 ## 4.3 Copertura per requisito
 

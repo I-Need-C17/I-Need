@@ -37,20 +37,20 @@ actor Operator
 
 
 package GestioneConvivenzaEFeedback {
-  ' RF_GC_1, RF_GC_2
+  ' RF_GC_1
   usecase "ConsultazioneProprieConvivenze"       as UC_ConsProprie
 
-  ' RF_GC_4, RF_GC_5
+  ' RF_GC_3
   usecase "RichiestaInterruzioneConvivenza"      as UC_RichInterr
-  ' RF_GC_8, RF_GC_9
-  usecase "CompilazioneQuestionarioGradimento"   as UC_CompGrad
-  ' RF_GC_3 (UC_GC_1)
-  usecase "ConsultazioneStatoConvivenze"         as UC_ConsStato
   ' RF_GC_6
+  usecase "CompilazioneQuestionarioGradimento"   as UC_CompGrad
+  ' RF_GC_2 (UC_GC_1)
+  usecase "ConsultazioneStatoConvivenze"         as UC_ConsStato
+  ' RF_GC_4
   usecase "VisualizzazioneRichiesteInterruzione" as UC_VisInterr
-  ' RF_GC_7
+  ' RF_GC_5
   usecase "RegistrazioneChiusuraAnticipata"      as UC_Chiusura
-  ' RF_GC_10
+  ' RF_GC_7
   usecase "ConsultazioneQuestionariGradimento"   as UC_ConsGrad
 }
 

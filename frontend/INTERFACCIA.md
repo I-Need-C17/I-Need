@@ -6,24 +6,42 @@ Layout, navigazione per ruolo, routing, stato di accesso e integrazione con le A
 
 ```text
 src/
-├── App.jsx                         routing: /login, /guest, /host, /operator
+├── App.jsx                         routing: /login, /guest, /host, /operator e viste dei cinque UC
 ├── navigazione.js                  menu, home e sezioni UC di ogni ruolo
 ├── components/
 │   ├── AutenticazioneProvider.jsx  stato di accesso condiviso
 │   ├── RottaProtetta.jsx           accesso richiesto e ruolo dell'area
 │   ├── Layout.jsx                  barra laterale e contenuto (mockup)
+│   ├── IconaSezione.jsx            icone SVG per menu e card di navigazione
 │   ├── AreaMessaggi.jsx            area messaggi comune (RNF_U_2)
 │   └── Caricamento.jsx
 ├── hooks/useAutenticazione.js      { stato, utente, accedi, esci }
+├── utils/formattazione.js          helper condivisi per badge e classi di stato
 ├── pages/
 │   ├── LoginPage.jsx               accesso con email e password (RF_GU_3)
 │   ├── HomePage.jsx                Home Guest / Host / Operator
 │   ├── AccessoNegatoPage.jsx
-│   └── SezioneInPreparazione.jsx   segnaposto delle schermate degli UC
+│   ├── SezioneInPreparazione.jsx   segnaposto generico di fallback
+│   ├── RichiesteAbitativeView.jsx  elenco richieste del Guest (UC_GR_1)
+│   ├── RichiestaAbitativaForm.jsx  creazione richiesta abitativa (UC_GR_1)
+│   ├── AbitazioneView.jsx          consultazione abitazione dell'Host (UC_GA_1)
+│   ├── AlloggioForm.jsx             inserimento abitazione dell'Host (UC_GA_1)
+│   ├── ElencoRichiesteAbitativeView.jsx  elenco richieste attive (UC_GM_1)
+│   ├── GraduatoriaHostView.jsx      graduatoria Host compatibili (UC_GM_1)
+│   ├── DettaglioHostView.jsx        dettaglio Host e avvio proposta (UC_GM_1)
+│   ├── ProposteAbbinamentoView.jsx  elenco proposte ricevute (UC_GM_2)
+│   ├── DettaglioPropostaView.jsx    dettaglio e risposta proposta (UC_GM_2)
+│   ├── ConvivenzeView.jsx           elenco e filtri convivenze (UC_GC_1)
+│   └── DettaglioConvivenzaView.jsx  dettaglio convivenza (UC_GC_1)
 └── services/
     ├── apiClient.js                client REST comune
     ├── autenticazioneService.js
-    └── sessione.js                 token e utente in sessionStorage
+    ├── sessione.js                 token e utente in sessionStorage
+    ├── richiesteAbitativeService.js
+    ├── abitazioneService.js
+    ├── matchingService.js
+    ├── proposteAbbinamentoService.js
+    └── convivenzeService.js
 ```
 
 ## Navigazione per ruolo
@@ -38,7 +56,7 @@ In fondo alla barra laterale compaiono il ruolo, come nei mockup, il nominativo 
 
 ## Punti di integrazione dei cinque UC
 
-Le sezioni sono elencate in `SEZIONI` di `navigazione.js`. Ognuna ha già la sua route protetta per il ruolo giusto e mostra un segnaposto.
+Le sezioni sono elencate in `SEZIONI` di `navigazione.js`. Ognuna ha la propria route protetta in `App.jsx` e monta la corrispondente vista UC implementata (con `SezioneInPreparazione` mantenuto come componente segnaposto generico).
 
 | Ruolo | Percorso | Pagina (mockup) | UC | Boundary RAD |
 |---|---|---|---|---|
@@ -60,7 +78,7 @@ Per integrare una schermata, l'Issue dell'UC deve:
 
 1. creare la pagina in `src/pages/` con il nome del boundary, per esempio `RichiesteAbitativeView.jsx`;
 2. associarla alla sezione in `App.jsx` al posto di `SezioneInPreparazione`, senza cambiare il percorso;
-3. creare le chiamate REST in un modulo di `src/services/`, per esempio `richiesteService.js`, che usa `apiClient`;
+3. creare le chiamate REST in un modulo di `src/services/`, per esempio `richiesteAbitativeService.js`, che usa `apiClient`;
 4. mostrare gli esiti con `AreaMessaggi` e i messaggi del backend con `messaggioErrore(errore, predefinito)`.
 
 ## Stato di accesso e API

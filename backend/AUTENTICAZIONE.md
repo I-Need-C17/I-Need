@@ -60,7 +60,7 @@ Le password non compaiono mai nelle risposte. In caso di credenziali errate il m
 2. **Ruolo.** Ogni Control degli UC dichiara il ruolo sui propri metodi, per esempio:
 
    ```java
-   @PostMapping("/api/v1/richieste")
+   @PostMapping("/api/v1/richieste-abitative")
    @PreAuthorize("hasRole('GUEST')")
    public ... registra(@AuthenticationPrincipal UtenteRegistrato guest, ...) { ... }
    ```

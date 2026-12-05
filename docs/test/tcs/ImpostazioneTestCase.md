@@ -51,7 +51,7 @@ Dove RAD, ODD e Test Plan usano nomi diversi per lo stesso elemento, o il RAD no
 
 Salvo diversa indicazione nella scheda, ogni test case richiede l'ambiente di test descritto nel §8 del Test Plan:
 
-- stack Docker Compose che replica la configurazione di produzione dell'SDD: container frontend-web (Nginx), backend-api (Spring Boot 3, Java 17+), ai-service (FastAPI, Python 3.11+) e db (PostgreSQL 15) sulla rete ineed-network, con un database di test separato da quello di sviluppo;
+- stack Docker Compose che replica la configurazione di produzione dell'SDD: container frontend-web (Nginx), backend-api (Spring Boot 3, Java 17+), ai-service (FastAPI, Python 3.11+) e db (PostgreSQL 15) sulla rete dedicata ineed-test-network (definita come ineed-network in compose.test.yml), con un database di test separato da quello di sviluppo;
 - browser Google Chrome o Mozilla Firefox, ultima versione stabile (RNF_I_1), pilotati da Selenium WebDriver 4 come driver dei test di sistema;
 - JUnit 5 e Mockito 5 per l'esecuzione degli stessi frame a livello di Service, MockMvc per il livello Control;
 - utente di test autenticato con il ruolo richiesto dal caso d'uso: il login con JWT valido è una precondizione di ogni scheda, non oggetto di test;

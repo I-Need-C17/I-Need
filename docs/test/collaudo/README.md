@@ -141,7 +141,7 @@ Legenda: **S** test di unità dei Service (JUnit + Mockito); **I** integrazione 
 | TC_GA_1.5 | ✓ | — | ✓ | ✓ | ✓ |
 | TC_GA_1.6 | — | — | — | ✓ | ✓ |
 | TC_GA_1.7 | ✓ | — | ✓ | ✓ | ✓ |
-| TC_GM_1.1 | ✓ | — | ✓ | ✓ | ✓ |
+| TC_GM_1.1 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_1.2 | ✓ | — | ✓ | ✓ | ✓ |
 | TC_GM_1.3 | ✓ | — | ✓ | ✓ | ✓ |
 | TC_GM_1.4 | ✓ | — | ✓ | ✓ | ✓ |
@@ -155,7 +155,7 @@ Legenda: **S** test di unità dei Service (JUnit + Mockito); **I** integrazione 
 | TC_GM_2.1 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_2.2 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_2.3 | — | ✓ | ✓ | — | ✓ |
-| TC_GM_2.4 | ✓ | — | ✓ | ✓ | ✓ |
+| TC_GM_2.4 | ✓ | — | ✓ | — | ✓ |
 | TC_GM_2.5 | — | — | — | ✓ | ✓ |
 | TC_GM_2.6 | — | — | — | ✓ | ✓ |
 | TC_GM_2.7 | ✓ | — | ✓ | ✓ | ✓ |
@@ -194,9 +194,11 @@ L'analisi statica del codice frontend e backend, confrontato con gli oracoli, pr
 | TC_GR_1.7 | «Non hai ancora inserito richieste abitative» | «Non hai ancora presentato richieste abitative.» | Corretto nel commit `8861f6a`; superato su Firefox nella prima esecuzione del 04/12/2026 |
 | TC_GM_1.10 | Il dettaglio Host mostra anche i «fattori di compatibilità» | `DettaglioHostView` mostrava profilo, alloggio e preferenze, nessun fattore di compatibilità. Decisione del team, approvata dal TM Matteo Marotta (MM) il 04/12/2026: il dettaglio mostra il punteggio di compatibilità calcolato per la graduatoria e la posizione dell'Host (riquadro «Compatibilità con la richiesta») | Corretto in `a652a86`; superato su Chrome e Firefox nelle esecuzioni `20261204-183632` (revisione `a41623a`) e `20261204-190534` (revisione `85c535d`) |
 | TC_GC_1.2 | Con il database arrestato: messaggio di errore e invito a riprovare | Il filtro JWT carica l'utente dal database a ogni richiesta: con il database arrestato l'esito (errore 500 o 401 con ritorno al login) va osservato | Osservato il 04/12/2026: «Impossibile caricare le convivenze. Riprova più tardi.» senza tabella; superato |
-| Etichette (§2.3) | «Data di inizio/fine permanenza» (UC_GR_1); «Data di inizio/fine disponibilità» (UC_GA_1); «Torna alle proposte» (UC_GM_2); «Elenco convivenze» (UC_GC_1); «Dashboard Guest/Host/Operator» | «Data di inizio/fine»; «Data di inizio/fine disponibilita» (senza accento); «Torna all’elenco»; titolo «Convivenze»; titolo «Home Guest/Host/Operator» | Non verificate dai test: incident di gravità bassa |
-| TC_GM_2.5, TC_GM_2.10 (passo 3) | «Sei sicuro di voler rifiutare la proposta PA-2027-0005 dell'Host Giulia Bianchi?» | «Sei sicuro di voler rifiutare la proposta PA-2027-0005 ricevuta da Giulia Bianchi (Host)?» | Non verificato dai test: incident di gravità bassa |
-| TC_GM_2.9 (precondizione) | La «Dashboard Guest» mostra «1 proposta in attesa di risposta» | La home del Guest mostra solo i collegamenti alle sezioni | Non verificato dai test: da valutare dal team |
+| Etichette (§2.3) — voci risolte | «Data di inizio/fine permanenza» (UC_GR_1); «Data di inizio/fine disponibilità» (UC_GA_1) | Corrette rispettivamente in PR `#88` (`099f718`) e PR `#83` (`c03f530`): etichette complete e accentate presenti e verificate il 05/12/2026 | Risolte; verificate anche dai selettori `accesso.test.jsx` e `abitazione.test.jsx` |
+| Etichette (§2.3) — conformità ai mockup RAD | «Torna alle proposte» (UC_GM_2); «Dashboard Guest/Host/Operator» | «Torna all’elenco» (`UC_GM_2` flusso 5.c, `UI_GUEST`, `UI_HOST`); «Home Guest/Host/Operator» (`UI_GUEST`, `UI_HOST`, `UI_OPERATOR`, `INTERFACCIA.md`) | Verificate il 05/12/2026: conformi ai mockup RAD (non costituiscono difetto) |
+| Etichette (§2.3) — residua | «Elenco convivenze» (`SC_GC_1`, `UC_GC_1`, `TC_GC_1`) | Titolo pagina `Convivenze` (voce menu RAD `UI_OPERATOR`), `<section aria-label="Elenco convivenze">` | Verificata il 05/12/2026: registrata come INC-05 di gravità bassa accettata (TIR §2, TSR §8) |
+| TC_GM_2.5, TC_GM_2.10 (passo 3) | «Sei sicuro di voler rifiutare la proposta PA-2027-0005 dell'Host Giulia Bianchi?» | Allineata in PR `#88` (`099f718`): «Sei sicuro di voler rifiutare la proposta PA-2027-0005 dell'Host Giulia Bianchi?» | Risolta; verificata in `proposteAbbinamento.test.jsx` e nel collaudo del 05/12/2026 |
+| TC_GM_2.9 (precondizione) | La «Dashboard Guest» mostra «1 proposta in attesa di risposta» | La Home Guest mostra i collegamenti alle sezioni, in conformità al mockup `UI_GUEST.md` | Verificata il 05/12/2026: conforme al mockup RAD |
 
 ## 9. Criterio di completamento
 

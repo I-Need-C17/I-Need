@@ -47,7 +47,7 @@
 
 | Percorso | Contenuto |
 | --- | --- |
-| `modelli/ACT/` | Diagramma degli attori |
+| [modelli/ACT/](modelli/ACT/) | Diagramma degli attori |
 | [modelli/AD/](modelli/AD/) | Activity Diagram |
 | [modelli/CD/](modelli/CD/) | Class Diagram |
 | [modelli/NP/](modelli/NP/) | Navigational Path |

@@ -47,19 +47,19 @@ package GestioneUtente {
   usecase "VisualizzazioneProfilo"                as UC_Profilo
   ' RF_GU_6
   usecase "ModificaDatiPersonali"                 as UC_ModDati
-  ' RF_GU_7, RF_GU_8
+  ' RF_GU_7
   usecase "CompilazioneQuestionarioPreferenze"    as UC_CompQ
-  ' RF_GU_9, RF_GU_10
+  ' RF_GU_8
   usecase "VisualizzazioneQuestionarioPreferenze" as UC_VisQ
-  ' RF_GU_11, RF_GU_12
+  ' RF_GU_9
   usecase "ModificaQuestionarioPreferenze"        as UC_ModQ
-  ' RF_GU_13..RF_GU_16
+  ' RF_GU_10, RF_GU_11
   usecase "ConsultazioneProfiloConvivente"        as UC_ConsProf
-  ' RF_GU_17
+  ' RF_GU_12
   usecase "CreazioneAccountOperator"              as UC_CreaOp
-  ' RF_GU_18
+  ' RF_GU_13
   usecase "VisualizzazioneListaAccount"           as UC_Account
-  ' RF_GU_19
+  ' RF_GU_14
   usecase "DisattivazioneAccount"                 as UC_Disattiva
 }
 

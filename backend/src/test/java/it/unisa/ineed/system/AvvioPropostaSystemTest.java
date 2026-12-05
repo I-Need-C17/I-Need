@@ -540,7 +540,8 @@ class AvvioPropostaSystemTest extends SupportoTestDiSistema {
         long inizio = System.nanoTime();
         cerca.click();
         new WebDriverWait(driver, ATTESA_LUNGA, Duration.ofMillis(50)).until(
-                ExpectedConditions.presenceOfAllElementsLocatedBy(By.cssSelector("table tbody tr td")));
+                ExpectedConditions.presenceOfAllElementsLocatedBy(By.xpath(
+                        "//h1[normalize-space()='" + TITOLO_GRADUATORIA + "']/following::table[1]//tbody/tr/td")));
         return Duration.ofNanos(System.nanoTime() - inizio);
     }
 
