@@ -81,8 +81,8 @@ function compilaRichiesta({ zona = 'Navigli', inizio = '2027-02-01', fine = '202
   if (zona) {
     fireEvent.change(screen.getByLabelText('Zona o quartiere'), { target: { value: zona } });
   }
-  fireEvent.change(screen.getByLabelText('Data di inizio'), { target: { value: inizio } });
-  fireEvent.change(screen.getByLabelText('Data di fine'), { target: { value: fine } });
+  fireEvent.change(screen.getByLabelText('Data di inizio permanenza'), { target: { value: inizio } });
+  fireEvent.change(screen.getByLabelText('Data di fine permanenza'), { target: { value: fine } });
 }
 
 function compilaEAccedi(email, password) {
@@ -283,8 +283,8 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(screen.getByLabelText('Zona o quartiere')).toHaveClass('is-invalid');
     expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('');
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
-    expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
-    expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-06-30');
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue('2027-06-30');
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
@@ -302,14 +302,14 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     );
     expect(screen.getByLabelText('Città')).toHaveValue('Milano');
     expect(screen.getByLabelText('Zona o quartiere')).toHaveValue('Navigli');
-    expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-06-30');
-    expect(screen.getByLabelText('Data di inizio')).toHaveClass('is-invalid');
-    expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-02-01');
-    expect(screen.getByLabelText('Data di fine')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue('2027-06-30');
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveClass('is-invalid');
     expect(presentaRichiesta).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('Data di inizio'), { target: { value: '2027-02-01' } });
-    fireEvent.change(screen.getByLabelText('Data di fine'), { target: { value: '2027-06-30' } });
+    fireEvent.change(screen.getByLabelText('Data di inizio permanenza'), { target: { value: '2027-02-01' } });
+    fireEvent.change(screen.getByLabelText('Data di fine permanenza'), { target: { value: '2027-06-30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Conferma richiesta' }));
 
     expect(await screen.findByText(/Richiesta abitativa creata con successo/i)).toBeInTheDocument();
@@ -332,10 +332,10 @@ describe('Navigazione per ruolo (mockup MU_GUEST, MU_HOST, MU_OPERATOR; RNF_A_1)
     expect(screen.getByRole('alert')).toHaveTextContent(
       'la data di fine permanenza deve essere successiva alla data di inizio permanenza'
     );
-    expect(screen.getByLabelText('Data di inizio')).toHaveValue('2027-02-01');
-    expect(screen.getByLabelText('Data di inizio')).toHaveClass('is-invalid');
-    expect(screen.getByLabelText('Data di fine')).toHaveValue('2027-02-01');
-    expect(screen.getByLabelText('Data di fine')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di inizio permanenza')).toHaveClass('is-invalid');
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('Data di fine permanenza')).toHaveClass('is-invalid');
     expect(presentaRichiesta).not.toHaveBeenCalled();
   });
 
