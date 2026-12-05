@@ -1,90 +1,27 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useAutenticazione } from '../hooks/useAutenticazione.js';
-import { NAVIGAZIONE } from '../navigazione.js';
+import { NAVIGAZIONE, SEZIONI } from '../navigazione.js';
+import IconaSezione from './IconaSezione.jsx';
 
-function IconaVoce({ percorso, isHome }) {
-  const props = {
-    width: 18,
-    height: 18,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.75,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    className: 'ineed-nav-icon',
-    'aria-hidden': true,
-  };
-
-  if (isHome) {
-    return (
-      <svg {...props}>
-        <path d="M3 10.5 12 3l9 7.5" />
-        <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
-      </svg>
-    );
-  }
-  if (percorso.includes('/richieste')) {
-    return (
-      <svg {...props}>
-        <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" />
-        <path d="M14 2v5h5" />
-        <path d="M9 13h6" />
-        <path d="M9 17h4" />
-      </svg>
-    );
-  }
-  if (percorso.includes('/abitazione')) {
-    return (
-      <svg {...props}>
-        <path d="M4 21V9l8-6 8 6v12" />
-        <path d="M9 21v-7h6v7" />
-        <path d="M2 21h20" />
-      </svg>
-    );
-  }
-  if (percorso.includes('/proposte')) {
-    return (
-      <svg {...props}>
-        <path d="M7 10h10l-3-3" />
-        <path d="M17 14H7l3 3" />
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-      </svg>
-    );
-  }
-  if (percorso.includes('/convivenz')) {
-    return (
-      <svg {...props}>
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="3" />
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a3 3 0 0 1 0 5.75" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v4l2.5 2.5" />
-    </svg>
-  );
-}
-
-function titoloPagina(pathname, navigazione) {
+function titoloPagina(pathname, ruolo, navigazione) {
   if (!navigazione) {
     return 'I-Need';
   }
-  const esatta = navigazione.voci.find((voce) => voce.percorso === pathname);
-  if (esatta) {
-    return esatta.percorso === navigazione.home
-      ? `I-Need — Home ${navigazione.etichetta}`
-      : `I-Need — ${esatta.etichetta}`;
+  const sezioniRuolo = SEZIONI[ruolo] ?? [];
+  const sezioneAttiva = sezioniRuolo.find((sezione) =>
+    Boolean(matchPath({ path: `${navigazione.home}/${sezione.percorso}`, end: true }, pathname))
+  );
+  if (sezioneAttiva) {
+    return `I-Need — ${sezioneAttiva.titolo}`;
   }
-  const corrispondenza = [...navigazione.voci]
-    .filter((voce) => voce.percorso !== navigazione.home && pathname.startsWith(voce.percorso))
-    .sort((a, b) => b.percorso.length - a.percorso.length)[0];
-  return corrispondenza ? `I-Need — ${corrispondenza.etichetta}` : `I-Need — ${navigazione.etichetta}`;
+  const voceMenu = navigazione.voci.find((voce) => voce.percorso === pathname);
+  if (voceMenu) {
+    return voceMenu.percorso === navigazione.home
+      ? `I-Need — Home ${navigazione.etichetta}`
+      : `I-Need — ${voceMenu.etichetta}`;
+  }
+  return `I-Need — ${navigazione.etichetta}`;
 }
 
 /**
@@ -104,8 +41,8 @@ export default function Layout() {
   }, [location.pathname]);
 
   useEffect(() => {
-    document.title = titoloPagina(location.pathname, navigazione);
-  }, [location.pathname, navigazione]);
+    document.title = titoloPagina(location.pathname, utente?.ruolo, navigazione);
+  }, [location.pathname, utente?.ruolo, navigazione]);
 
   useEffect(() => {
     if (!menuAperto) {
@@ -204,7 +141,11 @@ export default function Layout() {
               onClick={() => setMenuAperto(false)}
               className={({ isActive }) => `ineed-nav-link${isActive ? ' is-active' : ''}`}
             >
-              <IconaVoce percorso={voce.percorso} isHome={voce.percorso === navigazione.home} />
+              <IconaSezione
+                percorso={voce.percorso}
+                isHome={voce.percorso === navigazione.home}
+                className="ineed-nav-icon"
+              />
               <span>{voce.etichetta}</span>
             </NavLink>
           ))}

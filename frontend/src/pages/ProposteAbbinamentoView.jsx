@@ -6,6 +6,7 @@ import { useAutenticazione } from '../hooks/useAutenticazione.js';
 import { NAVIGAZIONE } from '../navigazione.js';
 import { messaggioErrore } from '../services/apiClient.js';
 import { recuperaProposteRicevute } from '../services/proposteAbbinamentoService.js';
+import { classeBadgeProposta } from '../utils/formattazione.js';
 
 const ETICHETTE_STATO = {
   IN_ATTESA_RISPOSTA: 'In attesa delle risposte',
@@ -50,19 +51,6 @@ export default function ProposteAbbinamentoView() {
     };
   }, []);
 
-function classeBadgeStato(stato) {
-  if (stato === 'ACCETTATA') {
-    return 'ineed-badge-success';
-  }
-  if (stato === 'RIFIUTATA') {
-    return 'ineed-badge-danger';
-  }
-  if (stato === 'IN_ATTESA') {
-    return 'ineed-badge-warning';
-  }
-  return 'ineed-badge-neutral';
-}
-
   return (
     <>
       <div className="ineed-page-header">
@@ -93,7 +81,7 @@ function classeBadgeStato(stato) {
                       <td className="fw-semibold ineed-tabular">{proposta.codice}</td>
                       <td>{nomeControparte(proposta, utente?.ruolo)}</td>
                       <td>
-                        <span className={`ineed-badge ${classeBadgeStato(proposta.stato)}`}>
+                        <span className={`ineed-badge ${classeBadgeProposta(proposta.stato)}`}>
                           {ETICHETTE_STATO[proposta.stato] ?? proposta.stato}
                         </span>
                       </td>

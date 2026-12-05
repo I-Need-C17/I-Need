@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import Caricamento from '../components/Caricamento.jsx';
@@ -10,6 +10,7 @@ import {
   recuperaDettaglioProposta,
   rifiutaProposta,
 } from '../services/proposteAbbinamentoService.js';
+import { classeBadgeProposta } from '../utils/formattazione.js';
 
 function dataItaliana(data) {
   return data
@@ -60,7 +61,22 @@ export default function DettaglioPropostaView() {
   const [errore, setErrore] = useState('');
   const [messaggio, setMessaggio] = useState('');
   const [confermaRifiuto, setConfermaRifiuto] = useState(false);
+  const dialogoRifiutoRef = useRef(null);
   const percorsoElenco = `${NAVIGAZIONE[utente?.ruolo]?.home ?? ''}/proposte`;
+
+  useEffect(() => {
+    if (!confermaRifiuto) {
+      return undefined;
+    }
+    dialogoRifiutoRef.current?.focus();
+    const gestisciEscape = (evento) => {
+      if (evento.key === 'Escape' && !operazione) {
+        setConfermaRifiuto(false);
+      }
+    };
+    window.addEventListener('keydown', gestisciEscape);
+    return () => window.removeEventListener('keydown', gestisciEscape);
+  }, [confermaRifiuto, operazione]);
 
   useEffect(() => {
     let attivo = true;
@@ -127,19 +143,6 @@ export default function DettaglioPropostaView() {
   const nome = dettaglio?.controparte
     ? `${dettaglio.controparte.nome} ${dettaglio.controparte.cognome}`
     : '';
-
-function classeBadgeProposta(valore) {
-  if (valore === 'ACCETTATA') {
-    return 'ineed-badge-success';
-  }
-  if (valore === 'RIFIUTATA') {
-    return 'ineed-badge-danger';
-  }
-  if (valore === 'IN_ATTESA') {
-    return 'ineed-badge-warning';
-  }
-  return 'ineed-badge-neutral';
-}
 
   return (
     <>
@@ -241,9 +244,10 @@ function classeBadgeProposta(valore) {
           )}
           {confermaRifiuto && (
             <section
+              ref={dialogoRifiutoRef}
+              tabIndex={-1}
               className="alert ineed-alert alert-warning flex-column align-items-stretch mb-4"
               role="dialog"
-              aria-modal="true"
               aria-labelledby="titolo-conferma-rifiuto"
             >
               <h2 id="titolo-conferma-rifiuto" className="h5 fw-bold mb-1">Conferma rifiuto proposta</h2>

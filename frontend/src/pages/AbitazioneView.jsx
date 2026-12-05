@@ -3,14 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import { messaggioErrore } from '../services/apiClient.js';
 import { recuperaAlloggio } from '../services/abitazioneService.js';
-
-function dataItaliana(data) {
-  if (!data) {
-    return '';
-  }
-  const parti = String(data).split('-');
-  return parti.length === 3 ? `${parti[2]}/${parti[1]}/${parti[0]}` : data;
-}
+import { dataItaliana } from '../utils/formattazione.js';
 
 export default function AbitazioneView() {
   const location = useLocation();
