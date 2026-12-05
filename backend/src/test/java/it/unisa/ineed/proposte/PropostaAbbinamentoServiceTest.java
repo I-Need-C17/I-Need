@@ -195,6 +195,47 @@ class PropostaAbbinamentoServiceTest {
     }
 
     @Test
+    void getDettagliGeneraliIncludeNuoveDomandeChiuseSenzaWhitelistStatica() {
+        host.setNome("Emanuele");
+        host.setCognome("Russo");
+        host.setEmail("emanuele.russo@example.test");
+        alloggio.setCodice("AL-2027-0001");
+        alloggio.setIndirizzo("Via Ripa 25");
+        alloggio.setTipologia("Stanza singola");
+
+        Domanda domandaChiusaExtra = new Domanda();
+        domandaChiusaExtra.setIdDomanda("D-06");
+        domandaChiusaExtra.setTesto("Accetta animali domestici");
+        domandaChiusaExtra.setOpzioni("[\"Sì\", \"No\"]");
+        Risposta rispostaChiusaExtra = new Risposta();
+        rispostaChiusaExtra.setDomanda(domandaChiusaExtra);
+        rispostaChiusaExtra.setConvivente(host);
+        rispostaChiusaExtra.setValore("Sì");
+
+        Domanda domandaApertaExtra = new Domanda();
+        domandaApertaExtra.setIdDomanda("D-07");
+        domandaApertaExtra.setTesto("Altre note");
+        domandaApertaExtra.setOpzioni("[]");
+        Risposta rispostaApertaExtra = new Risposta();
+        rispostaApertaExtra.setDomanda(domandaApertaExtra);
+        rispostaApertaExtra.setConvivente(host);
+        rispostaApertaExtra.setValore("Nota libera");
+
+        List<Risposta> risposte = new ArrayList<>(risposteHost());
+        risposte.add(rispostaChiusaExtra);
+        risposte.add(rispostaApertaExtra);
+        host.setRisposte(risposte);
+        when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
+        when(rispostaRepository.findByConvivente(host)).thenReturn(risposte);
+
+        DettaglioHostDTO dettaglio = service.getDettagliGenerali(host);
+
+        assertThat(dettaglio.preferenze())
+                .extracting(PreferenzaHostDTO::idDomanda)
+                .containsExactly("D-01", "D-02", "D-03", "D-06");
+    }
+
+    @Test
     void recuperaDettaglioHostVerificaIdoneitaStrutturaleMaNonLaDisponibilitaSopravvenuta() {
         configuraHostERichiesta();
         when(matchingService.corrisponde(area, area)).thenReturn(true);
