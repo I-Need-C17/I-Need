@@ -56,77 +56,107 @@ export default function GraduatoriaHostView() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Graduatoria Host idonei</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Graduatoria Host idonei</h1>
+        <Link className="btn btn-outline-secondary" to="/operator/richieste">
+          Torna alle richieste
+        </Link>
+      </div>
       <AreaMessaggi tipo="errore" testo={errore} />
       <AreaMessaggi tipo="successo" testo={conferma} />
       {caricamento ? <Caricamento testo="Ricerca degli Host idonei…" /> : graduatoria && (
         <>
-          <section className="card mb-4" aria-label="Richiesta selezionata">
-            <div className="card-body">
-              <h2 className="h5">{graduatoria.richiesta.codice}</h2>
-              <p className="mb-1">
-                Guest: {graduatoria.richiesta.nomeGuest} {graduatoria.richiesta.cognomeGuest}
-              </p>
-              <p className="mb-1">
-                {graduatoria.richiesta.citta}, {graduatoria.richiesta.zona}
-              </p>
-              <p className="mb-0">
-                Dal {dataItaliana(graduatoria.richiesta.dataInizioPermanenza)} al{' '}
-                {dataItaliana(graduatoria.richiesta.dataFinePermanenza)}
-              </p>
+          <section className="ineed-card p-4 mb-4" aria-label="Richiesta selezionata">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+              <h2 className="h5 fw-bold mb-0 ineed-tabular">{graduatoria.richiesta.codice}</h2>
+              <span className="ineed-badge ineed-badge-accent">Richiesta selezionata</span>
+            </div>
+            <div className="row g-2">
+              <div className="col-md-4">
+                <p className="mb-0">
+                  <span className="text-muted">Guest:</span>{' '}
+                  {graduatoria.richiesta.nomeGuest} {graduatoria.richiesta.cognomeGuest}
+                </p>
+              </div>
+              <div className="col-md-4">
+                <p className="mb-0">
+                  <span className="text-muted">Area:</span>{' '}
+                  {graduatoria.richiesta.citta}, {graduatoria.richiesta.zona}
+                </p>
+              </div>
+              <div className="col-md-4">
+                <p className="mb-0 ineed-tabular">
+                  <span className="text-muted">Periodo:</span>{' '}
+                  Dal {dataItaliana(graduatoria.richiesta.dataInizioPermanenza)} al{' '}
+                  {dataItaliana(graduatoria.richiesta.dataFinePermanenza)}
+                </p>
+              </div>
             </div>
           </section>
           {graduatoria.hostIdonei.length === 0 ? (
             <AreaMessaggi tipo="info" testo="Non sono stati trovati Host idonei per questa richiesta." />
           ) : (
-            <div className="table-responsive">
-              <table className="table table-striped align-middle">
-                <thead>
-                  <tr>
-                    <th scope="col">Posizione</th>
-                    <th scope="col">Host</th>
-                    <th scope="col">Alloggio</th>
-                    <th scope="col">Area</th>
-                    <th scope="col">Punteggio</th>
-                    <th scope="col">Operazioni</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {graduatoria.hostIdonei.map((host, indice) => (
-                    <tr key={host.idHost}>
-                      <td>{indice + 1}</td>
-                      <td>{host.nome} {host.cognome}</td>
-                      <td>{host.codiceAlloggio} – {host.tipologia}</td>
-                      <td>{host.citta}, {host.zona}</td>
-                      <td>{Number(host.punteggio).toFixed(2)}</td>
-                      <td>
-                        <Link
-                          className="btn btn-outline-primary btn-sm"
-                          to={`/operator/richieste/${encodeURIComponent(codice)}/host/${encodeURIComponent(host.idHost)}`}
-                          state={{ graduatoria }}
-                        >
-                          Visualizza dettaglio
-                        </Link>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm ms-2"
-                          disabled={Boolean(hostInInvio) || Boolean(conferma)}
-                          onClick={() => gestisciInvio(host.idHost)}
-                        >
-                          {hostInInvio === host.idHost ? 'Invio in corso…' : 'Invia proposta di abbinamento'}
-                        </button>
-                      </td>
+            <div className="ineed-table-card">
+              <div className="table-responsive">
+                <table className="table ineed-table align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Posizione</th>
+                      <th scope="col">Host</th>
+                      <th scope="col">Alloggio</th>
+                      <th scope="col">Area</th>
+                      <th scope="col">Punteggio</th>
+                      <th scope="col">Operazioni</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {graduatoria.hostIdonei.map((host, indice) => {
+                      const percentuale = Math.min(100, Math.max(0, Number(host.punteggio) * 100));
+                      return (
+                        <tr key={host.idHost}>
+                          <td className="fw-semibold ineed-tabular">{indice + 1}</td>
+                          <td>{host.nome} {host.cognome}</td>
+                          <td>
+                            <span className="ineed-tabular">{host.codiceAlloggio}</span> – {host.tipologia}
+                          </td>
+                          <td>{host.citta}, {host.zona}</td>
+                          <td>
+                            <div className="ineed-score">
+                              <span className="fw-semibold ineed-tabular">{Number(host.punteggio).toFixed(2)}</span>
+                              <div className="ineed-score-track" aria-hidden="true">
+                                <div className="ineed-score-fill" style={{ width: `${percentuale}%` }} />
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="d-flex flex-wrap gap-2">
+                              <Link
+                                className="btn btn-outline-primary btn-sm"
+                                to={`/operator/richieste/${encodeURIComponent(codice)}/host/${encodeURIComponent(host.idHost)}`}
+                                state={{ graduatoria }}
+                              >
+                                Visualizza dettaglio
+                              </Link>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                disabled={Boolean(hostInInvio) || Boolean(conferma)}
+                                onClick={() => gestisciInvio(host.idHost)}
+                              >
+                                {hostInInvio === host.idHost ? 'Invio in corso…' : 'Invia proposta di abbinamento'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </>
       )}
-      <Link className="btn btn-outline-secondary mt-3" to="/operator/richieste">
-        Torna alle richieste
-      </Link>
     </>
   );
 }

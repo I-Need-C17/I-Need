@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import Caricamento from '../components/Caricamento.jsx';
@@ -20,8 +20,12 @@ export default function LoginPage() {
   const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);
 
+  useEffect(() => {
+    document.title = 'I-Need — Accesso';
+  }, []);
+
   if (stato === 'verifica') {
-    return <Caricamento testo="Verifica dell'accesso in corso…" />;
+    return <Caricamento testo="Verifica dell'accesso in corso…" pienaPagina />;
   }
   if (utente) {
     return <Navigate to={homeDelRuolo(utente.ruolo)} replace />;
@@ -51,12 +55,17 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="d-flex justify-content-center align-items-center min-vh-100 bg-light">
-      <div className="card shadow-sm" style={{ width: '100%', maxWidth: '24rem' }}>
-        <div className="card-body p-4">
-          <h1 className="h3 fw-bold mb-1">I-Need</h1>
-          <p className="text-muted mb-4">Accedi al tuo account</p>
-          <AreaMessaggi tipo="errore" testo={errore} />
+    <main className="ineed-auth-page">
+      <div className="ineed-auth-card">
+        <div className="card-body p-4 p-sm-5">
+          <div className="text-center mb-2">
+            <img src="/logo-ineed.svg" alt="" width="176" height="99" aria-hidden="true" />
+          </div>
+          <h1 className="visually-hidden">I-Need</h1>
+          <p className="text-muted text-center mb-4">Accedi al tuo account</p>
+          <div id={errore ? 'errore-login' : undefined}>
+            <AreaMessaggi tipo="errore" testo={errore} />
+          </div>
           <form onSubmit={gestisciInvio} noValidate>
             <div className="mb-3">
               <label htmlFor="email" className="form-label">
@@ -67,6 +76,8 @@ export default function LoginPage() {
                 type="email"
                 className="form-control"
                 autoComplete="username"
+                aria-invalid={Boolean(errore)}
+                aria-describedby={errore ? 'errore-login' : undefined}
                 value={email}
                 onChange={(evento) => setEmail(evento.target.value)}
               />
@@ -80,11 +91,13 @@ export default function LoginPage() {
                 type="password"
                 className="form-control"
                 autoComplete="current-password"
+                aria-invalid={Boolean(errore)}
+                aria-describedby={errore ? 'errore-login' : undefined}
                 value={password}
                 onChange={(evento) => setPassword(evento.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-dark w-100" disabled={invio}>
+            <button type="submit" className="btn btn-primary w-100" disabled={invio}>
               {invio ? 'Accesso in corso…' : 'Accedi'}
             </button>
           </form>

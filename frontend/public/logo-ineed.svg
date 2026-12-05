@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 124" fill="none" role="img" aria-label="Logo I-Need">
+  <g transform="translate(50, 4)">
+    <circle cx="27" cy="22" r="8.5" fill="#2B2B2B" />
+    <path d="M14 54L60 17" stroke="#2B2B2B" stroke-width="13" stroke-linecap="round" />
+    <circle cx="93" cy="22" r="8.5" fill="#8A8A8A" />
+    <path d="M106 54L60 17" stroke="#8A8A8A" stroke-width="13" stroke-linecap="round" />
+    <circle cx="60" cy="17" r="6.5" fill="#2B2B2B" />
+    <rect x="48" y="40" width="10" height="10" rx="2.4" fill="#8A8A8A" />
+    <rect x="62" y="40" width="10" height="10" rx="2.4" fill="#8A8A8A" />
+    <rect x="48" y="54" width="10" height="10" rx="2.4" fill="#8A8A8A" />
+    <rect x="62" y="54" width="10" height="10" rx="2.4" fill="#8A8A8A" />
+  </g>
+  <text
+    x="110"
+    y="110"
+    text-anchor="middle"
+    fill="#2B2B2B"
+    font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    font-size="34"
+    font-weight="800"
+    letter-spacing="-0.6"
+  >i<tspan fill="#8A8A8A">-</tspan>Need</text>
+</svg>

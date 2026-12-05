@@ -25,26 +25,34 @@ export default function AbitazioneView() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">La mia abitazione</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">La mia abitazione</h1>
+      </div>
       <AreaMessaggi tipo="successo" testo={messaggioSuccesso} />
       <AreaMessaggi tipo="errore" testo={errore} />
       {!caricamento && !errore && !alloggio ? (
-        <>
-          <div className="p-4 bg-light border rounded-3 mb-3">Non hai ancora inserito un’abitazione</div>
+        <div className="ineed-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <p className="mb-0 text-muted">Non hai ancora inserito un’abitazione</p>
           <Link className="btn btn-primary" to="/host/abitazione/nuova">Inserisci abitazione</Link>
-        </>
+        </div>
       ) : !caricamento && !errore && alloggio ? (
-        <div className="card" data-uc="UC_GA_1" data-boundary="AbitazioneView">
-          <div className="card-body">
-            <h2 className="h5">{alloggio.codice}</h2>
-            <p className="mb-1">{alloggio.citta}, {alloggio.zona}</p>
-            <p className="mb-1">{alloggio.indirizzo}</p>
-            <p className="mb-1">{alloggio.tipologia}</p>
-            <p className="mb-1">
-              Dal {alloggio.dataInizioDisponibilita} al {alloggio.dataFineDisponibilita}
-            </p>
-            <p className="mb-0">Stato: Disponibile</p>
+        <div className="ineed-card p-4" data-uc="UC_GA_1" data-boundary="AbitazioneView">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <h2 className="h5 fw-bold mb-0 ineed-tabular">{alloggio.codice}</h2>
+            <span className="ineed-badge ineed-badge-success">Stato: Disponibile</span>
           </div>
+          <dl className="ineed-dl">
+            <dt>Area geografica</dt>
+            <dd>{alloggio.citta}, {alloggio.zona}</dd>
+            <dt>Indirizzo</dt>
+            <dd>{alloggio.indirizzo}</dd>
+            <dt>Tipologia</dt>
+            <dd>{alloggio.tipologia}</dd>
+            <dt>Disponibilità</dt>
+            <dd className="ineed-tabular">
+              Dal {alloggio.dataInizioDisponibilita} al {alloggio.dataFineDisponibilita}
+            </dd>
+          </dl>
         </div>
       ) : null}
     </>

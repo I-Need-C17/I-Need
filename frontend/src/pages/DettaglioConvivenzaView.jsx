@@ -58,39 +58,55 @@ export default function DettaglioConvivenzaView() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Dettaglio convivenza</h1>
-      <span className="visually-hidden" data-uc="UC_GC_1">UC_GC_1</span>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Dettaglio convivenza</h1>
+      </div>
+      <span className="visually-hidden" data-uc="UC_GC_1" aria-hidden="true">UC_GC_1</span>
       <AreaMessaggi tipo="errore" testo={errore} />
       {caricamento ? (
         <Caricamento testo="Caricamento del dettaglio della convivenza…" />
       ) : convivenza && alloggio && (
         <>
-          <section className="card mb-4" aria-label="Informazioni sulla convivenza">
-            <div className="card-body">
-              <h2 className="h5">{convivenza.codice}</h2>
-              <dl className="row mb-0">
-                <dt className="col-sm-4">Host</dt>
-                <dd className="col-sm-8">{nominativo(convivenza.nomeHost, convivenza.cognomeHost)}</dd>
-                <dt className="col-sm-4">Guest</dt>
-                <dd className="col-sm-8">{nominativo(convivenza.nomeGuest, convivenza.cognomeGuest)}</dd>
-                <dt className="col-sm-4">Data di inizio</dt>
-                <dd className="col-sm-8">{dataItaliana(convivenza.dataInizio)}</dd>
-                <dt className="col-sm-4">Data di fine prevista</dt>
-                <dd className="col-sm-8">{dataItaliana(convivenza.dataFinePrevista)}</dd>
-                <dt className="col-sm-4">Stato</dt>
-                <dd className="col-sm-8">{etichettaStato(convivenza.stato)}</dd>
-              </dl>
+          <div className="row g-4 mb-4">
+            <div className="col-lg-7">
+              <section className="ineed-card p-4 h-100" aria-label="Informazioni sulla convivenza">
+                <div className="pb-2 mb-3 border-bottom">
+                  <h2 className="h5 fw-bold mb-0 ineed-tabular">{convivenza.codice}</h2>
+                </div>
+                <dl className="ineed-dl">
+                  <dt>Host</dt>
+                  <dd>{nominativo(convivenza.nomeHost, convivenza.cognomeHost)}</dd>
+                  <dt>Guest</dt>
+                  <dd>{nominativo(convivenza.nomeGuest, convivenza.cognomeGuest)}</dd>
+                  <dt>Data di inizio</dt>
+                  <dd className="ineed-tabular">{dataItaliana(convivenza.dataInizio)}</dd>
+                  <dt>Data di fine prevista</dt>
+                  <dd className="ineed-tabular">{dataItaliana(convivenza.dataFinePrevista)}</dd>
+                  <dt>Stato</dt>
+                  <dd>
+                    <span className={`ineed-badge ${convivenza.stato === 'ATTIVA' ? 'ineed-badge-success' : 'ineed-badge-neutral'}`}>
+                      {etichettaStato(convivenza.stato)}
+                    </span>
+                  </dd>
+                </dl>
+              </section>
             </div>
-          </section>
-          <section className="card mb-4" aria-label="Dettagli dell’abitazione">
-            <div className="card-body">
-              <h2 className="h5">Abitazione</h2>
-              <p className="mb-1">{alloggio.codice}</p>
-              <p className="mb-1">{alloggio.indirizzo}</p>
-              <p className="mb-1">{alloggio.tipologia}</p>
-              <p className="mb-0">{alloggio.citta} – {alloggio.zona}</p>
+            <div className="col-lg-5">
+              <section className="ineed-card p-4 h-100" aria-label="Dettagli dell’abitazione">
+                <h2 className="h5 fw-bold pb-2 mb-3 border-bottom">Abitazione</h2>
+                <dl className="ineed-dl">
+                  <dt>Codice</dt>
+                  <dd className="fw-semibold ineed-tabular">{alloggio.codice}</dd>
+                  <dt>Indirizzo</dt>
+                  <dd>{alloggio.indirizzo}</dd>
+                  <dt>Tipologia</dt>
+                  <dd>{alloggio.tipologia}</dd>
+                  <dt>Area</dt>
+                  <dd>{alloggio.citta} – {alloggio.zona}</dd>
+                </dl>
+              </section>
             </div>
-          </section>
+          </div>
           <Link className="btn btn-outline-secondary" to={`${NAVIGAZIONE.OPERATOR.home}/convivenze`}>
             Torna all’elenco
           </Link>

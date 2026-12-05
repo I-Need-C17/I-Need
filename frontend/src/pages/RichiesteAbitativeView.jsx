@@ -41,16 +41,19 @@ export default function RichiesteAbitativeView() {
     };
   }, []);
 
+  const disabilitata = caricamento || !presentabilita?.consentita;
+
   return (
     <>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <h1 className="fw-bold mb-0">Le mie richieste abitative</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Le mie richieste abitative</h1>
         <Link
           to="/guest/richieste/nuova"
-          className="btn btn-dark"
-          aria-disabled={caricamento || !presentabilita?.consentita}
+          className={`btn btn-primary${disabilitata ? ' disabled' : ''}`}
+          aria-disabled={disabilitata}
+          tabIndex={disabilitata ? -1 : undefined}
           onClick={(evento) => {
-            if (caricamento || !presentabilita?.consentita) {
+            if (disabilitata) {
               evento.preventDefault();
             }
           }}
@@ -73,31 +76,40 @@ export default function RichiesteAbitativeView() {
       ) : (
         <section aria-label="Elenco richieste abitative">
           {richieste.length === 0 ? (
-            <p className="text-muted">Non hai ancora inserito richieste abitative.</p>
+            <div className="ineed-card p-4 text-muted">Non hai ancora inserito richieste abitative.</div>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-striped align-middle">
-                <thead>
-                  <tr>
-                    <th scope="col">Codice</th>
-                    <th scope="col">Area geografica</th>
-                    <th scope="col">Periodo di permanenza</th>
-                    <th scope="col">Stato</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {richieste.map((richiesta) => (
-                    <tr key={richiesta.codice}>
-                      <td>{richiesta.codice}</td>
-                      <td>{richiesta.area.citta}, {richiesta.area.zona}</td>
-                      <td>
-                        Dal {dataItaliana(richiesta.dataInizio)} al {dataItaliana(richiesta.dataFine)}
-                      </td>
-                      <td>{richiesta.stato === 'ATTIVA' ? 'Attiva' : richiesta.stato}</td>
+            <div className="ineed-table-card">
+              <div className="table-responsive">
+                <table className="table ineed-table align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Codice</th>
+                      <th scope="col">Area geografica</th>
+                      <th scope="col">Periodo di permanenza</th>
+                      <th scope="col">Stato</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {richieste.map((richiesta) => {
+                      const attiva = richiesta.stato === 'ATTIVA';
+                      return (
+                        <tr key={richiesta.codice}>
+                          <td className="fw-semibold ineed-tabular">{richiesta.codice}</td>
+                          <td>{richiesta.area.citta}, {richiesta.area.zona}</td>
+                          <td className="ineed-tabular">
+                            Dal {dataItaliana(richiesta.dataInizio)} al {dataItaliana(richiesta.dataFine)}
+                          </td>
+                          <td>
+                            <span className={`ineed-badge ${attiva ? 'ineed-badge-success' : 'ineed-badge-neutral'}`}>
+                              {attiva ? 'Attiva' : richiesta.stato}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </section>

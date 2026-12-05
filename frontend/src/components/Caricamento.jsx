@@ -1,8 +1,14 @@
-export default function Caricamento({ testo = 'Caricamento…' }) {
+export default function Caricamento({ testo = 'Caricamento…', pienaPagina = false }) {
   return (
-    <div className="d-flex justify-content-center align-items-center min-vh-100" role="status">
-      <div className="spinner-border text-secondary me-2" aria-hidden="true" />
-      <span>{testo}</span>
+    <div
+      className={`d-flex justify-content-center align-items-center gap-2 ${pienaPagina ? 'min-vh-100' : 'py-5'}`}
+      role="status"
+    >
+      <div
+        className={`spinner-border text-secondary${pienaPagina ? '' : ' spinner-border-sm'}`}
+        aria-hidden="true"
+      />
+      <span className="text-muted">{testo}</span>
     </div>
   );
 }

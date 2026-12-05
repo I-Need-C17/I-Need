@@ -57,88 +57,119 @@ export default function DettaglioHostView() {
 
   return (
     <>
-      <h1 className="fw-bold mb-4">Dettaglio Host</h1>
+      <div className="ineed-page-header">
+        <h1 className="ineed-page-title">Dettaglio Host</h1>
+      </div>
       <AreaMessaggi tipo="errore" testo={errore} />
       <AreaMessaggi tipo="successo" testo={conferma} />
       {caricamento ? <Caricamento testo="Caricamento del profilo Host…" /> : dettaglio && (
         <>
-          <section className="card mb-4">
-            <div className="card-body">
-              <h2 className="h5">{dettaglio.nome} {dettaglio.cognome}</h2>
-              <p className="mb-1">{dettaglio.email}</p>
-              <p className="mb-0">Data di nascita: {dataItaliana(dettaglio.dataNascita)}</p>
-            </div>
-          </section>
-          <section className="card mb-4">
-            <div className="card-body">
-              <h2 className="h5">Alloggio {dettaglio.alloggio.codice}</h2>
-              <p className="mb-1">{dettaglio.alloggio.tipologia}</p>
-              <p className="mb-1">{dettaglio.alloggio.indirizzo}</p>
-              <p className="mb-1">{dettaglio.alloggio.citta}, {dettaglio.alloggio.zona}</p>
-              <p className="mb-0">
-                Disponibile dal {dataItaliana(dettaglio.alloggio.dataInizioDisponibilita)} al{' '}
-                {dataItaliana(dettaglio.alloggio.dataFineDisponibilita)}
-              </p>
-            </div>
-          </section>
-          <section className="card mb-4" aria-label="Compatibilità con la richiesta">
-            <div className="card-body">
-              <h2 className="h5">Compatibilità con la richiesta</h2>
-              {hostInGraduatoria ? (
-                <>
-                  <p className="mb-1">
-                    Punteggio di compatibilità: <strong>{Number(hostInGraduatoria.punteggio).toFixed(2)}</strong>
-                  </p>
-                  <p className="mb-0">
-                    Posizione in graduatoria: {posizione + 1} di {graduatoria.hostIdonei.length}
-                  </p>
-                </>
-              ) : (
-                <p className="mb-0 text-muted">
-                  Il punteggio di compatibilità è disponibile nella graduatoria degli Host idonei.
-                </p>
-              )}
-            </div>
-          </section>
-          <section className="card mb-4">
-            <div className="card-body">
-              <h2 className="h5">Preferenze dell’Host</h2>
-              {dettaglio.preferenze.length === 0 ? (
-                <p className="mb-0 text-muted">Non sono disponibili preferenze a risposta chiusa.</p>
-              ) : (
-                <dl className="row mb-0">
-                  {dettaglio.preferenze.map((preferenza) => (
-                    <div className="row mb-2" key={preferenza.idDomanda}>
-                      <dt className="col-md-5">{preferenza.testoDomanda}</dt>
-                      <dd className="col-md-7 mb-0">{preferenza.valore}</dd>
-                    </div>
-                  ))}
+          <div className="row g-4 mb-4">
+            <div className="col-lg-6">
+              <section className="ineed-card p-4 h-100">
+                <h2 className="h5 fw-bold pb-2 mb-3 border-bottom">{dettaglio.nome} {dettaglio.cognome}</h2>
+                <dl className="ineed-dl">
+                  <dt>Email</dt>
+                  <dd>{dettaglio.email}</dd>
+                  <dt>Data di nascita</dt>
+                  <dd className="ineed-tabular">Data di nascita: {dataItaliana(dettaglio.dataNascita)}</dd>
                 </dl>
-              )}
+              </section>
             </div>
+            <div className="col-lg-6">
+              <section className="ineed-card p-4 h-100">
+                <h2 className="h5 fw-bold pb-2 mb-3 border-bottom ineed-tabular">Alloggio {dettaglio.alloggio.codice}</h2>
+                <dl className="ineed-dl">
+                  <dt>Tipologia</dt>
+                  <dd>{dettaglio.alloggio.tipologia}</dd>
+                  <dt>Indirizzo</dt>
+                  <dd>{dettaglio.alloggio.indirizzo}</dd>
+                  <dt>Area</dt>
+                  <dd>{dettaglio.alloggio.citta}, {dettaglio.alloggio.zona}</dd>
+                  <dt>Disponibilità</dt>
+                  <dd className="ineed-tabular">
+                    Disponibile dal {dataItaliana(dettaglio.alloggio.dataInizioDisponibilita)} al{' '}
+                    {dataItaliana(dettaglio.alloggio.dataFineDisponibilita)}
+                  </dd>
+                </dl>
+              </section>
+            </div>
+          </div>
+
+          <section className="ineed-card p-4 mb-4" aria-label="Compatibilità con la richiesta">
+            <h2 className="h5 fw-bold pb-2 mb-3 border-bottom">Compatibilità con la richiesta</h2>
+            {hostInGraduatoria ? (
+              <div className="d-flex flex-column gap-2">
+                {graduatoria?.richiesta && (
+                  <p className="mb-0 text-muted small ineed-tabular">
+                    Richiesta valutata: {graduatoria.richiesta.codice} – {graduatoria.richiesta.nomeGuest}{' '}
+                    {graduatoria.richiesta.cognomeGuest}
+                  </p>
+                )}
+                <div className="d-flex flex-wrap align-items-center gap-3">
+                  <p className="mb-0">
+                    Punteggio di compatibilità:{' '}
+                    <strong className="ineed-tabular">{Number(hostInGraduatoria.punteggio).toFixed(2)}</strong>
+                  </p>
+                  <div className="ineed-score-track" aria-hidden="true">
+                    <div
+                      className="ineed-score-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, Number(hostInGraduatoria.punteggio) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <p className="mb-0 ineed-tabular">
+                  Posizione in graduatoria: {posizione + 1} di {graduatoria.hostIdonei.length}
+                </p>
+              </div>
+            ) : (
+              <p className="mb-0 text-muted">
+                Il punteggio di compatibilità è disponibile nella graduatoria degli Host idonei.
+              </p>
+            )}
           </section>
-          {!conferma && (
-            <button type="button" className="btn btn-primary me-2" disabled={invio} onClick={gestisciInvio}>
-              {invio ? 'Invio in corso…' : 'Invia proposta di abbinamento'}
-            </button>
-          )}
+
+          <section className="ineed-card p-4 mb-4">
+            <h2 className="h5 fw-bold pb-2 mb-3 border-bottom">Preferenze dell’Host</h2>
+            {dettaglio.preferenze.length === 0 ? (
+              <p className="mb-0 text-muted">Non sono disponibili preferenze a risposta chiusa.</p>
+            ) : (
+              <dl className="ineed-dl">
+                {dettaglio.preferenze.map((preferenza) => (
+                  <div className="contents" style={{ display: 'contents' }} key={preferenza.idDomanda}>
+                    <dt>{preferenza.testoDomanda}</dt>
+                    <dd>{preferenza.valore}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
         </>
       )}
-      <div className="d-flex gap-2 mt-3">
-        {graduatoria ? (
-          <button
-            type="button"
-            className="btn btn-outline-secondary"
-            onClick={() => navigate(`/operator/richieste/${encodeURIComponent(codice)}`, { state: { graduatoria } })}
-          >
-            Torna alla graduatoria
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+        <div className="d-flex flex-wrap gap-2">
+          {graduatoria ? (
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => navigate(`/operator/richieste/${encodeURIComponent(codice)}`, { state: { graduatoria } })}
+            >
+              Torna alla graduatoria
+            </button>
+          ) : (
+            <Link className="btn btn-outline-secondary" to={`/operator/richieste/${encodeURIComponent(codice)}`}>
+              Torna alla graduatoria
+            </Link>
+          )}
+          <Link className="btn btn-outline-secondary" to="/operator/richieste">Torna alle richieste</Link>
+        </div>
+        {dettaglio && !conferma && (
+          <button type="button" className="btn btn-primary" disabled={invio} onClick={gestisciInvio}>
+            {invio ? 'Invio in corso…' : 'Invia proposta di abbinamento'}
           </button>
-        ) : (
-          <Link className="btn btn-outline-secondary" to={`/operator/richieste/${encodeURIComponent(codice)}`}>
-            Torna alla graduatoria
-          </Link>
         )}
-        <Link className="btn btn-link" to="/operator/richieste">Torna alle richieste</Link>
       </div>
     </>
   );
