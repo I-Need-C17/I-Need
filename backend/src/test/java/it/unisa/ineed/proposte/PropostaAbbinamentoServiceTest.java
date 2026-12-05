@@ -221,9 +221,18 @@ class PropostaAbbinamentoServiceTest {
         rispostaApertaExtra.setConvivente(host);
         rispostaApertaExtra.setValore("Nota libera");
 
+        Domanda domandaSenzaId = new Domanda();
+        domandaSenzaId.setTesto("Senza codice");
+        domandaSenzaId.setOpzioni("[\"Sì\"]");
+        Risposta rispostaSenzaId = new Risposta();
+        rispostaSenzaId.setDomanda(domandaSenzaId);
+        rispostaSenzaId.setConvivente(host);
+        rispostaSenzaId.setValore("Sì");
+
         List<Risposta> risposte = new ArrayList<>(risposteHost());
         risposte.add(rispostaChiusaExtra);
         risposte.add(rispostaApertaExtra);
+        risposte.add(rispostaSenzaId);
         host.setRisposte(risposte);
         when(alloggioService.recuperaAlloggio(host)).thenReturn(alloggio);
         when(rispostaRepository.findByConvivente(host)).thenReturn(risposte);
