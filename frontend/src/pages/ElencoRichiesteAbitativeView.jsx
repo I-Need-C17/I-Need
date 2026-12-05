@@ -67,7 +67,9 @@ export default function ElencoRichiesteAbitativeView() {
                         Dal {dataItaliana(richiesta.dataInizioPermanenza)} al {dataItaliana(richiesta.dataFinePermanenza)}
                       </td>
                       <td>
-                        <span className="ineed-badge ineed-badge-success">{richiesta.stato}</span>
+                        <span className="ineed-badge ineed-badge-success">
+                          {richiesta.stato === 'ATTIVA' ? 'Attiva' : richiesta.stato}
+                        </span>
                       </td>
                       <td>
                         <Link className="btn btn-primary btn-sm" to={`/operator/richieste/${encodeURIComponent(richiesta.codice)}`}>

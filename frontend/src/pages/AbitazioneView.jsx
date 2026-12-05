@@ -4,6 +4,14 @@ import AreaMessaggi from '../components/AreaMessaggi.jsx';
 import { messaggioErrore } from '../services/apiClient.js';
 import { recuperaAlloggio } from '../services/abitazioneService.js';
 
+function dataItaliana(data) {
+  if (!data) {
+    return '';
+  }
+  const parti = String(data).split('-');
+  return parti.length === 3 ? `${parti[2]}/${parti[1]}/${parti[0]}` : data;
+}
+
 export default function AbitazioneView() {
   const location = useLocation();
   const [alloggio, setAlloggio] = useState(null);
@@ -50,7 +58,7 @@ export default function AbitazioneView() {
             <dd>{alloggio.tipologia}</dd>
             <dt>Disponibilità</dt>
             <dd className="ineed-tabular">
-              Dal {alloggio.dataInizioDisponibilita} al {alloggio.dataFineDisponibilita}
+              Dal {dataItaliana(alloggio.dataInizioDisponibilita)} al {dataItaliana(alloggio.dataFineDisponibilita)}
             </dd>
           </dl>
         </div>

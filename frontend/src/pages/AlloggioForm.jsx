@@ -86,7 +86,7 @@ export default function AlloggioForm() {
     setErrori(erroriValidazione);
     if (Object.keys(erroriValidazione).length > 0) {
       setTipoMessaggio('errore');
-      setMessaggio('Valorizzare tutti i campi dell\'abitazione.');
+      setMessaggio('Compilare tutti i campi obbligatori dell\'abitazione.');
       return;
     }
     if (dati.dataFineDisponibilita <= dati.dataInizioDisponibilita) {
@@ -187,7 +187,7 @@ export default function AlloggioForm() {
             {errori.tipologia && <div id="errore-tipologia" className="invalid-feedback">{errori.tipologia}</div>}
           </div>
           <div className="col-md-6 col-lg-3">
-            <label className="form-label" htmlFor="dataInizioDisponibilita">Data di inizio disponibilita</label>
+            <label className="form-label" htmlFor="dataInizioDisponibilita">Data di inizio disponibilità</label>
             <input
               className={`form-control${errori.dataInizioDisponibilita || errori.periodo ? ' is-invalid' : ''}`}
               type="date"
@@ -211,7 +211,7 @@ export default function AlloggioForm() {
             )}
           </div>
           <div className="col-md-6 col-lg-3">
-            <label className="form-label" htmlFor="dataFineDisponibilita">Data di fine disponibilita</label>
+            <label className="form-label" htmlFor="dataFineDisponibilita">Data di fine disponibilità</label>
             <input
               className={`form-control${errori.dataFineDisponibilita || errori.periodo ? ' is-invalid' : ''}`}
               type="date"
