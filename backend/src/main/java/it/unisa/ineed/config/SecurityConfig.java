@@ -35,6 +35,14 @@ import it.unisa.ineed.autenticazione.FiltroAutenticazioneJwt;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /**
+     * CSRF resta disabilitato perché questa API è stateless e autentica le
+     * richieste solo tramite JWT esplicitamente inviati nell'header
+     * {@code Authorization: Bearer}; non usa cookie di autenticazione né
+     * sessioni HTTP che il browser allegherebbe automaticamente a richieste
+     * cross-site.
+     */
+    @SuppressWarnings("java:S4502")
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, AutenticazioneService autenticazioneService,
             ObjectMapper objectMapper) throws Exception {
