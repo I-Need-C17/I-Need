@@ -186,8 +186,8 @@ Riferimenti: [AGENTS.md](AGENTS.md), [profili degli agenti](.github/agents/), [g
 
 ## Team e contesto accademico
 
-**Team C17 — I-Need**  
-Università degli Studi di Salerno  
+**Team C17 — I-Need**
+Università degli Studi di Salerno
 Gestione dei Progetti Software / Ingegneria del Software
 
 I contributi al repository sono consultabili nella [cronologia GitHub](https://github.com/I-Need-C17/I-Need/graphs/contributors).
