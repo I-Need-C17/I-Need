@@ -90,7 +90,7 @@ Non versionare token o chiavi personali. Dopo aver configurato il progetto e le 
 
 ### Collaudo di sistema (Selenium)
 
-I 44 test case di sistema della TCS sono automatizzati con Selenium WebDriver 4 in `backend/src/test/java/it/unisa/ineed/system/`. Girano su un ambiente di test isolato ([`compose.test.yml`](compose.test.yml), variabili in `.env.test` da [`.env.test.example`](.env.test.example)) con il profilo Maven `collaudo` (`./mvnw -B -P collaudo test -Dineed.system.browser=chrome|firefox`). La CI ordinaria li compila ma non li esegue. Procedure, evidenze e modelli di TIR e TSR sono in [docs/test/collaudo/](test/collaudo/README.md).
+I 44 test case di sistema della TCS sono automatizzati con Selenium WebDriver 4 in `backend/src/test/java/it/unisa/ineed/system/`. Girano su un ambiente di test isolato ([`compose.test.yml`](../compose.test.yml), variabili in `.env.test` da [`.env.test.example`](../.env.test.example)) con il profilo Maven `collaudo` (`./mvnw -B -P collaudo test -Dineed.system.browser=chrome|firefox`). La CI ordinaria li compila ma non li esegue. Procedure, evidenze e modelli di TIR e TSR sono in [docs/test/collaudo/](test/collaudo/README.md).
 
 Le verifiche che richiedono l'avvio completo dello stack Docker Compose, il caricamento del modello NLP e l'inferenza reale sono eseguite localmente dai Team Member quando pertinenti alle modifiche introdotte, prima del push. Riportare nella PR i comandi utilizzati, gli esiti e le eventuali verifiche non svolte. La CI automatizzata non deve scaricare né caricare il modello NLP. Il volume Compose `hf_model_cache` persiste fra i riavvii locali.
 
