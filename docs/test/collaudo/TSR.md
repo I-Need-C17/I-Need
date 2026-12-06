@@ -1,6 +1,6 @@
 # Test Summary Report (TSR)
 
-> **Modello da compilare a collaudo concluso**, a partire dal [TIR](TIR.md) e dalle evidenze. Redazione: LB; revisione indipendente e approvazione: PM (TP §10.1). Non dichiarare superati test saltati o non eseguiti.
+> Report di collaudo redatto da LB sulla base del [TIR](TIR.md) e delle evidenze. Approvazione dei PM secondo il TP §10.1, registrata al §9.
 
 ## 1. Identificazione
 
@@ -15,11 +15,11 @@
 
 Esecuzione finale di regressione del 05/12/2026, 18:52–19:03 ora italiana (CET, UTC+1; 17:52–18:03 UTC), cartella `collaudo-esiti/20261205-185220/`, sulla revisione `8282e46` (a valle delle modifiche di qualità, UI e allineamento delle PR `#81`, `#83`, `#85`, `#86`, `#90`, `#88` e del fix `#91`): **44 test case di sistema su 44 superati sia su Chrome sia su Firefox**, compresi i frame [error] e [single]. Lo script `test-env/collaudo.sh` ha dichiarato «ESITO COMPLESSIVO: POSITIVO» dopo la verifica automatica `verifica_esiti.py` (report attesi, numero di test per suite, nessun fallimento, unico salto previsto, 44 test case superati per browser, 3 test `PR_P1` e 5 misure per frame in `PR_P1.csv`). `TC_GM_1.6` è eseguito con il server simulato del Modulo AI (procedura MA2) ed è superato su entrambi i browser; nell'esecuzione con il Modulo AI reale risulta saltato di proposito. Le misure `PR_P1` di `RNF_P_1` rispettano il limite di 10 s in 15 esecuzioni su 15 per browser (0,18–0,39 s su Chrome; 0,13–0,34 s su Firefox). Il JSON scambiato con il Modulo AI reale (`RNF_IN_1`) è verificato in `TC_GM_1.10` e salvato tra le evidenze; l'efficacia delle revoche `ST2` è registrata in `ST2-revoche.csv`. Le esecuzioni complete precedenti su `85c535d` (`20261204-190534`) avevano dato il medesimo esito positivo.
 
-Il collaudo ha individuato complessivamente 5 incident (`INC-01`–`INC-05`, TIR): 4 di gravità bloccante/alta/media/bassa risolti e chiusi (`INC-01`–`INC-03` nel collaudo iniziale del 04/12; `INC-04` su `TC_GR_1.1`/`TC_GR_1.2` rilevato il 05/12 su `099f718`, corretto in `aaaa0dc` `#91` e verificato superato in `20261205-185220`) e 1 solo incident residuo di gravità bassa accettato (`INC-05`, titolo `Convivenze` vs `Elenco convivenze`, ammesso da TP §5.4). La verifica manuale §8 ha inoltre confermato che «Home Guest/Host/Operator», «Torna all’elenco» e l'assenza del contatore in Home Guest non costituiscono incident perché conformi ai mockup RAD (`UI_GUEST`/`UI_HOST`/`UI_OPERATOR`). Restano da completare il controllo delle evidenze da parte dei PM/TM e l'approvazione finale (§9).
+Il collaudo ha individuato complessivamente 5 incident (`INC-01`–`INC-05`, TIR): 4 di gravità bloccante/alta/media/bassa risolti e chiusi (`INC-01`–`INC-03` nel collaudo iniziale del 04/12; `INC-04` su `TC_GR_1.1`/`TC_GR_1.2` rilevato il 05/12 su `099f718`, corretto in `aaaa0dc` `#91` e verificato superato in `20261205-185220`) e 1 solo incident residuo di gravità bassa accettato (`INC-05`, titolo `Convivenze` vs `Elenco convivenze`, ammesso da TP §5.4). La verifica manuale §8 ha inoltre confermato che «Home Guest/Host/Operator», «Torna all’elenco» e l'assenza del contatore in Home Guest non costituiscono incident perché conformi ai mockup RAD (`UI_GUEST`/`UI_HOST`/`UI_OPERATOR`). L’approvazione dei due PM è registrata al §9. Il controllo delle evidenze da parte dei PM/TM resta da completare.
 
 ## 3. Varianze
 
-- **Esecuzione automatizzata.** Le suite iniziali del 04/12 sono state eseguite da MM su macOS; la regressione finale `20261205-185220` su `8282e46` è stata eseguita da LB su Windows 11 con `test-env/collaudo.sh` (Selenium Manager `4.25.0` per Chrome `158.0.8127.89` e Firefox `161.0.1`). Esiti ed evidenze restano disponibili ai membri e ai PM per l'approvazione finale del TSR.
+- **Esecuzione automatizzata.** Le suite iniziali del 04/12 sono state eseguite da MM su macOS; la regressione finale `20261205-185220` su `8282e46` è stata eseguita da LB su Windows 11 con `test-env/collaudo.sh` (Selenium Manager `4.25.0` per Chrome `158.0.8127.89` e Firefox `161.0.1`). Gli esiti e le evidenze del collaudo restano disponibili ai membri del team e ai PM.
 - **Preparazione del Modulo AI.** Prima dei test lo script invia una richiesta di prova e attende il caricamento del modello NLP. Le misure `PR_P1` sono quindi fatte con il modello già caricato. La prima richiesta dopo un avvio a freddo può superare il timeout di 8 s del backend (osservato nell'esecuzione `20261204-165135`): non è un fallimento di `RNF_P_1` come misurato dalla TCS, ma è un rischio di esercizio documentato anche nel Manuale di Installazione.
 - **Browser in modalità headless**, come previsto dalla guida al collaudo.
 - **Intermediario del Modulo AI.** Nelle esecuzioni con il Modulo AI reale il backend lo raggiunge tramite `ai-intermediario`, che inoltra le richieste senza modificarle e le registra per verificare `RNF_IN_1`. Aggiunge un inoltro sulla rete interna, compreso nei tempi `PR_P1`.
@@ -114,7 +114,7 @@ Esito: Superato / Fallito (con ID dell'incident) / Non eseguito.
 
 | ID | Descrizione | Pianificazione |
 |---|---|---|
-| INC-05 | Titolo della pagina «Convivenze» (coerente con la voce di menu RAD `UI_OPERATOR.md`, `<section aria-label="Elenco convivenze">`) invece di «Elenco convivenze» (`TCS §2.3` / `UC_GC_1` / `SC_GC_1` / `TC_GC_1`) | Accettato senza modifiche al codice (`README.md §8`, `TIR §2`) |
+| INC-05 | Titolo della pagina «Convivenze» (coerente con la voce di menu RAD `UI_OPERATOR.md`, `<section aria-label="Elenco convivenze">`) invece di «Elenco convivenze» (`TCS §2.3` / `UC_GC_1` / `SC_GC_1` / `TC_GC_1`) | Accettato formalmente dai PM senza modifica al codice (Salvatore Di Martino e Choaib Goumri, 06/12/2026). Vedi [TIR §2](TIR.md#2-incident) e `README.md §8`. |
 
 Nota sulla verifica manuale §8 (completata il 05/12/2026): le etichette di permanenza/disponibilità e il testo di conferma rifiuto (`TC_GM_2.5`/`TC_GM_2.10`) risultano risolti nelle PR `#83` e `#88`; «Home Guest/Host/Operator», «Torna all’elenco» e l'assenza del contatore nella Home Guest risultano conformi ai mockup RAD (`UI_GUEST`/`UI_HOST`/`UI_OPERATOR`) e non costituiscono incident.
 
@@ -122,6 +122,6 @@ Nota sulla verifica manuale §8 (completata il 05/12/2026): le etichette di perm
 
 | Ruolo | Nome | Data | Esito |
 |---|---|---|---|
-| Redazione (TP §10.1) | Luigi Barberio | 05/12/2026 | Redatto (in attesa di approvazione PM) |
-| Approvazione PM | Choaib Goumri | | |
-| Approvazione PM | Salvatore Di Martino | | |
+| Redazione (TP §10.1) | Luigi Barberio | 05/12/2026 | Redatto |
+| Approvazione PM | Choaib Goumri | 06/12/2026 | Approvato |
+| Approvazione PM | Salvatore Di Martino | 06/12/2026 | Approvato |
