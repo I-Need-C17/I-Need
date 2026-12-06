@@ -10,6 +10,13 @@
   <img src="https://img.shields.io/badge/MVP-1.0.0-blue" alt="Versione MVP 1.0.0">
   <img src="https://img.shields.io/badge/Deployment-locale-lightgrey" alt="Deployment locale">
 
+  <br>
+  <a href="https://sonarcloud.io/project/overview?id=I-Need-C17_I-Need"><img src="https://sonarcloud.io/api/project_badges/measure?project=I-Need-C17_I-Need&amp;metric=alert_status" alt="Quality Gate"></a>
+  <a href="https://sonarcloud.io/project/overview?id=I-Need-C17_I-Need"><img src="https://sonarcloud.io/api/project_badges/measure?project=I-Need-C17_I-Need&amp;metric=coverage" alt="Coverage"></a>
+  <a href="https://sonarcloud.io/project/overview?id=I-Need-C17_I-Need"><img src="https://sonarcloud.io/api/project_badges/measure?project=I-Need-C17_I-Need&amp;metric=reliability_rating" alt="Reliability Rating"></a>
+  <a href="https://sonarcloud.io/project/overview?id=I-Need-C17_I-Need"><img src="https://sonarcloud.io/api/project_badges/measure?project=I-Need-C17_I-Need&amp;metric=security_rating" alt="Security Rating"></a>
+  <a href="https://sonarcloud.io/project/overview?id=I-Need-C17_I-Need"><img src="https://sonarcloud.io/api/project_badges/measure?project=I-Need-C17_I-Need&amp;metric=sqale_rating" alt="Maintainability Rating"></a>
+
   <p><a href="#funzionalità">Funzionalità</a> · <a href="#architettura">Architettura</a> · <a href="#avvio-rapido">Avvio rapido</a> · <a href="#documentazione">Documentazione</a> · <a href="#testing-e-qualità">Testing</a></p>
 </div>
 
@@ -158,7 +165,7 @@ Consultare anche l'[indice completo](docs/README.md) e i [contratti applicativi]
 
 ## Testing e qualità
 
-La pipeline [CI](https://github.com/I-Need-C17/I-Need/actions/workflows/ci.yml) esegue build, test e generazione dei report di coverage dei tre componenti. Il workflow [SonarQube Cloud](https://github.com/I-Need-C17/I-Need/actions/workflows/sonarqube.yml) analizza gli artefatti della CI sullo stesso commit.
+La pipeline [CI](https://github.com/I-Need-C17/I-Need/actions/workflows/ci.yml) esegue build, test e generazione dei report di coverage dei tre componenti. Il workflow [SonarQube Cloud](https://github.com/I-Need-C17/I-Need/actions/workflows/sonarqube.yml) analizza gli artefatti della CI sullo stesso commit. Le metriche aggiornate sono disponibili nella [dashboard SonarQube Cloud](https://sonarcloud.io/project/overview?id=I-Need-C17_I-Need).
 
 Il collaudo di sistema utilizza Selenium WebDriver e un ambiente Docker Compose isolato. Secondo il [Test Summary Report](docs/test/collaudo/TSR.md), la regressione finale del **5 dicembre 2026** sulla revisione `8282e46` ha registrato:
 
